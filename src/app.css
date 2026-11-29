@@ -3,24 +3,30 @@
    Rules: no hard-coded hex outside this block, no colour-only status. */
 
 :root {
-  --accent: #4f46e5;
-  --accent-strong: #3730a3;
-  --accent-soft: #eef1ff;
+  --accent: #2b2b28;
+  --accent-strong: #171715;
+  --accent-soft: #e7e9ec;
   --accent-ink: #ffffff;
 
-  --bg: #f4f5f8;
+  --bg: #eef0f2;
   --surface: #ffffff;
-  --surface-2: #f0f2f7;
-  --ink: #1d1d1f;
-  --ink-2: #4b4b53;
-  --ink-3: #5f5f67;
-  --rule: #e3e6ee;
-  --rule-strong: #cdd3e0;
+  --surface-2: #f1f3f5;
+  --surface-sunken: #f7f8f9;
+  --ink: #1e1f21;
+  --ink-2: #4f5358;
+  --ink-3: #6b7076;
+  --rule: #d3d7dc;
+  --rule-strong: #b3b9c1;
 
-  --tint-today: #f7f7f9;
-  --tint-homework: #e7eefc;
-  --tint-exams: #fcefd7;
-  --tint-notes: #e5f2e9;
+  --tint-today: #f7f8f9;
+  --tint-homework: #e8edf4;
+  --tint-exams: #f4eddd;
+  --tint-notes: #e7efe9;
+
+  /* Accent previews for the Settings swatches. */
+  --accent-ink-swatch: #2b2b28;
+  --accent-indigo-swatch: #4f46e5;
+  --accent-ochre-swatch: #8a6a1f;
 
   --ok: #256846;
   --ok-soft: #e3f1e8;
@@ -31,9 +37,9 @@
 
   --overlay: rgb(17 18 22 / 45%);
 
-  --radius-1: 6px;
-  --radius-2: 9px;
-  --radius-3: 14px;
+  --radius-small: 0.5rem;
+  --radius-medium: 0.75rem;
+  --radius-large: 1rem;
   --radius-pill: 999px;
 
   --space-1: 4px;
@@ -49,16 +55,16 @@
   --font-read: "Iowan Old Style", "Palatino Linotype", Charter, Georgia, serif;
   --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", Consolas, monospace;
 
-  --text-xs: 0.75rem;
-  --text-sm: 0.875rem;
+  --text-xs: 0.6875rem;/* deprecated: use min 0.8125rem instead */
+  --text-sm: 0.8125rem;/* 13px floor */
   --text-base: 0.9375rem;
   --text-lg: 1.125rem;
   --text-xl: 1.375rem;
   --text-2xl: 1.75rem;
   --text-3xl: 2.25rem;
 
-  --shadow-1: 0 1px 3px rgb(24 34 66 / 0.05), 0 4px 12px rgb(24 34 66 / 0.035);
-  --shadow-2: 0 10px 32px rgb(24 34 66 / 0.1);
+  --shadow-1: 0 1px 2px rgb(26 32 38 / 0.06), 0 6px 16px rgb(26 32 38 / 0.05);
+  --shadow-2: 0 10px 32px rgb(20 26 34 / 0.1);
   --shadow-3: 0 20px 60px rgb(0 0 0 / 0.14);
 
   --motion: 160ms cubic-bezier(0.2, 0.7, 0.3, 1);
@@ -69,24 +75,29 @@
 }
 
 [data-theme="dark"] {
-  --accent: #9aa8ff;
-  --accent-strong: #c3ccff;
-  --accent-soft: #232a4d;
-  --accent-ink: #101225;
+  --accent: #d2d4d1;
+  --accent-strong: #f1f2ef;
+  --accent-soft: #2a2c2e;
+  --accent-ink: #17181a;
 
-  --bg: #0e0f12;
-  --surface: #17181c;
-  --surface-2: #202127;
-  --ink: #f2f2f5;
-  --ink-2: #b9b9c2;
-  --ink-3: #a2a2ac;
-  --rule: #2b2c33;
-  --rule-strong: #3a3b44;
+  --bg: #121315;
+  --surface: #1b1d1f;
+  --surface-2: #232528;
+  --surface-sunken: #16181a;
+  --ink: #f0f1f2;
+  --ink-2: #b7bbc0;
+  --ink-3: #9aa0a6;
+  --rule: #33373b;
+  --rule-strong: #474c51;
 
-  --tint-today: #15161a;
-  --tint-homework: #151b2b;
-  --tint-exams: #241e13;
-  --tint-notes: #142019;
+  --tint-today: #16181a;
+  --tint-homework: #182029;
+  --tint-exams: #262219;
+  --tint-notes: #17231c;
+
+  --accent-ink-swatch: #d2d4d1;
+  --accent-indigo-swatch: #9aa8ff;
+  --accent-ochre-swatch: #e0bf72;
 
   --ok: #8fd3ad;
   --ok-soft: #16281e;
@@ -100,6 +111,35 @@
   --shadow-1: 0 1px 2px rgb(0 0 0 / 0.3);
   --shadow-2: 0 6px 24px rgb(0 0 0 / 0.35);
   --shadow-3: 0 18px 60px rgb(0 0 0 / 0.5);
+}
+
+/* Accent choices — anthracite/ink is the default in :root and dark above. */
+[data-accent="indigo"] {
+  --accent: #4f46e5;
+  --accent-strong: #3730a3;
+  --accent-soft: #eef1ff;
+  --accent-ink: #ffffff;
+}
+
+[data-accent="ochre"] {
+  --accent: #8a6a1f;
+  --accent-strong: #6b5114;
+  --accent-soft: #f6efdd;
+  --accent-ink: #ffffff;
+}
+
+[data-theme="dark"][data-accent="indigo"] {
+  --accent: #9aa8ff;
+  --accent-strong: #c3ccff;
+  --accent-soft: #232a4d;
+  --accent-ink: #101225;
+}
+
+[data-theme="dark"][data-accent="ochre"] {
+  --accent: #e0bf72;
+  --accent-strong: #f0d69a;
+  --accent-soft: #2e2717;
+  --accent-ink: #1c1608;
 }
 
 *,
@@ -142,9 +182,9 @@ h4 {
 
 h1 { font-size: var(--text-3xl); }
 main h1 {
-  font-family: var(--font-read);
-  font-weight: 600;
-  letter-spacing: -0.02em;
+  font-family: var(--font-ui);
+  font-weight: 650;
+  letter-spacing: -0.025em;
 }
 h2 { font-size: var(--text-2xl); }
 h3 { font-size: var(--text-xl); }
@@ -226,11 +266,11 @@ ol {
   max-width: 28ch;
   padding: 6px 9px;
   border: 1px solid var(--rule-strong);
-  border-radius: var(--radius-1);
+  border-radius: var(--radius-small);
   background: var(--surface);
   color: var(--ink);
   box-shadow: var(--shadow-2);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   line-height: 1.35;
   pointer-events: none;
 }
@@ -256,7 +296,7 @@ ol {
   z-index: 200;
   padding: var(--space-2) var(--space-4);
   background: var(--surface);
-  border-radius: var(--radius-2);
+  border-radius: var(--radius-medium);
   box-shadow: var(--shadow-2);
   transform: translateY(-200%);
   transition: transform var(--motion);
@@ -296,7 +336,7 @@ ol {
   min-height: 40px;
   padding: var(--space-2) var(--space-4);
   border: 1px solid var(--rule-strong);
-  border-radius: var(--radius-2);
+  border-radius: var(--radius-medium);
   background: var(--surface);
   color: var(--ink);
   font-size: var(--text-sm);
@@ -313,7 +353,8 @@ ol {
 }
 
 .btn:active {
-  transform: translateY(1px);
+  transform: scale(0.97) translateY(1px);
+  transition: transform var(--motion);
 }
 
 .btn-primary {
@@ -349,7 +390,7 @@ ol {
 .btn-sm {
   min-height: 32px;
   padding: var(--space-1) var(--space-3);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
 }
 
 .btn[disabled] {
@@ -365,7 +406,7 @@ ol {
 }
 
 .field > span {
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   font-weight: 600;
   color: var(--ink-2);
 }
@@ -377,7 +418,7 @@ ol {
   min-height: 40px;
   padding: var(--space-2) var(--space-3);
   border: 1px solid var(--rule-strong);
-  border-radius: var(--radius-2);
+  border-radius: var(--radius-medium);
   background: var(--surface);
   color: var(--ink);
   font-size: 16px;
@@ -401,7 +442,7 @@ ol {
 .card {
   background: var(--surface);
   border: 1px solid var(--rule);
-  border-radius: var(--radius-3);
+  border-radius: var(--radius-large);
   box-shadow: var(--shadow-1);
 }
 
@@ -415,7 +456,7 @@ ol {
   border-radius: var(--radius-pill);
   background: var(--surface-2);
   color: var(--ink-2);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   font-weight: 500;
   white-space: nowrap;
 }
@@ -435,7 +476,7 @@ ol {
   border-radius: var(--radius-pill);
   background: var(--surface-2);
   color: var(--ink-2);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   font-weight: 600;
 }
 
@@ -483,7 +524,7 @@ ol {
   gap: var(--space-3);
   padding: var(--space-5);
   border: 1px dashed var(--rule-strong);
-  border-radius: var(--radius-3);
+  border-radius: var(--radius-large);
   color: var(--ink-2);
 }
 

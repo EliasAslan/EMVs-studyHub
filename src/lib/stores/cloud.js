@@ -19,7 +19,7 @@ import {
   formatLastSynced,
 } from '../services/syncStatus.js';
 import { normalizeState } from '../data/entities.js';
-import { getState, replaceState, applyTheme, setSyncHandler, markCloudSynced } from './app.js';
+import { getState, replaceState, applyTheme, applyAccent, setSyncHandler, markCloudSynced } from './app.js';
 
 const configured = isNeonConfigured();
 
@@ -179,6 +179,7 @@ async function applyMerged(result, { upload }) {
   const merged = normalizeState(result.mergedState);
   replaceState(merged, { saveNow: true });
   applyTheme(merged.settings.theme);
+  applyAccent(merged.settings.accent);
   if (upload) await uploadMergedData(clientOrThrow(), merged);
 }
 

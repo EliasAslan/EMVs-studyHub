@@ -436,7 +436,15 @@ export function updateSettings(patch) {
     return s.settings;
   });
   if ('theme' in patch) applyTheme(patch.theme);
+  if ('accent' in patch) applyAccent(patch.accent);
   return result;
+}
+
+export const ACCENTS = ['ink', 'indigo', 'ochre'];
+
+export function applyAccent(accent) {
+  if (typeof document === 'undefined') return;
+  document.documentElement.dataset.accent = ACCENTS.includes(accent) ? accent : 'ink';
 }
 
 export function applyTheme(theme) {
@@ -475,6 +483,7 @@ export function importBackup(jsonString) {
   if (!result.success) return result;
   replaceState(result.data);
   applyTheme(result.data.settings.theme);
+  applyAccent(result.data.settings.accent);
   return result;
 }
 
@@ -483,6 +492,7 @@ export async function resetAll() {
   const fresh = store.clearAll();
   replaceState(fresh);
   applyTheme(fresh.settings.theme);
+  applyAccent(fresh.settings.accent);
   return fresh;
 }
 

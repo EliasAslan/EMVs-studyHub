@@ -32,6 +32,7 @@ export const DEFAULT_PROGRAMS = [
 export function defaultSettings() {
   return {
     theme: 'light',
+    accent: 'ink',
     navCollapsed: false,
     email: '',
     emailReminders: false,

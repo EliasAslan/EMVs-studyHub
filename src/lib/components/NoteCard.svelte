@@ -57,8 +57,8 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    font-size: 0.6875rem;
-    color: var(--ink-3);
+    font-size: 0.75rem;
+    color: var(--ink-2);
   }
   .type {
     font-weight: 600;
@@ -89,7 +89,7 @@
   }
   .date {
     margin-top: var(--space-1);
-    font-size: 10px;
+    font-size: 0.8125rem;
     color: var(--ink-3);
   }
 </style>

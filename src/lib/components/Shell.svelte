@@ -1,7 +1,7 @@
 <script>
   import { onMount } from 'svelte';
   import { initRouter, route, navigate } from '../router.js';
-  import { appState, applyTheme, flush } from '../stores/app.js';
+  import { appState, applyTheme, applyAccent, flush } from '../stores/app.js';
   import { initPomodoro } from '../services/pomodoroEngine.js';
   import Sidebar from './Sidebar.svelte';
   import TabBar from './TabBar.svelte';
@@ -140,6 +140,7 @@
   onMount(() => {
     const stopRouter = initRouter();
     applyTheme($appState.settings.theme);
+    applyAccent($appState.settings.accent);
     initPomodoro();
 
     // The drawer is a mobile-only surface: close it when the hash changes or

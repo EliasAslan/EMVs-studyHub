@@ -165,7 +165,7 @@
     border-radius: var(--radius-pill);
     background: var(--surface-2);
     color: var(--ink-2);
-    font-size: 0.6875rem;
+    font-size: 0.8125rem;
     font-weight: 500;
   }
   .remove {
@@ -194,7 +194,7 @@
     border: 0;
     border-radius: var(--radius-2);
     background: transparent;
-    color: var(--ink-3);
+    color: var(--ink-2);
     font-size: var(--text-sm);
     cursor: pointer;
   }

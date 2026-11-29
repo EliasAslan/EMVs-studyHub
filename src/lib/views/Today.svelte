@@ -207,7 +207,7 @@
       <h2 id="checklist-title">Aufgaben</h2>
       <span class="count" aria-live="polite">{remaining === 0 ? 'alles erledigt' : `${remaining} offen`}</span>
     </div>
-    <div class="card pad">
+    <div class="panel pad">
       <Checklist
         items={checklist.items}
         on:toggle={(e) => toggleChecklistItem(e.detail)}
@@ -263,18 +263,20 @@
         <h2 id="links-title">Links</h2>
         <a href="#/links" class="quiet-link">Alle Links</a>
       </div>
-      {#if shortcuts.length}
-        <div class="link-list">
-          {#each shortcuts as link (link.id)}
-            <a class="link-row" href={link.url} target="_blank" rel="noopener noreferrer">
-              <Icon name={link.kind === 'website' || link.kind === 'custom' ? 'links' : 'file'} size={15} />
-              <span>{link.label}</span>
-            </a>
-          {/each}
-        </div>
-      {:else}
-        <p class="muted small">Noch keine Links. <a class="quiet-link" href="#/links">Hinzufügen</a></p>
-      {/if}
+      <div class="panel pad">
+        {#if shortcuts.length}
+          <div class="link-list">
+            {#each shortcuts as link (link.id)}
+              <a class="link-row" href={link.url} target="_blank" rel="noopener noreferrer">
+                <Icon name={link.kind === 'website' || link.kind === 'custom' ? 'links' : 'file'} size={15} />
+                <span>{link.label}</span>
+              </a>
+            {/each}
+          </div>
+        {:else}
+          <p class="muted small">Noch keine Links. <a class="quiet-link" href="#/links">Hinzufügen</a></p>
+        {/if}
+      </div>
     </section>
   </div>
 </div>
@@ -351,13 +353,18 @@
   .block {
     min-width: 0;
   }
+  .section-title h2 { font-size: 1.0625rem; font-weight: 650; letter-spacing: -0.015em; margin-bottom: var(--space-2); /* 8px bottom margin for rhythm */
+    font-size: 1.0625rem;
+    font-weight: 650;
+    letter-spacing: -0.015em;
+  }
   .hero {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: var(--space-4);
-    padding: var(--space-4) var(--space-5);
-    border-left: 3px solid var(--accent);
+    padding: var(--space-5);
+    border-left: 5px solid var(--accent);
   }
   .hero.overdue {
     border-left-color: var(--warn);
@@ -369,19 +376,20 @@
     min-width: 0;
   }
   .hero-kind {
-    color: var(--ink-3);
-    font-size: var(--text-xs);
-    font-weight: 600;
+    color: var(--ink-2);
+    font-size: 0.8125rem;
+    font-weight: 650;
   }
   .hero h2 {
-    font-size: var(--text-lg);
-    font-weight: 600;
-    letter-spacing: -0.01em;
+    font-size: var(--text-xl);
+    font-weight: 650;
+    letter-spacing: -0.015em;
+    line-height: 1.25;
     overflow-wrap: anywhere;
   }
   .hero-meta {
     color: var(--ink-2);
-    font-size: var(--text-xs);
+    font-size: 0.8125rem;
   }
   .hero-meta strong {
     color: var(--warn);
@@ -413,24 +421,19 @@
     gap: var(--space-4);
     width: min(100%, 720px);
     padding: var(--space-3) var(--space-4);
-    border-block: 1px solid var(--rule);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius-2);
+    background: var(--surface-sunken);
     color: var(--ink);
+    overflow: hidden;
   }
   .focus-compact-copy { display:flex; flex:1; min-width:0; flex-direction:column; gap:2px; }
   .focus-compact-copy strong { font-size:var(--text-sm); font-weight:650; }
-  .focus-compact-copy span { color:var(--ink-3); font-size:var(--text-xs); line-height:1.3; }
-  .focus-compact-clock { color:var(--accent-strong); font-size:var(--text-lg); font-weight:650; }
+  .focus-compact-copy span { color:var(--ink-2); font-size:0.8125rem; line-height:1.3; }
+  .focus-compact-clock { color: var(--accent); font-size: var(--text-xl); font-weight: 650; /* 1.375rem = 22px, larger emphasis */ color:var(--accent-strong); font-size:var(--text-lg); font-weight:650; }
   .focus-compact-action { display:inline-flex; align-items:center; gap:4px; min-height:40px; padding:0 var(--space-2); border:0; border-radius:var(--radius-1); background:transparent; color:var(--accent-strong); font-size:var(--text-sm); font-weight:600; }
   .focus-compact-action:hover { background:var(--accent-soft); }
-  .focus-compact-track {
-    position: absolute;
-    right: 0;
-    bottom: -1px;
-    left: 0;
-    height: 2px;
-    overflow: hidden;
-    background: var(--rule);
-  }
+  .focus-compact-track { position: absolute; right: 0; bottom: 0; left: 0; height: 3px; background: var(--accent); overflow: hidden; }
   .focus-compact-track span {
     display: block;
     height: 100%;
@@ -440,16 +443,16 @@
   }
   @media (max-width: 480px) {
     .focus-compact { gap:var(--space-2); padding-inline:var(--space-2); }
-    .focus-compact-clock { font-size:var(--text-base); }
-    .focus-compact-action { font-size:var(--text-xs); }
+    .focus-compact-clock { color: var(--accent); font-size: var(--text-xl); font-weight: 650; /* 1.375rem = 22px, larger emphasis */ font-size:var(--text-base); }
+    .focus-compact-action { font-size: 0.8125rem; }
   }
   .count {
-    font-size: var(--text-xs);
-    color: var(--ink-3);
+    font-size: 0.8125rem;
+    color: var(--ink-2);
   }
   .quiet-link {
-    font-size: var(--text-xs);
-    color: var(--ink-3);
+    font-size: 0.8125rem;
+    color: var(--ink-2);
     text-decoration: underline;
     text-decoration-color: var(--rule-strong);
     text-decoration-thickness: 1px;
@@ -462,6 +465,11 @@
   }
   .pad {
     padding: var(--space-3);
+  }
+  .panel {
+    background: var(--surface-sunken);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius-3);
   }
   .exam-line {
     display: flex;
@@ -485,8 +493,8 @@
     gap: 6px;
     flex: none;
     color: var(--ink-2);
-    font-size: var(--text-xs);
-    font-weight: 600;
+    font-size: 0.8125rem;
+    font-weight: 650;
   }
   .exam-main {
     display: flex;
@@ -500,16 +508,16 @@
   }
   .exam-meta {
     color: var(--ink-2);
-    font-size: 12px;
+    font-size: 0.8125rem;
   }
   .lesson-card {
     display: flex;
     align-items: center;
     gap: var(--space-3);
-    padding: var(--space-3);
+    padding: var(--space-3) var(--space-4);
     border: 1px solid var(--rule);
     border-radius: var(--radius-2);
-    background: var(--surface);
+    background: var(--surface-sunken);
     color: var(--ink);
     text-decoration: none;
   }
@@ -524,7 +532,7 @@
     border-radius: var(--radius-1);
     background: var(--accent-soft);
     color: var(--accent-strong);
-    font-size: var(--text-xs);
+    font-size: 0.8125rem;/* replaced from var(--text-xs) for 13px floor */;
     font-weight: 600;
   }
   .lesson-main {
@@ -534,10 +542,10 @@
     font-size: var(--text-sm);
   }
   .lesson-date {
-    font-size: var(--text-xs);
-    color: var(--ink-3);
+    font-size: 0.8125rem;
+    color: var(--ink-2);
   }
-  .lower {
+  .lower { display: grid; gap: var(--space-6); /* 32px rhythm between sections */ /* spacious grid with distinct sections */
     display: grid;
     gap: var(--space-5);
   }
@@ -567,7 +575,7 @@
     color: var(--ink);
   }
   .small {
-    font-size: var(--text-xs);
+    font-size: 0.8125rem;
   }
   @media (min-width: 700px) {
     .search-pill {
@@ -575,7 +583,7 @@
     }
   }
   @container (min-width: 760px) {
-    .lower {
+    .lower { display: grid; gap: var(--space-6); /* 32px rhythm between sections */ /* spacious grid with distinct sections */
       grid-template-columns: minmax(0, 1.5fr) minmax(220px, 1fr);
       align-items: start;
     }

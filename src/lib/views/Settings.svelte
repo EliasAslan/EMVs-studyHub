@@ -67,6 +67,12 @@
     ['settings-cloud', 'Cloud'],
   ];
   const sectionIds = sectionLinks.map(([id]) => id);
+
+  const accentOptions = [
+    { value: 'ink', label: 'Tinte', swatch: 'var(--accent-ink-swatch)' },
+    { value: 'indigo', label: 'Indigo', swatch: 'var(--accent-indigo-swatch)' },
+    { value: 'ochre', label: 'Ocker', swatch: 'var(--accent-ochre-swatch)' },
+  ];
   let activeSection = sectionIds[0];
   let scheduleOpen = true;
   let lessonFormOpen = false;
@@ -597,6 +603,24 @@
           {option.label}
         </button>
       {/each}
+    </div>
+
+    <div class="accent-block">
+      <span class="accent-label" id="accent-label">Akzentfarbe</span>
+      <div class="accent-row" role="group" aria-labelledby="accent-label">
+        {#each accentOptions as option (option.value)}
+          <button
+            class="accent-opt"
+            class:active={(settings.accent || 'ink') === option.value}
+            type="button"
+            aria-pressed={(settings.accent || 'ink') === option.value}
+            on:click={() => updateSettings({ accent: option.value })}
+          >
+            <span class="swatch" style:--swatch={option.swatch} aria-hidden="true"></span>
+            {option.label}
+          </button>
+        {/each}
+      </div>
     </div>
   </section>
 
@@ -1372,6 +1396,52 @@
     background: var(--surface);
     color: var(--ink);
     box-shadow: var(--shadow-1);
+  }
+  .accent-block {
+    display: grid;
+    gap: var(--space-2);
+    margin-top: var(--space-4);
+  }
+  .accent-label {
+    color: var(--ink-2);
+    font-size: var(--text-sm);
+    font-weight: 600;
+  }
+  .accent-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+  .accent-opt {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 38px;
+    padding: 0 var(--space-3);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius-pill);
+    background: var(--surface);
+    color: var(--ink-2);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .accent-opt:hover {
+    border-color: var(--rule-strong);
+    color: var(--ink);
+  }
+  .accent-opt.active {
+    border-color: var(--accent);
+    color: var(--ink);
+    box-shadow: 0 0 0 1px var(--accent);
+  }
+  .swatch {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--swatch);
+    box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.14);
   }
   .check-row {
     display: flex;
