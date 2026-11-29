@@ -34,12 +34,14 @@
   import Modal from '../components/Modal.svelte';
   import Icon from '../components/Icon.svelte';
   import NumberStepper from '../components/NumberStepper.svelte';
+  import ColorPicker from '../components/ColorPicker.svelte';
 
   let importInput;
   let resetOpen = false;
   let programEditing = null;
   let programName = '';
   let programCode = '';
+  let programColor = '#2b2b28';
   let busy = false;
   let widgetBusy = false;
   let widgetAutoSave = $appState.settings.widgetAutoSave || false;
@@ -58,7 +60,6 @@
   const sectionLinks = [
     ['settings-programs', 'Programme'],
     ['settings-theme', 'Darstellung'],
-    ['settings-shortcuts', 'Tastatur'],
     ['settings-ai', 'KI'],
     ['settings-schedule', 'Stundenplan'],
     ['settings-data', 'Backups'],
@@ -406,6 +407,7 @@
     programEditing = program;
     programName = program.name;
     programCode = program.code || '';
+    programColor = program.accent || '#2b2b28';
   }
 
   function saveProgram() {
@@ -413,6 +415,7 @@
     updateProgram(programEditing.id, {
       name: programName.trim() || programEditing.name,
       code: programCode.trim() || programName.trim(),
+      accent: programColor,
     });
     programEditing = null;
     toast('Programm gespeichert');
@@ -564,6 +567,9 @@
         on:click|preventDefault={() => goToSection(id)}
       >{label}</a>
     {/each}
+    <button class="subnav-help" type="button" on:click={openShortcuts} title="Tastaturkürzel anzeigen" aria-label="Tastaturkürzel anzeigen">
+      <Icon name="keyboard" size={15} />
+    </button>
   </nav>
 
   <section class="card section" id="settings-programs" aria-labelledby="programs-title">
@@ -587,11 +593,13 @@
     </div>
   </section>
 
-  <section class="card section" id="settings-theme" aria-labelledby="theme-title">
+  <section class="card section compact-section" id="settings-theme" aria-labelledby="theme-title">
     <div class="section-title">
       <h2 id="theme-title">Darstellung</h2>
+      <span class="hint">Hell, dunkel oder automatisch</span>
     </div>
-    <div class="segmented" role="group" aria-label="Design wählen">
+    <div class="theme-grid">
+      <div class="segmented" role="group" aria-label="Design wählen" style:--seg-index={['light', 'dark', 'system'].indexOf(settings.theme)}>
       {#each [{ value: 'light', label: 'Hell' }, { value: 'dark', label: 'Dunkel' }, { value: 'system', label: 'System' }] as option (option.value)}
         <button
           class="seg"
@@ -603,7 +611,7 @@
           {option.label}
         </button>
       {/each}
-    </div>
+      </div>
 
     <div class="accent-block">
       <span class="accent-label" id="accent-label">Akzentfarbe</span>
@@ -622,18 +630,6 @@
         {/each}
       </div>
     </div>
-  </section>
-
-  <section class="card section" id="settings-shortcuts" aria-labelledby="shortcuts-title">
-    <div class="section-title">
-      <h2 id="shortcuts-title">Tastaturkürzel</h2>
-      <span class="hint">Schneller navigieren</span>
-    </div>
-    <p class="muted small">Suche, Erfassen und Seitenwechsel ohne Maus.</p>
-    <div class="button-row">
-      <button class="btn" type="button" on:click={openShortcuts}>
-        <Icon name="keyboard" size={15} /> Kürzel anzeigen
-      </button>
     </div>
   </section>
 
@@ -879,15 +875,19 @@
     </div>
     {#if settings.changeCount >= 25 && (reminderDismissed === false || settings.changeCount >= reminderDismissedAtChangeCount)}
       <div class="reminder-banner">
-        <p class="reminder">25 Änderungen ohne Cloud-Sync — jetzt synchronisieren?</p>
+        <p class="reminder">
+          {signedIn
+            ? `${settings.changeCount} Änderungen ohne Cloud-Sync — jetzt synchronisieren?`
+            : `${settings.changeCount} Änderungen noch nicht gesichert — als Backup exportieren?`}
+        </p>
         <div class="reminder-actions">
           {#if signedIn}
             <button class="btn btn-primary btn-xs" type="button" on:click={() => syncNow(true)} disabled={$cloud.syncing}>
               {$cloud.syncing ? 'Synchronisiert…' : 'Jetzt synchronisieren'}
             </button>
           {:else}
-            <button class="btn btn-primary btn-xs" type="button" on:click={() => { activeTab = 'behaviour'; setTimeout(() => document.getElementById('settings-cloud')?.scrollIntoView({ block: 'start' }), 50); }}>
-              Cloud einrichten
+            <button class="btn btn-primary btn-xs" type="button" on:click={doExport} disabled={busy}>
+              {busy ? 'Exportiert…' : 'Backup exportieren'}
             </button>
           {/if}
           <button class="btn btn-ghost btn-xs" type="button" on:click={() => { reminderDismissed = true; reminderDismissedAtChangeCount = settings.changeCount + 25; }} aria-label="Erinnerung ausblenden">
@@ -899,19 +899,12 @@
   </section>
 
   <section class="card section" id="settings-desktop-widgets" aria-labelledby="desktop-widgets-title">
-    <div class="section-title">
+    <div class="section-title clickable" role="button" tabindex="0" aria-expanded={widgetsOpen} aria-controls="settings-widgets-body" on:click={() => (widgetsOpen = !widgetsOpen)} on:keydown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); widgetsOpen = !widgetsOpen; } }}>
       <h2 id="desktop-widgets-title">Desktop-Widget</h2>
       <span class="hint">Rainmeter · Windows</span>
-      <button
-        class="section-toggle"
-        type="button"
-        aria-expanded={widgetsOpen}
-        aria-controls="settings-widgets-body"
-        aria-label={widgetsOpen ? 'Desktop-Widget einklappen' : 'Desktop-Widget ausklappen'}
-        on:click={() => (widgetsOpen = !widgetsOpen)}
-      >
-        <Icon name={widgetsOpen ? 'chevronDown' : 'chevronRight'} size={14} />
-      </button>
+      <span class="section-toggle" class:open={widgetsOpen} aria-hidden="true">
+        <Icon name="chevronDown" size={15} />
+      </span>
     </div>
     {#if widgetsOpen}
       <div id="settings-widgets-body" class="section-body">
@@ -933,22 +926,15 @@
   </section>
 
   <section class="card section" id="settings-email" aria-labelledby="email-title">
-    <div class="section-title">
+    <div class="section-title clickable" role="button" tabindex="0" aria-expanded={remindersOpen} aria-controls="settings-reminders-body" on:click={() => (remindersOpen = !remindersOpen)} on:keydown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); remindersOpen = !remindersOpen; } }}>
       <h2 id="email-title">Erinnerungen</h2>
       <span class="badge" class:is-on={remindersOptIn} class:is-busy={remindersBusy} class:is-error={!!remindersError}>
         <span class="sync-dot" aria-hidden="true"></span>
         {remindersOptIn ? 'ein' : 'aus'}
       </span>
-      <button
-        class="section-toggle"
-        type="button"
-        aria-expanded={remindersOpen}
-        aria-controls="settings-reminders-body"
-        aria-label={remindersOpen ? 'Erinnerungen einklappen' : 'Erinnerungen ausklappen'}
-        on:click={() => (remindersOpen = !remindersOpen)}
-      >
-        <Icon name={remindersOpen ? 'chevronDown' : 'chevronRight'} size={14} />
-      </button>
+      <span class="section-toggle" class:open={remindersOpen} aria-hidden="true">
+        <Icon name="chevronDown" size={15} />
+      </span>
     </div>
 
     {#if remindersOpen}
@@ -1099,6 +1085,21 @@
       <span>Kürzel</span>
       <input class="input" bind:value={programCode} />
     </label>
+    <div class="field">
+      <span>Farbe</span>
+      <ColorPicker
+        bind:value={programColor}
+        label="Programmfarbe"
+        presets={[
+          { value: '#2b2b28', label: 'Tinte' },
+          { value: '#4f46e5', label: 'Indigo' },
+          { value: '#8a6a1f', label: 'Ocker' },
+          { value: '#256846', label: 'Grün' },
+          { value: '#a41f18', label: 'Rot' },
+          { value: '#6b4f8a', label: 'Violett' },
+        ]}
+      />
+    </div>
   </div>
   <svelte:fragment slot="footer">
     <button class="btn btn-ghost" type="button" on:click={() => (programEditing = null)}>Abbrechen</button>
@@ -1375,6 +1376,7 @@
     color: var(--ink-3);
   }
   .segmented {
+    position: relative;
     display: flex;
     gap: 2px;
     padding: 3px;
@@ -1382,7 +1384,24 @@
     border-radius: var(--radius-2);
     background: var(--surface-2);
   }
+  .segmented::before {
+    content: '';
+    position: absolute;
+    z-index: 0;
+    top: 3px;
+    bottom: 3px;
+    left: 3px;
+    width: calc((100% - 6px - 4px) / 3);
+    border-radius: var(--radius-1);
+    background: var(--surface);
+    box-shadow: var(--shadow-1);
+    transform: translateX(calc(var(--seg-index, 0) * (100% + 2px)));
+    transition: transform var(--motion);
+    pointer-events: none;
+  }
   .seg {
+    position: relative;
+    z-index: 1;
     flex: 1;
     min-height: 38px;
     border: 0;
@@ -1391,16 +1410,25 @@
     color: var(--ink-2);
     font-size: var(--text-sm);
     font-weight: 600;
+    transition: color var(--motion);
   }
   .seg.active {
-    background: var(--surface);
     color: var(--ink);
-    box-shadow: var(--shadow-1);
+  }
+  .theme-grid {
+    display: grid;
+    gap: var(--space-4);
+  }
+  @media (min-width: 900px) {
+    .theme-grid {
+      grid-template-columns: minmax(260px, 1fr) minmax(240px, 1fr);
+      align-items: center;
+      gap: var(--space-6);
+    }
   }
   .accent-block {
     display: grid;
     gap: var(--space-2);
-    margin-top: var(--space-4);
   }
   .accent-label {
     color: var(--ink-2);
@@ -1821,15 +1849,46 @@
     color: var(--accent-strong);
     font-weight: 650;
   }
+  .subnav-help {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    flex: none;
+    margin-left: auto;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-1);
+    background: transparent;
+    color: var(--ink-3);
+    cursor: pointer;
+    transition: background var(--motion), color var(--motion);
+  }
+  .subnav-help:hover {
+    background: var(--surface-2);
+    color: var(--accent-strong);
+  }
   .section {
     position: relative;
     gap: 16px;
     padding: clamp(17px, 2.8vw, 26px);
     border-color: color-mix(in srgb, var(--rule) 78%, var(--accent-soft));
-    border-radius: 18px;
-    background: linear-gradient(145deg, var(--surface), color-mix(in srgb, var(--surface) 91%, var(--accent-soft)));
+    border-radius: var(--radius-soft);
+    background: var(--surface);
     box-shadow: var(--shadow-1);
     transition: border-color var(--motion), box-shadow var(--motion);
+  }
+  .section.compact-section {
+    gap: 8px;
+    padding: 14px 18px;
+    box-shadow: none;
+  }
+  .section.compact-section .section-title {
+    margin-bottom: 0;
+    padding-bottom: 0;
+  }
+  .section.compact-section .section-title h2 {
+    font-size: 0.9375rem;
   }
   .section:hover {
     border-color: color-mix(in srgb, var(--rule-strong) 72%, var(--accent));
@@ -2383,7 +2442,6 @@
   }
 
   /* Quieter utility sections */
-  #settings-shortcuts,
   #settings-desktop-widgets {
     gap: 10px;
     padding: 14px 16px;
@@ -2391,11 +2449,9 @@
     background: var(--surface);
     box-shadow: none;
   }
-  #settings-shortcuts .section-title h2,
   #settings-desktop-widgets .section-title h2 {
     font-size: 0.9375rem;
   }
-  #settings-shortcuts .button-row .btn,
   #settings-desktop-widgets .button-row .btn {
     min-height: 34px;
     padding: 0 10px;
@@ -2479,23 +2535,40 @@
     }
   }
 
-  /* Collapsible sections and lesson form affordances */
+  /* Collapsible sections — the whole header is the affordance. */
+  .section-title.clickable {
+    cursor: pointer;
+    border-radius: var(--radius-2);
+    transition: background var(--motion);
+  }
+  .section-title.clickable:hover {
+    background: var(--surface-soft);
+  }
+  .section-title.clickable:active {
+    background: var(--surface-tint);
+    transform: scale(0.995);
+  }
+  .section-title.clickable:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
   .section-toggle {
     display: grid;
     place-items: center;
-    width: 26px;
-    height: 26px;
+    width: 24px;
+    height: 24px;
     flex: none;
     margin-left: auto;
-    padding: 0;
-    border: 1px solid var(--rule);
-    border-radius: 8px;
-    background: var(--surface-2);
     color: var(--ink-3);
+    transition: transform var(--motion), color var(--motion);
   }
-  .section-toggle:hover {
-    border-color: var(--accent);
-    background: var(--accent-soft);
+  .section-toggle :global(svg) {
+    transition: transform var(--motion);
+  }
+  .section-toggle.open :global(svg) {
+    transform: rotate(180deg);
+  }
+  .section-title.clickable:hover .section-toggle {
     color: var(--accent-strong);
   }
   .section-body {
@@ -2564,12 +2637,28 @@
     align-items: center;
     justify-content: space-between;
     gap: var(--space-3);
-    padding: var(--space-3);
+    padding: var(--space-3) var(--space-4);
     margin-top: var(--space-3);
-    border: 1px solid color-mix(in srgb, var(--accent) 20%, var(--rule));
+    border: 1px solid var(--rule);
     border-radius: var(--radius-2);
-    background: var(--accent-soft, color-mix(in srgb, var(--accent) 8%, transparent));
+    background: var(--surface);
   }
-  .reminder-banner .reminder { margin: 0; font-size: var(--text-sm); color: var(--ink); }
+  .reminder-banner .reminder {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0;
+    font-size: var(--text-sm);
+    color: var(--ink);
+  }
+  .reminder-banner .reminder::before {
+    content: '';
+    width: 8px;
+    height: 8px;
+    flex: none;
+    border-radius: 50%;
+    background: var(--warn);
+    box-shadow: 0 0 0 3px var(--warn-soft);
+  }
   .reminder-actions { display: flex; align-items: center; gap: var(--space-2); flex-shrink: 0; }
 </style>

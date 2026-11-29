@@ -638,7 +638,7 @@
             </div>
           </details>
         {/if}
-        <div class="segmented" role="group" aria-label="Ansicht">
+        <div class="segmented" role="group" aria-label="Ansicht" style:--seg-index={mode === 'edit' ? 0 : 1}>
           <button class="seg" class:active={mode === 'edit'} type="button" aria-pressed={mode === 'edit'} on:click={() => (mode = 'edit')}>Schreiben</button>
           <button class="seg" class:active={mode === 'read'} type="button" aria-pressed={mode === 'read'} on:click={() => (mode = 'read')}>Lesen</button>
         </div>
@@ -867,6 +867,7 @@
     gap: var(--space-2);
   }
   .segmented {
+    position: relative;
     display: flex;
     gap: 2px;
     padding: 2px;
@@ -874,20 +875,40 @@
     border-radius: var(--radius-2);
     background: var(--surface-2);
   }
+  .segmented::before {
+    content: '';
+    position: absolute;
+    z-index: 0;
+    top: 2px;
+    bottom: 2px;
+    left: 2px;
+    width: calc(50% - 3px);
+    border-radius: var(--radius-1);
+    background: var(--surface);
+    box-shadow: var(--shadow-1);
+    transform: translateX(calc(var(--seg-index, 0) * (100% + 2px)));
+    transition: transform var(--motion);
+    pointer-events: none;
+  }
   .seg {
-    min-height: 30px;
-    padding: 0 var(--space-3);
+    position: relative;
+    z-index: 1;
+    min-height: 32px;
+    padding: 0 var(--space-4);
     border: 0;
     border-radius: var(--radius-1);
     background: transparent;
     color: var(--ink-3);
-    font-size: var(--text-xs);
+    font-size: var(--text-sm);
     font-weight: 600;
+    transition: color var(--motion);
+  }
+  .seg:hover {
+    color: var(--ink-2);
   }
   .seg.active {
-    background: var(--surface);
     color: var(--ink);
-    box-shadow: var(--shadow-1);
+    font-weight: 650;
   }
   .icon-btn {
     display: grid;
@@ -905,29 +926,41 @@
   }
   .title-input {
     width: 100%;
-    padding: var(--space-2) 0;
-    border: 0;
+    margin-bottom: var(--space-2);
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid transparent;
+    border-radius: var(--radius-soft);
     background: transparent;
     color: var(--ink);
     font-family: var(--font-read);
     font-size: clamp(1.8rem, 4vw, 2.4rem);
     font-weight: 600;
     letter-spacing: -0.02em;
+    transition: background var(--motion), border-color var(--motion);
   }
-  .title-input:focus-visible,
-  .body-input:focus-visible {
-    outline: 2px solid var(--accent-strong);
-    outline-offset: 3px;
-    border-radius: var(--radius-1);
+  .title-input:hover {
+    background: var(--surface-soft);
+  }
+  .title-input:focus {
+    outline: none;
+    border-color: var(--accent);
+    background: var(--surface);
+  }
+  .title-input:focus-visible {
+    box-shadow: 0 0 0 3px var(--accent-soft);
   }
   .templates {
-    border-top: 1px solid var(--rule);
-    color: var(--ink-3);
-    font-size: var(--text-xs);
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius-2);
+    background: var(--surface-soft);
+    color: var(--ink-2);
+    font-size: var(--text-sm);
   }
   .templates summary {
-    width: fit-content;
-    padding: var(--space-2) 0;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
     cursor: pointer;
     list-style: none;
   }
@@ -936,11 +969,18 @@
   }
   .templates summary::before {
     content: '+';
-    margin-right: 4px;
+    display: grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    flex: none;
+    border-radius: 50%;
+    background: var(--surface-tint);
     font-family: var(--font-mono);
+    transition: transform var(--motion);
   }
   .templates[open] summary::before {
-    content: '−';
+    transform: rotate(45deg);
   }
   .templates summary:hover {
     color: var(--ink);
@@ -954,7 +994,9 @@
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-2);
-    padding-bottom: var(--space-3);
+    margin-top: var(--space-3);
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--rule);
   }
   .tpl-chip {
     cursor: pointer;
@@ -971,20 +1013,27 @@
   .body-input {
     width: 100%;
     min-height: 320px;
-    padding: var(--space-3) 0;
-    border: 0;
-    border-top: 1px solid var(--rule);
-    background: transparent;
+    padding: var(--space-4);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius-soft);
+    background: var(--surface-soft);
     color: var(--ink);
     font-family: var(--font-read);
     font-size: var(--text-lg);
-    line-height: 1.7;
+    line-height: 1.75;
     resize: vertical;
+    transition: border-color var(--motion), background var(--motion);
+  }
+  .body-input:hover {
+    border-color: var(--rule-strong);
+  }
+  .body-input:focus {
+    border-color: var(--accent);
+    background: var(--surface);
   }
   .body-input:focus-visible {
-    outline: 2px solid var(--accent-strong);
-    outline-offset: 3px;
-    border-radius: var(--radius-1);
+    outline: none;
+    box-shadow: 0 0 0 3px var(--accent-soft);
   }
   .suggest {
     position: absolute;
@@ -1051,10 +1100,12 @@
   }
   .meta-grid {
     display: grid;
-    grid-template-columns: 1fr;
-    gap: var(--space-3);
-    padding-top: var(--space-3);
-    border-top: 1px solid var(--rule);
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: var(--space-4);
+    padding: var(--space-4);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius-soft);
+    background: var(--surface-soft);
   }
   .connections,
   .attachments-block {
@@ -1158,10 +1209,5 @@
   .mention-title:hover {
     color: var(--ink);
     text-decoration: underline;
-  }
-  @media (min-width: 720px) {
-    .meta-grid {
-      grid-template-columns: 1fr 1fr 1fr;
-    }
   }
 </style>

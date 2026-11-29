@@ -312,9 +312,10 @@
     gap: 6px;
     flex: none;
     min-height: 40px;
+    border-radius: var(--radius-2);
     cursor: pointer;
     font: inherit;
-    font-size: var(--text-xs);
+    font-size: var(--text-sm);
   }
   .filter-count {
     padding: 0 6px;

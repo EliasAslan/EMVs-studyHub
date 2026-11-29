@@ -81,10 +81,10 @@
   $: clock = state ? formatClock(remainingMs(state, now)) : formatClock(minutes * 60000);
   $: progress = state ? progressPct(state, now) : 0;
   $: label = state ? phaseLabel(state) : 'Bereit';
-  $: round = state ? roundLabel(state) : '';
+  $: round = state ? roundLabel(state).replace('/', ' von ') : '';
   $: notification = prefs && typeof window !== 'undefined' && 'Notification' in window ? notificationStatus() : 'unsupported';
   $: remainingPercent = Math.max(0, Math.ceil(remainingMs(state, now) / 60000));
-  $: timerStatus = !state ? 'Wähle eine Dauer und starte deine erste Runde.' : paused ? 'Pausiert. Setze fort, wenn du bereit bist.' : workDone ? 'Runde geschafft. Gönn dir eine Pause.' : breakDone ? 'Pause vorbei. Starte die nächste Runde.' : isWork ? 'Eine Aufgabe, ein Tab, ein Schritt nach dem anderen.' : 'Lass den Bildschirm kurz hinter dir.';
+  $: timerStatus = !state ? 'Wähle eine Dauer und starte deine erste Runde.' : paused ? 'Pausiert. Setze fort, wenn du bereit bist.' : workDone ? 'Runde geschafft. Gönn dir eine Pause.' : breakDone ? 'Pause vorbei. Starte die nächste Runde.' : isWork ? 'Eine Sache. Ein Timer. Kein Multitasking.' : 'Kurz weg vom Bildschirm. Du kommst zurück.';
 
   const RADIUS = 108;
   const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
@@ -256,11 +256,11 @@
       </button>
       <p class="hint">Deine Zeit bleibt gespeichert, auch wenn du zu einer anderen Seite wechselst.</p>
     {:else if isWork && !workDone}
-      <div class="actions">
-        <button class="btn btn-primary" type="button" on:click={toggle}>
+      <div class="actions main-actions">
+        <button class="btn btn-primary pause-btn" type="button" on:click={toggle}>
           {paused ? 'Fortsetzen' : 'Pausieren'}
         </button>
-        <button class="btn btn-ghost" type="button" on:click={stop}>Beenden</button>
+        <button class="btn btn-ghost end-btn" class:visible={paused} type="button" on:click={stop} tabindex={paused ? 0 : -1} aria-hidden={!paused}>Beenden</button>
       </div>
       <p class="hint">{paused ? 'Pausiert' : 'Läuft'}</p>
     {:else if workDone}
@@ -334,11 +334,32 @@
     <label class="pref-row check-row">
       <input
         type="checkbox"
+        checked={prefs.autoStartBreak === true}
+        on:change={(e) => updatePomodoroPrefs({ autoStartBreak: e.target.checked })}
+      />
+      <span>Pause automatisch starten</span>
+    </label>
+    <label class="pref-row check-row">
+      <input
+        type="checkbox"
         checked={prefs.showStatistics !== false}
         on:change={(e) => updatePomodoroPrefs({ showStatistics: e.target.checked })}
       />
       <span>Verlauf anzeigen</span>
     </label>
+    <div class="pref-row">
+      <label class="pref-label" for="long-break-every">Lange Pause nach</label>
+      <select
+        id="long-break-every"
+        class="select pref-select"
+        value={prefs.longBreakEvery || 4}
+        on:change={(e) => updatePomodoroPrefs({ longBreakEvery: Number(e.target.value) })}
+      >
+        {#each [2, 3, 4, 6] as rounds}
+          <option value={rounds}>{rounds} Runden</option>
+        {/each}
+      </select>
+    </div>
   </section>
 </div>
 
@@ -431,14 +452,21 @@
   }
   .round,
   .rounds {
-    padding: 1px var(--space-2);
-    border-radius: var(--radius-pill);
+    padding: 3px var(--space-3);
+    border-radius: var(--radius-2);
     background: var(--surface-2);
-    font-size: 10px;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink-2);
+    letter-spacing: 0;
+  }
+  .round {
+    background: var(--accent-soft);
+    color: var(--accent-strong);
   }
   .ring-wrap {
     position: relative;
-    width: min(280px, 72vw);
+    width: min(320px, 78vw);
     aspect-ratio: 1;
   }
   .ring {
@@ -454,9 +482,10 @@
   .ring-progress {
     fill: none;
     stroke: var(--accent);
-    stroke-width: 7;
+    stroke-width: 8;
     stroke-linecap: round;
-    transition: stroke-dashoffset 900ms linear;
+    transition: stroke-dashoffset 900ms cubic-bezier(0.25, 0.8, 0.35, 1);
+    filter: drop-shadow(0 0 6px color-mix(in srgb, var(--accent) 22%, transparent));
   }
   .clock-wrap {
     position: absolute;
@@ -484,14 +513,19 @@
     align-items: center;
     justify-content: center;
     gap: var(--space-2);
+    padding: var(--space-2);
+    border-radius: var(--radius-soft);
+    background: var(--surface-soft);
   }
   .duration .chip {
     min-height: 40px;
     padding: 0 14px;
+    border-radius: var(--radius-2);
   }
   .custom {
     display: flex;
     align-items: center;
+    margin-left: var(--space-1);
   }
   .start {
     min-width: 200px;
@@ -501,6 +535,42 @@
     flex-wrap: wrap;
     justify-content: center;
     gap: var(--space-2);
+  }
+  .main-actions {
+    align-items: center;
+  }
+  .pause-btn {
+    min-width: 160px;
+    transition: transform var(--motion), background var(--motion);
+  }
+  .pause-btn:active {
+    transform: scale(0.97);
+  }
+  /* "Beenden" only appears while paused — it slides in next to the pause button. */
+  .end-btn {
+    max-width: 0;
+    min-width: 0;
+    padding-inline: 0;
+    border-color: transparent;
+    opacity: 0;
+    transform: translateX(-8px);
+    overflow: hidden;
+    pointer-events: none;
+    transition:
+      max-width var(--motion),
+      min-width var(--motion),
+      padding var(--motion),
+      opacity var(--motion),
+      transform var(--motion);
+  }
+  .end-btn.visible {
+    max-width: 140px;
+    min-width: 96px;
+    padding-inline: var(--space-4);
+    border-color: var(--rule);
+    opacity: 1;
+    transform: translateX(0);
+    pointer-events: auto;
   }
   .breaks {
     display: flex;
@@ -538,6 +608,18 @@
     justify-content: space-between;
     gap: var(--space-3);
     min-height: 40px;
+    padding: var(--space-1) var(--space-3);
+    border-radius: var(--radius-2);
+    background: var(--surface-soft);
+    font-size: var(--text-sm);
+  }
+  .pref-row:hover {
+    background: var(--surface-tint);
+  }
+  .pref-select {
+    width: auto;
+    min-width: 120px;
+    min-height: 32px;
     font-size: var(--text-sm);
   }
   .check-row {

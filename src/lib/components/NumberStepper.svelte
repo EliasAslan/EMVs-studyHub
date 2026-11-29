@@ -84,7 +84,7 @@
     height: 40px;
     padding: 3px;
     border: 1px solid var(--rule-strong);
-    border-radius: var(--radius-pill);
+    border-radius: var(--radius-2);
     background: var(--surface);
     transition: border-color var(--motion), box-shadow var(--motion);
   }
@@ -95,11 +95,11 @@
   .step {
     display: grid;
     place-items: center;
-    width: 32px;
-    height: 32px;
+    width: 100%;
+    height: 100%;
     padding: 0;
     border: 0;
-    border-radius: 50%;
+    border-radius: var(--radius-1);
     background: var(--surface-2);
     color: var(--ink-2);
   }

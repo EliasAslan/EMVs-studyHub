@@ -7,16 +7,35 @@ function norm(value) {
   return String(value || '').toLowerCase().trim();
 }
 
+/** English input still finds German content; labels stay German in the UI. */
+const SYNONYMS = {
+  note: 'notiz', notes: 'notiz', homework: 'hausaufgabe', task: 'hausaufgabe',
+  tasks: 'hausaufgabe', exam: 'prüfung', exams: 'prüfung', test: 'prüfung',
+  module: 'modul', modules: 'modul', calendar: 'kalender', link: 'links',
+  links: 'links', focus: 'fokus', settings: 'einstellungen', search: 'suche',
+  create: 'erstellen', new: 'neu', today: 'heute', mistake: 'fehler',
+  question: 'frage', summary: 'zusammenfassung', grade: 'note',
+};
+
+/** The query plus its German equivalents, so both languages match. */
+function needles(query) {
+  const q = norm(query);
+  const extra = SYNONYMS[q];
+  return extra && extra !== q ? [q, extra] : [q];
+}
+
 function matches(haystack, needle) {
-  return norm(haystack).includes(needle);
+  const h = norm(haystack);
+  return needles(needle).some((n) => h.includes(n));
 }
 
 function score(title, needle) {
   const t = norm(title);
   if (!t) return 0;
-  if (t === needle) return 100;
-  if (t.startsWith(needle)) return 60;
-  if (t.includes(needle)) return 30;
+  const ns = needles(needle);
+  if (ns.some((n) => t === n)) return 100;
+  if (ns.some((n) => t.startsWith(n))) return 60;
+  if (ns.some((n) => t.includes(n))) return 30;
   return 0;
 }
 

@@ -7,6 +7,7 @@
   import Modal from '../components/Modal.svelte';
   import EmptyState from '../components/EmptyState.svelte';
   import Icon from '../components/Icon.svelte';
+  import ColorPicker from '../components/ColorPicker.svelte';
 
   const filters = persistedStore('studyhub_links_filters', { moduleId: 'all' });
 
@@ -196,24 +197,11 @@
       <div class="field">
         <span>Farbe</span>
         <div class="color-row">
-          <div class="swatches" role="group" aria-label="Farbauswahl">
-            {#each colorPresets as preset (preset.value + preset.label)}
-              <button
-                class="swatch"
-                class:active={color === preset.value}
-                type="button"
-                style={`--swatch:${preset.value}`}
-                aria-label={preset.label}
-                aria-pressed={color === preset.value}
-                on:click={() => (color = preset.value)}
-              ></button>
-            {/each}
-          </div>
-          <label class="custom-color">
-            <span class="sr-only">Eigene Farbe</span>
-            <input class="color-input" type="color" bind:value={color} aria-label="Eigene Farbe wählen" />
-            <span class="mono color-hex">{color}</span>
-          </label>
+          <ColorPicker
+            bind:value={color}
+            label="Eigene Farbe wählen"
+            presets={colorPresets}
+          />
         </div>
       </div>
     {#if editing && editing.moduleId}
@@ -308,34 +296,4 @@
     gap: var(--space-2);
     flex-wrap: wrap;
   }
-  .swatch {
-    width: 28px;
-    height: 28px;
-    border-radius: 50%;
-    border: 2px solid transparent;
-    background: var(--swatch);
-    cursor: pointer;
-    padding: 0;
-  }
-  .swatch.active {
-    outline: 2px solid var(--swatch);
-    outline-offset: 2px;
-  }
-  .custom-color {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-    font-size: var(--text-xs);
-    color: var(--ink-2);
-  }
-  .color-input {
-    width: 34px;
-    height: 34px;
-    padding: 0;
-    border: 1px solid var(--rule);
-    border-radius: var(--radius-1);
-    background: transparent;
-    cursor: pointer;
-  }
-  .color-hex { color: var(--ink-3); }
 </style>

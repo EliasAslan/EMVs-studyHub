@@ -468,6 +468,8 @@ export const DEFAULT_POMODORO_PREFS = Object.freeze({
   notificationsAsked: false,
   breakActivities: true,
   showStatistics: true,
+  autoStartBreak: false,
+  longBreakEvery: 4,
 });
 
 export function loadPomodoroPrefs() {

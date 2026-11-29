@@ -33,6 +33,7 @@ export function defaultSettings() {
   return {
     theme: 'light',
     accent: 'ink',
+    focusOnly: false,
     navCollapsed: false,
     email: '',
     emailReminders: false,

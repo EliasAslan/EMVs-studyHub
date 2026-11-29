@@ -33,6 +33,15 @@
       { homework: 0, exams: 0 },
     );
 
+  /** Flexible marks — new item kinds only need one entry here. */
+  function marksFor(day) {
+    const out = [];
+    if (day.homework?.length) out.push({ kind: 'hw', icon: 'homework', label: `${day.homework.length} Hausaufgaben`, count: day.homework.length });
+    if (day.exams?.length) out.push({ kind: 'exam', icon: 'exams', label: `${day.exams.length} Prüfungen`, count: day.exams.length });
+    if (day.lessons?.length) out.push({ kind: 'lesson', icon: 'calendar', label: `${day.lessons.length} Lektionen`, count: day.lessons.length });
+    return out;
+  }
+
   function setAgenda(value) {
     calendarPrefs.update((prefs) => ({ ...prefs, agenda: value }));
   }
@@ -127,8 +136,12 @@
             </span>
             <span class="num mono" aria-hidden="true">{Number(day.key.slice(8, 10))}</span>
             <span class="marks" aria-hidden="true">
-              {#if day.homework.length}<span class="mark hw" title={`${day.homework.length} Hausaufgaben`}><span class="mark-letter">H</span>{day.homework.length}</span>{/if}
-              {#if day.exams.length}<span class="mark exam" title={`${day.exams.length} Prüfungen`}><span class="mark-letter">P</span>{day.exams.length}</span>{/if}
+              {#each marksFor(day) as mark (mark.kind)}
+                <span class="mark {mark.kind}" title={mark.label}>
+                  <Icon name={mark.icon} size={12} />
+                  <span class="mark-count">{mark.count}</span>
+                </span>
+              {/each}
             </span>
           </button>
         {/each}
@@ -363,12 +376,12 @@
     position: relative;
     display: flex;
     flex-direction: column;
-    align-items: flex-start;
+    align-items: stretch;
     gap: 2px;
-    min-height: 58px;
-    padding: var(--space-1) var(--space-2);
+    min-height: 76px;
+    padding: var(--space-2);
     border: 1px solid transparent;
-    border-radius: var(--radius-1);
+    border-radius: var(--radius-2);
     background: transparent;
     color: var(--ink);
     text-align: left;
@@ -399,18 +412,19 @@
   }
   .marks {
     display: flex;
+    flex-wrap: wrap;
     gap: 3px;
     margin-top: auto;
   }
   .mark {
-    display: grid;
-    place-items: center;
-    min-width: 16px;
-    height: 16px;
-    padding: 0 3px;
-    border-radius: var(--radius-pill);
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    min-height: 20px;
+    padding: 0 5px;
+    border-radius: var(--radius-1);
     font-family: var(--font-mono);
-    font-size: 9px;
+    font-size: 10px;
     font-weight: 700;
   }
   .mark.hw {
@@ -420,6 +434,13 @@
   .mark.exam {
     background: var(--tint-exams);
     color: var(--warn);
+  }
+  .mark.lesson {
+    background: var(--accent-soft);
+    color: var(--accent-strong);
+  }
+  .mark-count {
+    font-variant-numeric: tabular-nums;
   }
   .list {
     padding: var(--space-1);
@@ -496,11 +517,6 @@
   }
   .small {
     font-size: var(--text-xs);
-  }
-  .mark-letter {
-    font-size: 8px;
-    line-height: 1;
-    opacity: 0.85;
   }
   .empty-actions {
     display: flex;

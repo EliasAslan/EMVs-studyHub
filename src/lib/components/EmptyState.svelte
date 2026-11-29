@@ -31,16 +31,18 @@
     place-items: center;
     width: 36px;
     height: 36px;
-    border-radius: var(--radius-2);
+    border-radius: var(--radius-soft);
     background: var(--accent-soft);
     color: var(--accent-strong);
     font-size: 20px;
   }
   .empty h3 {
     font-size: var(--text-base);
+    font-weight: 650;
   }
   .empty p {
     font-size: var(--text-sm);
     max-width: 44ch;
+    line-height: 1.55;
   }
 </style>

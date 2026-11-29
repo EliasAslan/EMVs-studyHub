@@ -45,6 +45,7 @@
   import EmptyState from '../components/EmptyState.svelte';
   import Icon from '../components/Icon.svelte';
   import NumberStepper from '../components/NumberStepper.svelte';
+  import ColorPicker from '../components/ColorPicker.svelte';
 
   const tabs = [
     { id: 'overview', label: 'Übersicht' },
@@ -723,26 +724,7 @@
     </label>
     <div class="field">
       <span>Farbe</span>
-      <div class="color-row">
-        <div class="swatches" role="group" aria-label="Farbauswahl">
-          {#each linkColorPresets as preset (preset.value + preset.label)}
-            <button
-              class="swatch"
-              class:active={linkColor === preset.value}
-              type="button"
-              style={`--swatch:${preset.value}`}
-              aria-label={preset.label}
-              aria-pressed={linkColor === preset.value}
-              on:click={() => (linkColor = preset.value)}
-            ></button>
-          {/each}
-        </div>
-        <label class="custom-color">
-          <span class="sr-only">Eigene Farbe</span>
-          <input class="color-input" type="color" bind:value={linkColor} aria-label="Eigene Farbe wählen" />
-          <span class="mono color-hex">{linkColor}</span>
-        </label>
-      </div>
+      <ColorPicker bind:value={linkColor} label="Eigene Farbe wählen" presets={linkColorPresets} />
     </div>
   </div>
   <svelte:fragment slot="footer">
@@ -1047,47 +1029,6 @@
   .small {
     font-size: var(--text-xs);
   }
-  .swatches {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-    min-height: 40px;
-    align-items: center;
-  }
-  .swatch {
-    width: 24px;
-    height: 24px;
-    border: 2px solid transparent;
-    border-radius: 50%;
-    background: var(--swatch);
-  }
-  .swatch.active {
-    outline: 2px solid var(--swatch);
-    outline-offset: 2px;
-  }
-  .color-row {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-    flex-wrap: wrap;
-  }
-  .custom-color {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-    font-size: var(--text-xs);
-    color: var(--ink-2);
-  }
-  .color-input {
-    width: 34px;
-    height: 34px;
-    padding: 0;
-    border: 1px solid var(--rule);
-    border-radius: var(--radius-1);
-    background: transparent;
-    cursor: pointer;
-  }
-  .color-hex { color: var(--ink-3); }
   @media (min-width: 720px) {
     .inline-add {
       flex-direction: row;

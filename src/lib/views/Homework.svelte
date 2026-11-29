@@ -35,6 +35,7 @@
   let moduleId = '';
   let recurrence = 'none';
   let recurrenceOpen = false;
+  let addOpen = false;
   let editing = null;
   let editTitle = '';
   let editDue = '';
@@ -172,8 +173,20 @@
     </div>
   </header>
 
-  <form class="add card" on:submit|preventDefault={add}>
-    <div class="add-grid">
+  <div class="add-wrap" class:open={addOpen}>
+    <button
+      class="add-toggle"
+      type="button"
+      aria-expanded={addOpen}
+      aria-controls="homework-add-form"
+      on:click={() => (addOpen = !addOpen)}
+    >
+      <span class="toggle-icon"><Icon name="plus" size={16} /></span>
+      <span>{addOpen ? 'Eingabe schliessen' : 'Hausaufgabe hinzufügen'}</span>
+    </button>
+    <form class="add add-form" id="homework-add-form" on:submit|preventDefault={add}>
+      <div class="add-inner">
+        <div class="add-grid">
       <label class="field">
         <span class="field-label">Titel</span>
         <input
@@ -231,7 +244,9 @@
         <p class="hint">Beim Erledigen wird automatisch die nächste Runde angelegt.</p>
       </div>
     {/if}
-  </form>
+      </div>
+    </form>
+  </div>
 
   <div class="filters">
     <select
@@ -390,16 +405,95 @@
     gap: var(--space-3);
     flex: none;
   }
-  .add {
+  /* The toggle morphs into the editor surface. */
+  .add-wrap {
+    align-self: flex-start;
+    width: min(100%, 760px);
+    border: 1px solid transparent;
+    border-radius: var(--radius-pill);
+    background: transparent;
+    transition:
+      background var(--motion),
+      border-color var(--motion),
+      border-radius var(--motion),
+      box-shadow var(--motion);
+  }
+  .add-wrap.open {
+    width: 100%;
+    border-color: var(--rule);
+    border-radius: var(--radius-soft);
+    background: var(--surface);
+    box-shadow: var(--shadow-1);
+  }
+  .add-toggle {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    width: 100%;
+    min-height: 44px;
+    padding: 0 var(--space-4);
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: var(--surface-soft);
+    color: var(--ink);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+    transition:
+      background var(--motion),
+      border-radius var(--motion),
+      color var(--motion);
+  }
+  .add-toggle:hover {
+    background: var(--surface-tint);
+  }
+  .add-wrap.open .add-toggle {
+    background: transparent;
+    border-radius: var(--radius-soft) var(--radius-soft) 0 0;
+    color: var(--accent-strong);
+  }
+  .toggle-icon {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    flex: none;
+    border-radius: 50%;
+    background: var(--accent);
+    color: var(--accent-ink);
+    transition: transform var(--motion);
+  }
+  .add-wrap.open .toggle-icon {
+    transform: rotate(45deg);
+  }
+  .add-form {
+    display: grid;
+    grid-template-rows: 0fr;
+    visibility: hidden;
+    transition:
+      grid-template-rows var(--motion),
+      visibility var(--motion);
+  }
+  .add-wrap.open .add-form {
+    grid-template-rows: 1fr;
+    visibility: visible;
+  }
+  .add-inner {
+    min-height: 0;
+    overflow: hidden;
     display: flex;
     flex-direction: column;
-    gap: var(--space-3);
-    padding: var(--space-3) var(--space-4);
+    gap: var(--space-4);
+    padding: 0 var(--space-4);
+  }
+  .add-wrap.open .add-inner {
+    padding-bottom: var(--space-4);
   }
   .add-grid {
     display: grid;
-    grid-template-columns: 1fr;
-    gap: var(--space-3);
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: var(--space-4);
   }
   .field-label {
     display: block;
@@ -443,6 +537,11 @@
     gap: var(--space-3);
     padding-top: var(--space-3);
     border-top: 1px solid var(--rule);
+    animation: reveal var(--motion) both;
+  }
+  @keyframes reveal {
+    from { opacity: 0; transform: translateY(-4px); }
+    to { opacity: 1; transform: translateY(0); }
   }
   .recurrence-row .field {
     width: min(220px, 100%);

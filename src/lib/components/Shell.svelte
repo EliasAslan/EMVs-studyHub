@@ -1,7 +1,7 @@
 <script>
   import { onMount } from 'svelte';
   import { initRouter, route, navigate } from '../router.js';
-  import { appState, applyTheme, applyAccent, flush } from '../stores/app.js';
+  import { appState, applyTheme, applyAccent, flush, updateSettings } from '../stores/app.js';
   import { initPomodoro } from '../services/pomodoroEngine.js';
   import Sidebar from './Sidebar.svelte';
   import TabBar from './TabBar.svelte';
@@ -170,7 +170,7 @@
         target instanceof HTMLElement &&
         (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName));
 
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+      if (event.altKey && event.key.toLowerCase() === 'k') {
         event.preventDefault();
         togglePalette();
         return;
@@ -180,6 +180,22 @@
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'o') {
         event.preventDefault();
         switcherOpen = !switcherOpen;
+        return;
+      }
+
+      // Compact home: show only the essentials on this tab.
+      if ((event.metaKey || event.ctrlKey) && event.shiftKey && event.key.toLowerCase() === 'h') {
+        event.preventDefault();
+        updateSettings({ focusOnly: !$appState.settings.focusOnly });
+        if ($route.name !== 'today') navigate('/');
+        return;
+      }
+
+      // Manual save — flush the local store and confirm.
+      if (event.altKey && event.key.toLowerCase() === 's') {
+        event.preventDefault();
+        flush();
+        toast('Gespeichert');
         return;
       }
 
@@ -327,8 +343,7 @@
         <Icon name="menu" />
       </button>
       <a class="mobile-brand" href="#/">
-        <span class="brand-mark" aria-hidden="true">S</span>
-        <span>Study Hub</span>
+        <span class="brand-word"><span class="brand-initial" aria-hidden="true">S</span>tudy Hub</span>
       </a>
       <button class="icon-btn" type="button" on:click={openPalette} aria-label="Suchen">
         <Icon name="search" />
@@ -388,8 +403,10 @@
 
 <Modal open={helpOpen} title="Tastaturkürzel" on:close={() => (helpOpen = false)}>
   <div class="shortcut-list">
-    <div class="shortcut-row"><span><kbd>/</kbd> oder <kbd>{isMac ? '⌘K' : 'Ctrl K'}</kbd></span><span>Suche öffnen</span></div>
+    <div class="shortcut-row"><span><kbd>/</kbd> oder <kbd>{isMac ? '⌥K' : 'Alt K'}</kbd></span><span>Suche öffnen</span></div>
     <div class="shortcut-row"><span><kbd>{isMac ? '⌘O' : 'Ctrl O'}</kbd></span><span>Notiz öffnen</span></div>
+    <div class="shortcut-row"><span><kbd>{isMac ? '⌘⇧H' : 'Ctrl Shift H'}</kbd></span><span>Nur das Wichtigste</span></div>
+    <div class="shortcut-row"><span><kbd>{isMac ? '⌥S' : 'Alt S'}</kbd></span><span>Jetzt speichern</span></div>
     <div class="shortcut-row"><span><kbd>N</kbd></span><span>Neue Notiz</span></div>
     <div class="shortcut-row"><span><kbd>H</kbd></span><span>Neue Hausaufgabe</span></div>
     <div class="shortcut-row"><span><kbd>G</kbd> dann <kbd>H</kbd></span><span>Zu Hausaufgaben</span></div>
@@ -464,6 +481,24 @@
     opacity: 1;
     visibility: visible;
     pointer-events: auto;
+  }
+  .brand-word {
+    font-size: 1.0625rem;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+  }
+  .brand-initial {
+    display: inline-grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    margin-right: 2px;
+    border-radius: var(--radius-1);
+    background: var(--accent);
+    color: var(--accent-ink);
+    font-size: 0.75rem;
+    font-weight: 800;
+    vertical-align: 1px;
   }
   .brand-mark {
     display: grid;

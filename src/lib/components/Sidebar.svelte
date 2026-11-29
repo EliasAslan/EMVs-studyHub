@@ -120,8 +120,11 @@
 >
   <div class="brand-row">
     <a class="brand" href="#/" aria-label={compact ? 'Study Hub' : undefined} on:click={() => !isDesktop && onClose?.()}>
-      <span class="brand-mark" aria-hidden="true">S</span>
-      {#if !compact}<span class="brand-text">Study Hub</span>{/if}
+      {#if compact}
+        <span class="brand-mark" aria-hidden="true">S</span>
+      {:else}
+        <span class="brand-word"><span class="brand-initial" aria-hidden="true">S</span>tudy Hub</span>
+      {/if}
     </a>
     {#if isDesktop && !compact}
       <button
@@ -170,7 +173,13 @@
         <span class="rail-code">{currentProgram?.code || currentProgram?.name?.slice(0, 2)}</span>
       </button>
     {:else}
-      <div class="program-switch" role="group" aria-label="Programm wählen">
+      <div
+        class="program-switch"
+        role="group"
+        aria-label="Programm wählen"
+        style:--seg-index={Math.max(0, programs.findIndex((p) => p.id === currentProgramId))}
+        style:--seg-count={programs.length}
+      >
         {#each programs as program (program.id)}
           <button
             class="program-option"
@@ -364,6 +373,24 @@
   .brand:hover {
     background: var(--surface-2);
   }
+  .brand-word {
+    font-size: 1.0625rem;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+  }
+  .brand-initial {
+    display: inline-grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    margin-right: 2px;
+    border-radius: var(--radius-1);
+    background: var(--accent);
+    color: var(--accent-ink);
+    font-size: 0.75rem;
+    font-weight: 800;
+    vertical-align: 1px;
+  }
   .brand-mark {
     display: grid;
     place-items: center;
@@ -377,6 +404,7 @@
     font-weight: 800;
   }
   .program-switch {
+    position: relative;
     display: flex;
     flex: none;
     gap: 2px;
@@ -385,7 +413,25 @@
     border-radius: var(--radius-2);
     background: var(--surface-2);
   }
+  /* Sliding selection: the active pill travels from option a to option b. */
+  .program-switch::before {
+    content: '';
+    position: absolute;
+    z-index: 0;
+    top: 3px;
+    bottom: 3px;
+    left: 3px;
+    width: calc((100% - 6px - (var(--seg-count, 2) - 1) * 2px) / var(--seg-count, 2));
+    border-radius: var(--radius-2);
+    background: var(--surface);
+    box-shadow: var(--shadow-1);
+    transform: translateX(calc(var(--seg-index, 0) * (100% + 2px)));
+    transition: transform var(--motion);
+    pointer-events: none;
+  }
   .program-option {
+    position: relative;
+    z-index: 1;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -394,22 +440,25 @@
     min-height: 40px;
     padding: 0 6px;
     border: 0;
-    border-radius: 7px;
+    border-radius: var(--radius-2);
     background: transparent;
     color: var(--ink-2);
-    font-size: 12px;
+    font-size: 0.8125rem;
     font-weight: 600;
     white-space: nowrap;
   }
   .program-option .dot {
-    width: 6px;
-    height: 6px;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
     background: var(--dot);
   }
+  /* Zen: a colour per space — a soft halo around each programme's dot. */
+  .program-option:nth-child(1) .dot { box-shadow: 0 0 0 4px var(--space-emvs); }
+  .program-option:nth-child(2) .dot { box-shadow: 0 0 0 4px var(--space-bm); }
   .program-option.active {
-    background: var(--surface);
+    background: transparent;
     color: var(--ink);
-    box-shadow: var(--shadow-1);
   }
   .program-rail {
     display: grid;
@@ -451,23 +500,24 @@
     min-height: 40px;
     padding: 0 10px;
     border: 0;
-    border-radius: 9px;
+    border-radius: var(--radius-2);
     background: transparent;
     color: var(--ink-2);
-    font-size: 13.5px;
+    font-size: 0.8125rem;
     font-weight: 500;
     line-height: 1.2;
     text-align: left;
     text-decoration: none;
   }
   .nav-link:hover {
-    background: color-mix(in srgb, var(--accent-soft) 42%, var(--surface-2));
+    background: var(--surface-tint);
     color: var(--ink);
   }
   .nav-link.active {
     background: var(--accent-soft);
     color: var(--accent-strong);
     font-weight: 650;
+    border-radius: var(--radius-2);
   }
   .nav-link.active :global(svg) {
     color: var(--accent-strong);
@@ -699,7 +749,18 @@
   .sidebar.collapsed .nav-link {
     justify-content: center;
     gap: 0;
+    width: 44px;
+    margin-inline: auto;
     padding: 0;
+  }
+  .sidebar.collapsed .nav-link.active {
+    background: var(--surface-tint);
+    color: var(--accent-strong);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 14%, transparent);
+  }
+  .sidebar.collapsed .program-rail,
+  .sidebar.collapsed .collapse {
+    border-radius: var(--radius-2);
   }
   .sidebar.collapsed .nav-link.active .rail-code {
     color: var(--accent-strong);

@@ -55,7 +55,7 @@
         <span class="check" aria-hidden="true">
           {#if item.checked}<Icon name="check" size={12} />{/if}
         </span>
-        <span class="text">{item.text}</span>
+        <span class="text"><span class="text-word">{item.text}</span></span>
         {#if item.kind === 'homework'}
           <span class="tag">Hausaufgabe</span>
           <span class="homework-due" class:overdue={item.isOverdue}>
@@ -106,11 +106,16 @@
     display: flex;
     align-items: center;
     min-height: 40px;
-    padding: 2px 4px;
+    padding: 2px 6px;
     border-radius: var(--radius-2);
+    transition: background var(--motion);
   }
   .item:hover {
-    background: var(--surface-2);
+    background: var(--surface-tint);
+  }
+  .item.done {
+    opacity: 0.72;
+    transition: opacity var(--motion), background var(--motion);
   }
   .item-toggle {
     display: flex;
@@ -140,24 +145,58 @@
     height: 18px;
     flex: none;
     border: 1.5px solid var(--rule-strong);
-    border-radius: 5px;
+    border-radius: 50%;
     background: var(--surface);
     color: var(--accent-ink);
-    transition: background 120ms ease, border-color 120ms ease;
+    transition:
+      background var(--motion),
+      border-color var(--motion),
+      transform var(--motion),
+      box-shadow var(--motion);
+  }
+  .item-toggle:hover .check {
+    border-color: var(--accent);
+    transform: scale(1.08);
   }
   .item.done .check {
     background: var(--accent);
     border-color: var(--accent);
     color: white;
+    animation: check-pop 260ms cubic-bezier(0.2, 0.9, 0.3, 1.2);
+  }
+  @keyframes check-pop {
+    0% { transform: scale(0.8); }
+    60% { transform: scale(1.16); }
+    100% { transform: scale(1); }
   }
   .item.done .text {
     color: var(--ink-3);
-    text-decoration: line-through;
+    transition: color var(--motion);
   }
   .text {
+    position: relative;
     flex: 1;
     min-width: 0;
     font-size: var(--text-sm);
+  }
+  /* The strike draws itself across the word only — not the empty flex space. */
+  .text-word {
+    position: relative;
+    display: inline;
+  }
+  .text-word::after {
+    content: '';
+    position: absolute;
+    top: 52%;
+    left: 0;
+    width: 0;
+    height: 1.5px;
+    background: var(--rule-strong);
+    transition: width 240ms cubic-bezier(0.2, 0.7, 0.3, 1);
+    pointer-events: none;
+  }
+  .item.done .text-word::after {
+    width: 100%;
   }
   .tag {
     flex: none;
@@ -201,6 +240,9 @@
   .add-btn:hover {
     color: var(--ink);
     background: var(--surface-2);
+  }
+  .add-btn {
+    border-radius: var(--radius-pill);
   }
   .add-row {
     display: flex;

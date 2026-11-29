@@ -175,6 +175,7 @@ test.describe('Study Hub v2.1 — recurring homework', () => {
   test('completing a recurring item materializes the next instance once', async ({ page }) => {
     await page.goto(`${BASE_URL}/#/homework`);
 
+    await page.locator('.add-toggle').click();
     await page.getByLabel('Titel der Hausaufgabe').fill('Wöchentlich Test');
     await page.getByLabel('Fällig am').fill('2026-11-10');
     await page.getByRole('button', { name: 'Wiederholen' }).click();

@@ -40,17 +40,19 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-1);
+    min-width: 0;
     padding: var(--space-3);
-    border: 1px solid var(--rule);
-    border-radius: var(--radius-2);
-    background: var(--surface);
+    border: 0;
+    border-radius: var(--radius-soft);
+    background: var(--surface-soft);
     color: var(--ink);
     text-decoration: none;
-    transition: border-color var(--motion), background var(--motion);
+    transition: box-shadow var(--motion), transform var(--motion), background var(--motion);
   }
   .note-card:hover {
-    border-color: var(--rule-strong);
-    background: var(--surface-2);
+    background: var(--surface-tint);
+    box-shadow: var(--shadow-hover);
+    transform: translateY(-1px);
     color: var(--ink);
   }
   .note-top {

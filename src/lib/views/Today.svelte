@@ -2,6 +2,7 @@
   import { onMount } from 'svelte';
   import {
     appState,
+    updateSettings,
     toggleChecklistItem,
     addChecklistItem,
     deleteChecklistItem,
@@ -51,7 +52,7 @@
   const isMac =
     typeof navigator !== 'undefined' &&
     /Mac|iPhone|iPad|iPod/.test(navigator.platform || navigator.userAgent);
-  const shortcutLabel = isMac ? '⌘K' : 'Ctrl K';
+  const shortcutLabel = isMac ? '⌥K' : 'Alt K';
 
   $: dayNow = new Date($clockNow);
   $: today = todayKey(dayNow);
@@ -71,6 +72,7 @@
   $: hero = pickStartHere($appState, dayNow);
   $: recent = $recentNotes.slice(0, 3);
 
+  $: focusOnly = !!$appState.settings.focusOnly;
   $: currentProgram = $appState.settings.currentProgramId;
   $: programModules = ($appState.modules || []).filter((m) => m.programId === currentProgram);
   $: shortcuts = ($appState.links || [])
@@ -134,9 +136,20 @@
   <header class="page-head">
     <div>
       <h1>Heute</h1>
-      <p class="date">{formatDate(today, 'long')}</p>
+      {#if !focusOnly}<p class="date">{formatDate(today, 'long')}</p>{/if}
     </div>
     <div class="head-actions">
+      <button
+        class="focus-pill"
+        class:active={focusOnly}
+        type="button"
+        aria-pressed={focusOnly}
+        aria-label={focusOnly ? 'Alle Bereiche zeigen' : 'Nur das Wichtigste zeigen'}
+        title={focusOnly ? 'Alle Bereiche zeigen (Ctrl Shift H)' : 'Nur das Wichtigste (Ctrl Shift H)'}
+        on:click={() => updateSettings({ focusOnly: !focusOnly })}
+      >
+        <Icon name="essentials" size={16} />
+      </button>
       <button class="search-pill" type="button" on:click={openPalette}>
         <Icon name="search" size={15} />
         <span>Suchen</span>
@@ -152,39 +165,42 @@
     </a>
   {/if}
 
-  {#if hero}
-    <section class="hero card" class:overdue={hero.reason === 'overdue'} aria-labelledby="hero-title">
-      <div class="hero-copy">
-        <span class="hero-kind">{hero.kind === 'exam' ? 'Nächste Prüfung' : hero.reason === 'overdue' ? 'Überfällig' : 'Nächste Aufgabe'}</span>
-        <h2 id="hero-title">{hero.item.title}</h2>
-        <span class="hero-meta">
-          {#if hero.item.moduleId}{moduleTitle($appState, hero.item.moduleId)} · {/if}
-          {heroDueLabel(hero)} · <strong>{heroReasonLabel(hero)}</strong>
-        </span>
-      </div>
-      <div class="hero-actions">
-        {#if hero.kind === 'homework'}
-          <button class="btn btn-primary" type="button" on:click={completeHero}>Erledigen</button>
-          <a class="btn btn-ghost" href="#/homework">Öffnen</a>
-        {:else}
-          <a class="btn btn-primary" href="#/exams">Prüfung öffnen</a>
-        {/if}
-      </div>
-    </section>
-  {/if}
+  <div class="hero-stack">
+    {#if hero}
+      <section class="hero" class:overdue={hero.reason === 'overdue'} aria-labelledby="hero-title">
+        <div class="hero-copy">
+          <span class="hero-kind">{hero.kind === 'exam' ? 'Nächste Prüfung' : hero.reason === 'overdue' ? 'Überfällig' : 'Nächste Aufgabe'}</span>
+          <h2 id="hero-title">{hero.item.title}</h2>
+          <span class="hero-meta">
+            {#if hero.item.moduleId}{moduleTitle($appState, hero.item.moduleId)} · {/if}
+            {heroDueLabel(hero)} · <strong>{heroReasonLabel(hero)}</strong>
+          </span>
+        </div>
+        <div class="hero-actions">
+          {#if hero.kind === 'homework'}
+            <button class="btn btn-primary" type="button" on:click={completeHero}>Erledigen</button>
+            <a class="btn btn-ghost" href="#/homework">Öffnen</a>
+          {:else}
+            <a class="btn btn-primary" href="#/exams">Prüfung öffnen</a>
+          {/if}
+        </div>
+      </section>
+    {/if}
 
-  {#if nextExam && (!hero || hero.kind !== 'exam' || hero.item.id !== nextExam.id)}
-    <a class="exam-line" href="#/exams">
-      <span class="exam-kind"><Icon name="exams" size={16} /> Nächste Prüfung</span>
-      <span class="exam-main">
-        <strong>{nextExam.title}</strong>
-        <span class="exam-meta">
-          {#if nextExam.moduleId}{moduleTitle($appState, nextExam.moduleId)} · {/if}
-          {formatDate(nextExam.date, 'long')} · {relativeDayLabel(nextExam.date)}
+    {#if !focusOnly && nextExam && (!hero || hero.kind !== 'exam' || hero.item.id !== nextExam.id)}
+      <a class="exam-line" href="#/exams">
+        <span class="exam-kind"><Icon name="exams" size={16} /> Nächste Prüfung</span>
+        <span class="exam-main">
+          <strong>{nextExam.title}</strong>
+          <span class="exam-meta">
+            {#if nextExam.moduleId}{moduleTitle($appState, nextExam.moduleId)} · {/if}
+            {formatDate(nextExam.date, 'long')} · {relativeDayLabel(nextExam.date)}
+          </span>
         </span>
-      </span>
-    </a>
-  {/if}
+        <Icon name="chevronRight" size={15} />
+      </a>
+    {/if}
+  </div>
 
   <section class="focus-compact" aria-label="Fokus-Timer">
     <div class="focus-compact-copy">
@@ -207,7 +223,7 @@
       <h2 id="checklist-title">Aufgaben</h2>
       <span class="count" aria-live="polite">{remaining === 0 ? 'alles erledigt' : `${remaining} offen`}</span>
     </div>
-    <div class="panel pad">
+    <div class="soft-surface pad">
       <Checklist
         items={checklist.items}
         on:toggle={(e) => toggleChecklistItem(e.detail)}
@@ -217,7 +233,7 @@
     </div>
   </section>
 
-  {#if upcoming}
+  {#if !focusOnly && upcoming}
     <section class="block" aria-labelledby="lesson-title">
       <div class="section-title">
         <h2 id="lesson-title">Nächste Lektion</h2>
@@ -236,6 +252,7 @@
     </section>
   {/if}
 
+  {#if !focusOnly}
   <div class="lower">
     <section class="block" aria-labelledby="notes-title">
       <div class="section-title">
@@ -263,7 +280,7 @@
         <h2 id="links-title">Links</h2>
         <a href="#/links" class="quiet-link">Alle Links</a>
       </div>
-      <div class="panel pad">
+      <div class="soft-surface pad">
         {#if shortcuts.length}
           <div class="link-list">
             {#each shortcuts as link (link.id)}
@@ -279,6 +296,7 @@
       </div>
     </section>
   </div>
+  {/if}
 </div>
 
 <QuickCapture open={captureOpen} initialMode={captureMode} on:close={() => (captureOpen = false)} />
@@ -289,6 +307,15 @@
     display: flex;
     flex-direction: column;
     gap: clamp(var(--space-5), 3vw, var(--space-6));
+    max-width: 1180px;
+    margin-inline: auto;
+    transition: opacity var(--motion);
+  }
+  /* Even rhythm between sections — no mixed gaps. */
+  .today > section,
+  .today > .block,
+  .today > .lower {
+    margin: 0;
   }
   .page-head {
     display: flex;
@@ -312,21 +339,40 @@
     color: var(--ink-2);
     font-size: var(--text-sm);
   }
+  .focus-pill,
   .search-pill {
-    display: none;
+    display: inline-flex;
     align-items: center;
     gap: var(--space-2);
     min-height: 38px;
     padding: 0 var(--space-3);
-    border: 1px solid var(--rule);
+    border: 1px solid transparent;
     border-radius: var(--radius-pill);
-    background: var(--surface);
-    color: var(--ink-3);
+    background: var(--surface-soft);
+    color: var(--ink-2);
     font-size: var(--text-sm);
+    font-weight: 550;
   }
+  .focus-pill {
+    width: 38px;
+    padding: 0;
+    justify-content: center;
+    flex: none;
+  }
+  .focus-pill:hover,
   .search-pill:hover {
+    background: var(--surface-tint);
     color: var(--ink);
-    border-color: var(--rule-strong);
+  }
+  .focus-pill.active {
+    background: var(--accent-soft);
+    color: var(--accent-strong);
+    border-color: var(--accent);
+  }
+  .search-pill {
+    display: none;
+    border-color: var(--rule);
+    background: var(--surface);
   }
   kbd {
     padding: 1px 5px;
@@ -340,7 +386,6 @@
     align-items: center;
     gap: var(--space-2);
     padding: var(--space-2) var(--space-3);
-    border: 1px solid var(--rule);
     border-radius: var(--radius-2);
     background: var(--warn-soft);
     color: var(--warn);
@@ -353,26 +398,50 @@
   .block {
     min-width: 0;
   }
-  .section-title h2 { font-size: 1.0625rem; font-weight: 650; letter-spacing: -0.015em; margin-bottom: var(--space-2); /* 8px bottom margin for rhythm */
+  .section-title h2 {
     font-size: 1.0625rem;
     font-weight: 650;
     letter-spacing: -0.015em;
+    margin-bottom: var(--space-2);
   }
+  /* A = hero (dad), B = exam line (son) — one connected stack. */
+  .hero-stack {
+    display: flex;
+    flex-direction: column;
+  }
+  /* Hero: typography on the canvas, one soft accent stroke. */
   .hero {
+    position: relative;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: var(--space-4);
-    padding: var(--space-5);
-    border-left: 5px solid var(--accent);
+    gap: var(--space-5);
+    min-height: 96px;
+    padding: var(--space-4) var(--space-5);
+    border-radius: var(--radius-soft) var(--radius-soft) 0 0;
+    background: var(--surface);
+    box-shadow: var(--shadow-1);
   }
-  .hero.overdue {
-    border-left-color: var(--warn);
+  .hero-stack:not(:has(.exam-line)) .hero {
+    border-radius: var(--radius-soft);
+  }
+  .hero::before {
+    content: '';
+    position: absolute;
+    top: var(--space-3);
+    bottom: var(--space-3);
+    left: 0;
+    width: 4px;
+    border-radius: 0 var(--radius-pill) var(--radius-pill) 0;
+    background: var(--accent);
+  }
+  .hero.overdue::before {
+    background: var(--warn);
   }
   .hero-copy {
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: 3px;
     min-width: 0;
   }
   .hero-kind {
@@ -381,10 +450,11 @@
     font-weight: 650;
   }
   .hero h2 {
-    font-size: var(--text-xl);
+    font-size: clamp(1.75rem, 3vw, 2.125rem);
     font-weight: 650;
-    letter-spacing: -0.015em;
-    line-height: 1.25;
+    letter-spacing: -0.035em;
+    line-height: 1.12;
+    text-wrap: balance;
     overflow-wrap: anywhere;
   }
   .hero-meta {
@@ -401,92 +471,122 @@
     gap: var(--space-2);
     flex: none;
   }
-  @media (max-width: 600px) {
-    .hero {
-      align-items: flex-start;
-      flex-direction: column;
-      padding: var(--space-4);
-    }
-    .hero-actions {
-      width: 100%;
-    }
-    .hero-actions .btn {
-      flex: 1;
-    }
-  }
+  /* Timer: a calm strip with a subtle focus accent — like the hero above. */
   .focus-compact {
     position: relative;
     display: flex;
     align-items: center;
     gap: var(--space-4);
-    width: min(100%, 720px);
-    padding: var(--space-3) var(--space-4);
-    border: 1px solid var(--rule);
-    border-radius: var(--radius-2);
-    background: var(--surface-sunken);
+    width: 100%;
+    min-height: 72px;
+    padding: var(--space-3) var(--space-5);
+    border-radius: var(--radius-soft);
+    background: var(--surface-soft);
     color: var(--ink);
-    overflow: hidden;
   }
-  .focus-compact-copy { display:flex; flex:1; min-width:0; flex-direction:column; gap:2px; }
-  .focus-compact-copy strong { font-size:var(--text-sm); font-weight:650; }
-  .focus-compact-copy span { color:var(--ink-2); font-size:0.8125rem; line-height:1.3; }
-  .focus-compact-clock { color: var(--accent); font-size: var(--text-xl); font-weight: 650; /* 1.375rem = 22px, larger emphasis */ color:var(--accent-strong); font-size:var(--text-lg); font-weight:650; }
-  .focus-compact-action { display:inline-flex; align-items:center; gap:4px; min-height:40px; padding:0 var(--space-2); border:0; border-radius:var(--radius-1); background:transparent; color:var(--accent-strong); font-size:var(--text-sm); font-weight:600; }
-  .focus-compact-action:hover { background:var(--accent-soft); }
-  .focus-compact-track { position: absolute; right: 0; bottom: 0; left: 0; height: 3px; background: var(--accent); overflow: hidden; }
+  .focus-compact::before {
+    content: '';
+    position: absolute;
+    top: var(--space-3);
+    bottom: var(--space-3);
+    left: 0;
+    width: 3px;
+    border-radius: 0 var(--radius-pill) var(--radius-pill) 0;
+    background: var(--accent);
+  }
+  .focus-compact-copy { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 2px; }
+  .focus-compact-copy strong { font-size: var(--text-sm); font-weight: 650; }
+  .focus-compact-copy span { color: var(--ink-2); font-size: 0.8125rem; line-height: 1.3; }
+  .focus-compact-clock {
+    flex: none;
+    padding: var(--space-1) var(--space-3);
+    border-radius: var(--radius-2);
+    background: var(--surface);
+    color: var(--accent-strong);
+    font-size: var(--text-xl);
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+  }
+  .focus-compact-action {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 40px;
+    padding: 0 var(--space-3);
+    border: 0;
+    border-radius: var(--radius-2);
+    background: var(--surface-tint);
+    color: var(--accent-strong);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    transition: background var(--motion);
+  }
+  .focus-compact-action:hover { background: var(--accent-soft); }
+  .focus-compact-track {
+    position: absolute;
+    right: var(--space-4);
+    bottom: 10px;
+    left: var(--space-4);
+    height: 4px;
+    border-radius: var(--radius-pill);
+    overflow: hidden;
+    background: var(--surface-tint);
+  }
   .focus-compact-track span {
     display: block;
     height: 100%;
+    border-radius: inherit;
     background: var(--accent);
     transform-origin: left center;
     transition: transform 900ms linear;
   }
-  @media (max-width: 480px) {
-    .focus-compact { gap:var(--space-2); padding-inline:var(--space-2); }
-    .focus-compact-clock { color: var(--accent); font-size: var(--text-xl); font-weight: 650; /* 1.375rem = 22px, larger emphasis */ font-size:var(--text-base); }
-    .focus-compact-action { font-size: 0.8125rem; }
-  }
   .count {
     font-size: 0.8125rem;
     color: var(--ink-2);
+    font-variant-numeric: tabular-nums;
   }
   .quiet-link {
     font-size: 0.8125rem;
     color: var(--ink-2);
-    text-decoration: underline;
-    text-decoration-color: var(--rule-strong);
-    text-decoration-thickness: 1px;
-    text-underline-offset: 3px;
+    text-decoration: none;
   }
-  .quiet-link:hover {
+  .quiet-link:hover,
+  .quiet-link:focus-visible {
     color: var(--accent-strong);
+    text-decoration: underline;
     text-decoration-color: currentColor;
     text-decoration-thickness: 2px;
+    text-underline-offset: 3px;
   }
   .pad {
     padding: var(--space-3);
   }
-  .panel {
-    background: var(--surface-sunken);
-    border: 1px solid var(--rule);
-    border-radius: var(--radius-3);
+  /* Tone, not a border: the soft surface. */
+  .soft-surface {
+    background: var(--surface-soft);
+    border-radius: var(--radius-soft);
   }
   .exam-line {
     display: flex;
     align-items: center;
     gap: var(--space-4);
-    padding: var(--space-3) var(--space-4);
-    border: 1px solid var(--rule);
-    border-radius: var(--radius-3);
+    min-height: 60px;
+    padding: var(--space-3) var(--space-5);
+    border-top: 1px solid var(--rule);
+    border-radius: 0 0 var(--radius-soft) var(--radius-soft);
     background: var(--surface);
-    border-left: 3px solid var(--warn);
+    box-shadow: var(--shadow-1);
     color: var(--ink);
     text-decoration: none;
+    transition: background var(--motion);
   }
-  .exam-line:hover {
-    border-color: var(--rule-strong);
-    border-left-color: var(--warn);
+  .exam-line > :global(svg) {
+    margin-left: auto;
+    flex: none;
+    color: var(--ink-3);
   }
+  .exam-line:hover { background: var(--surface-tint); }
+  .exam-line:hover > :global(svg) { color: var(--accent-strong); }
   .exam-kind {
     display: inline-flex;
     align-items: center;
@@ -515,37 +615,36 @@
     align-items: center;
     gap: var(--space-3);
     padding: var(--space-3) var(--space-4);
-    border: 1px solid var(--rule);
-    border-radius: var(--radius-2);
-    background: var(--surface-sunken);
+    border-radius: var(--radius-soft);
+    background: var(--surface-soft);
     color: var(--ink);
     text-decoration: none;
   }
-  .lesson-card:hover {
-    background: var(--surface-2);
-  }
+  .lesson-card:hover { background: var(--surface-tint); }
   .lesson-day {
     display: grid;
     place-items: center;
     width: 36px;
     height: 36px;
-    border-radius: var(--radius-1);
+    flex: none;
+    border-radius: var(--radius-pill);
     background: var(--accent-soft);
     color: var(--accent-strong);
-    font-size: 0.8125rem;/* replaced from var(--text-xs) for 13px floor */;
+    font-size: 0.8125rem;
     font-weight: 600;
   }
   .lesson-main {
     display: flex;
     flex-direction: column;
     flex: 1;
+    min-width: 0;
     font-size: var(--text-sm);
   }
   .lesson-date {
     font-size: 0.8125rem;
     color: var(--ink-2);
   }
-  .lower { display: grid; gap: var(--space-6); /* 32px rhythm between sections */ /* spacious grid with distinct sections */
+  .lower {
     display: grid;
     gap: var(--space-5);
   }
@@ -556,26 +655,45 @@
   }
   .link-list {
     display: flex;
-    flex-direction: column;
-    gap: 2px;
+    flex-wrap: wrap;
+    gap: var(--space-2);
   }
   .link-row {
-    display: flex;
+    display: inline-flex;
     align-items: center;
     gap: var(--space-2);
-    min-height: 44px;
-    padding: var(--space-1) var(--space-2);
-    border-radius: var(--radius-1);
+    min-height: 40px;
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-pill);
+    background: var(--surface-soft);
     color: var(--ink-2);
     font-size: var(--text-sm);
     text-decoration: none;
   }
   .link-row:hover {
-    background: var(--surface-2);
+    background: var(--surface-tint);
     color: var(--ink);
   }
   .small {
     font-size: 0.8125rem;
+  }
+  @media (max-width: 600px) {
+    .hero {
+      align-items: flex-start;
+      flex-direction: column;
+      padding: var(--space-3) var(--space-4);
+    }
+    .hero-actions {
+      width: 100%;
+    }
+    .hero-actions .btn {
+      flex: 1;
+    }
+  }
+  @media (max-width: 480px) {
+    .focus-compact { gap: var(--space-2); padding-inline: var(--space-3); }
+    .focus-compact-clock { font-size: var(--text-lg); }
+    .focus-compact-action { font-size: 0.8125rem; }
   }
   @media (min-width: 700px) {
     .search-pill {
@@ -583,7 +701,7 @@
     }
   }
   @container (min-width: 760px) {
-    .lower { display: grid; gap: var(--space-6); /* 32px rhythm between sections */ /* spacious grid with distinct sections */
+    .lower {
       grid-template-columns: minmax(0, 1.5fr) minmax(220px, 1fr);
       align-items: start;
     }

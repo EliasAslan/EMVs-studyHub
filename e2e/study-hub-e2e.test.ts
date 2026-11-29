@@ -66,6 +66,7 @@ test.describe('Study Hub v2 — Core Flows', () => {
 
   test('Create homework from the homework view', async ({ page }) => {
     await page.goto(`${BASE_URL}/#/homework`);
+    await page.locator('.add-toggle').click();
     await page.getByLabel('Titel der Hausaufgabe').fill('Test Hausaufgabe');
     await page.getByLabel('Fällig am').fill('2026-11-12');
     await page.locator('form.add').getByRole('button', { name: 'Erfassen' }).click();
@@ -139,6 +140,8 @@ test.describe('Study Hub v2 — Core Flows', () => {
       await page.getByRole('button', { name: 'Vollbild' }).click();
       await page.getByRole('button', { name: 'Fokus starten' }).click();
       await expect(page.locator('.timer-card')).toBeVisible();
+      // "Beenden" appears only while paused.
+      await page.getByRole('button', { name: 'Pausieren', exact: true }).click();
       await page.getByRole('button', { name: 'Beenden', exact: true }).click();
       await expect(page.getByRole('button', { name: 'Vollbild' })).toBeVisible();
     });

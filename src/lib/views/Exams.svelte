@@ -345,7 +345,7 @@
     min-width: 0;
     overflow: hidden;
     border: 1px solid var(--rule-strong);
-    border-radius: 11px;
+    border-radius: var(--radius-medium);
     background: var(--surface);
     transition: border-color var(--motion), box-shadow var(--motion);
   }
@@ -378,9 +378,9 @@
     background: transparent;
     box-shadow: none;
   }
+  /* The dedicated .date-icon button already opens the picker. */
   .date-control .input::-webkit-calendar-picker-indicator {
-    opacity: 0.5;
-    cursor: pointer;
+    display: none;
   }
   .date-block {
     display: flex;
