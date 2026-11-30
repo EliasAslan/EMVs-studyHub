@@ -3,40 +3,48 @@
  * Deliberately simple: substring matching is enough for 100–500 notes.
  */
 
+import { expandQuery, containsTerm } from './synonyms.js';
+
 function norm(value) {
   return String(value || '').toLowerCase().trim();
 }
 
-/** English input still finds German content; labels stay German in the UI. */
-const SYNONYMS = {
-  note: 'notiz', notes: 'notiz', homework: 'hausaufgabe', task: 'hausaufgabe',
-  tasks: 'hausaufgabe', exam: 'prüfung', exams: 'prüfung', test: 'prüfung',
-  module: 'modul', modules: 'modul', calendar: 'kalender', link: 'links',
-  links: 'links', focus: 'fokus', settings: 'einstellungen', search: 'suche',
-  create: 'erstellen', new: 'neu', today: 'heute', mistake: 'fehler',
-  question: 'frage', summary: 'zusammenfassung', grade: 'note',
-};
+/** Every word of the query, or a synonym of it, appears in the text (see synonyms.js). */
+function synonymHit(text, groups) {
+  return groups.length > 0 && groups.every((alts) => alts.some((term, i) => containsTerm(text, term, i === 0)));
+}
 
-/** The query plus its German equivalents, so both languages match. */
-function needles(query) {
+/**
+ * Whether the text matches the query, literally or through synonyms, so
+ * "test" finds Prüfungen and "exam" finds German titles.
+ */
+export function matchesQuery(haystack, query) {
+  const h = norm(haystack);
   const q = norm(query);
-  const extra = SYNONYMS[q];
-  return extra && extra !== q ? [q, extra] : [q];
+  if (!h || !q) return false;
+  return h.includes(q) || synonymHit(h, expandQuery(q));
 }
 
 function matches(haystack, needle) {
-  const h = norm(haystack);
-  return needles(needle).some((n) => h.includes(n));
+  return matchesQuery(haystack, needle);
 }
 
-function score(title, needle) {
+/**
+ * Relevance of a title. What was typed counts most; a synonym hit ranks just
+ * below the same kind of literal hit, so exact matches always come first.
+ */
+function score(title, query) {
   const t = norm(title);
-  if (!t) return 0;
-  const ns = needles(needle);
-  if (ns.some((n) => t === n)) return 100;
-  if (ns.some((n) => t.startsWith(n))) return 60;
-  if (ns.some((n) => t.includes(n))) return 30;
-  return 0;
+  const q = norm(query);
+  if (!t || !q) return 0;
+  if (t === q) return 100;
+  if (t.startsWith(q)) return 60;
+  if (t.includes(q)) return 30;
+  const groups = expandQuery(q);
+  if (!synonymHit(t, groups)) return 0;
+  if (groups.length === 1 && groups[0].includes(t)) return 55;
+  if (groups[0].some((term) => t.startsWith(term))) return 25;
+  return 15;
 }
 
 /**
@@ -88,6 +96,49 @@ export function searchAll(state, query, limit = 8) {
     .map((r) => r.item);
 
   return { notes, homework, modules, exams, links };
+}
+
+/**
+ * Every place in Einstellungen, with the words people type to find it.
+ * `section` is the id of the card on the settings page; `href` wins when the
+ * place is its own page.
+ */
+export const SETTINGS_INDEX = [
+  { id: 'programs', label: 'Programme', section: 'settings-programs', keywords: ['studiengang', 'programm', 'emvs', 'bm', 'semester', 'schule', 'lehrgang'] },
+  { id: 'theme', label: 'Darstellung', section: 'settings-theme', keywords: ['design', 'theme', 'hell', 'dunkel', 'dark mode', 'light mode', 'aussehen', 'modus', 'system'] },
+  { id: 'accent', label: 'Akzentfarbe', section: 'settings-theme', keywords: ['farbe', 'accent', 'color', 'colour', 'akzent'] },
+  { id: 'design-reset', label: 'Design zurücksetzen', section: 'settings-theme', keywords: ['reset design', 'reset theme', 'theme zurücksetzen', 'standard', 'zurücksetzen'] },
+  { id: 'ai', label: 'Lokale KI', section: 'settings-ai', keywords: ['ki', 'ai', 'assistent', 'ollama', 'modell', 'model', 'llm', 'künstliche intelligenz'] },
+  { id: 'schedule', label: 'Stundenplan', section: 'settings-schedule', keywords: ['lektion', 'lektionen', 'schedule', 'timetable', 'unterricht', 'stunden', 'lessons'] },
+  { id: 'backup', label: 'Backup', section: 'settings-data', keywords: ['export', 'import', 'sicherung', 'datensicherung', 'json', 'daten exportieren', 'daten importieren'] },
+  { id: 'widget', label: 'Desktop-Widget', section: 'settings-desktop-widgets', keywords: ['widget', 'rainmeter', 'desktop', 'snapshot'] },
+  { id: 'seelen', label: 'Seelen-UI-Widget einrichten', href: '#/settings/widget', keywords: ['seelen', 'widget', 'insel', 'dynamic island', 'desktop', 'installieren', 'install'] },
+  { id: 'email', label: 'Erinnerungen', section: 'settings-email', keywords: ['e-mail', 'email', 'mail', 'benachrichtigung', 'benachrichtigungen', 'reminder', 'notification'] },
+  { id: 'cloud', label: 'Cloud', section: 'settings-cloud', keywords: ['sync', 'synchronisieren', 'synchronisation', 'konto', 'account', 'anmelden', 'login', 'abmelden', 'registrieren'] },
+  { id: 'reset', label: 'Alle Daten löschen', section: 'settings-reset', keywords: ['reset', 'löschen', 'delete', 'alles löschen', 'zurücksetzen'] },
+];
+
+/**
+ * Settings that match the query, best first. A hit in the label counts more
+ * than a hit in a keyword, so "Backup" beats a keyword match on "back".
+ * @returns {Array<{id:string,label:string,href:string}>}
+ */
+export function searchSettings(query, limit = 4) {
+  const q = norm(query);
+  if (!q) return [];
+  return SETTINGS_INDEX
+    .map((entry) => ({
+      entry,
+      s: Math.max(score(entry.label, q), ...entry.keywords.map((k) => Math.round(score(k, q) * 0.8))),
+    }))
+    .filter((r) => r.s > 0)
+    .sort((a, b) => b.s - a.s)
+    .slice(0, limit)
+    .map(({ entry }) => ({
+      id: entry.id,
+      label: entry.label,
+      href: entry.href || `#/settings?section=${entry.section}`,
+    }));
 }
 
 export function totalResults(result) {

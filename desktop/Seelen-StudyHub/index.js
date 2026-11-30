@@ -9,16 +9,32 @@ const $ = (id) => document.getElementById(id);
 const DEFAULT_APP_URL = "https://em-vs-study-hub.vercel.app";
 const SNAPSHOT_KEY = "studyhub-seelen-snapshot-v1";
 const TIMER_KEY = "studyhub-seelen-timer-v1";
-const STATE_KEY = "studyhub-seelen-ui-state-v1";
+const STATE_KEY = "studyhub-seelen-ui-state-v2";
+const ANNOUNCED_KEY = "studyhub-seelen-announced-v1";
 const DURATIONS = { focus: 25 * 60, break: 5 * 60 };
-const WIDTH = 340;
 const SECTIONS = ["today", "deadlines", "checklist", "focus", "exam"];
 const DISPLAY_DEFAULTS = {
   sections: { today: true, deadlines: true, checklist: true, focus: true, exam: true },
   accent: "#6366f1",
   refreshMinutes: 1,
   staleHours: 24,
+  hoverPeek: true,
+  autoPeek: true,
 };
+
+/*
+ * Island geometry. The window keeps one width and only changes height, so the
+ * island can grow from its centre without moving the window (Seelen keeps the
+ * window's top-left corner where the user put it).
+ */
+const WINDOW_WIDTH = 360;
+const MARGIN = 8; // room for the shadow around the island
+const MOTION_MS = 340; // keep in sync with --motion in index.css
+
+/* Interaction timing: long enough to ignore a mouse passing by, short enough to feel direct. */
+const HOVER_OPEN_MS = 220;
+const HOVER_CLOSE_MS = 450;
+const ANNOUNCE_MS = 6000;
 
 // Outside Seelen UI (the preview inside Study Hub, tests) there is no widget
 // window; everything else still works.
@@ -33,12 +49,14 @@ const inSeelen = Boolean(widget);
 let appUrl = DEFAULT_APP_URL;
 let snapshot = null; // loaded in start(), after the helpers below exist
 let timer = loadTimer();
-let uiState = loadUiState();
 let timerInterval = null;
 let refreshHandle = null;
 let statusTimeout = null;
 let widgetReady = false;
-let lastHeight = 0;
+let lastWindowHeight = 0;
+let shrinkHandle = null;
+let filePicking = false;
+let announcedAppEnd = null;
 
 /* ------------------------------------------------------------------ */
 /* Storage                                                             */
@@ -68,11 +86,6 @@ function loadSnapshot() {
   } catch {
     return null;
   }
-}
-
-function loadUiState() {
-  const saved = read(STATE_KEY, null);
-  return { expanded: Boolean(saved?.expanded), pinned: Boolean(saved?.pinned) };
 }
 
 function loadTimer() {
@@ -120,6 +133,8 @@ function cleanDisplay(raw) {
     accent: /^#[0-9a-f]{6}$/i.test(src.accent || "") ? src.accent : DISPLAY_DEFAULTS.accent,
     refreshMinutes: [1, 5, 15].includes(src.refreshMinutes) ? src.refreshMinutes : DISPLAY_DEFAULTS.refreshMinutes,
     staleHours: [6, 12, 24, 48].includes(src.staleHours) ? src.staleHours : DISPLAY_DEFAULTS.staleHours,
+    hoverPeek: typeof src.hoverPeek === "boolean" ? src.hoverPeek : DISPLAY_DEFAULTS.hoverPeek,
+    autoPeek: typeof src.autoPeek === "boolean" ? src.autoPeek : DISPLAY_DEFAULTS.autoPeek,
   };
 }
 
@@ -163,9 +178,12 @@ function acceptSnapshot(raw, source) {
   const parsed = typeof raw === "string" ? JSON.parse(raw) : raw;
   const next = validateSnapshot(parsed);
   snapshot = next;
+  announcedAppEnd = null;
   write(SNAPSHOT_KEY, next);
   render();
-  if (source) showStatus("Daten übernommen (" + timeOf(next.generatedAt) + ").");
+  scheduleRefresh();
+  if (appFocus()) startTicking();
+  if (source) announce("Daten übernommen (Stand " + timeOf(next.generatedAt) + ").");
   return next;
 }
 
@@ -173,7 +191,6 @@ function acceptSnapshot(raw, source) {
 /* Formatting                                                          */
 /* ------------------------------------------------------------------ */
 
-const weekdayFormat = new Intl.DateTimeFormat("de-CH", { weekday: "long", day: "numeric", month: "long" });
 const shortDate = new Intl.DateTimeFormat("de-CH", { weekday: "short", day: "numeric", month: "short" });
 
 function todayKey(date = new Date()) {
@@ -202,13 +219,291 @@ function dayLabel(days) {
 }
 
 function timeOf(iso) {
-  const d = new Date(iso);
-  return d.toLocaleTimeString("de-CH", { hour: "2-digit", minute: "2-digit" });
+  return new Date(iso).toLocaleTimeString("de-CH", { hour: "2-digit", minute: "2-digit" });
 }
 
 function clock(seconds) {
   const s = Math.max(0, Math.floor(seconds));
   return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+}
+
+/* ------------------------------------------------------------------ */
+/* Island state machine                                                */
+/* ------------------------------------------------------------------ */
+/*
+ * States:   compact  ->  mini  ->  full
+ *
+ * Every change goes through setState(). It is synchronous and idempotent, so
+ * fast clicks, keys and hovers can never leave two transitions half done:
+ * CSS transitions simply retarget, and window resizes carry a generation
+ * number so an old shrink cannot run after a newer expand.
+ *
+ * `source` records why the island is open, which decides how it closes:
+ *   hover     mini opened by resting the mouse on it; closes when the mouse leaves
+ *   announce  mini opened by an event (timer done, due today); closes by itself
+ *   user      opened on purpose (click, key); only Esc, click outside or the
+ *             pill close it; a pinned full panel ignores click outside
+ */
+const ORDER = ["compact", "mini", "full"];
+const ui = { state: "compact", source: null, pinned: false };
+const timers = { hoverOpen: 0, hoverClose: 0, announce: 0 };
+let hoverLatch = false; // set after closing under the mouse: no re-open until it leaves
+let resizeGeneration = 0;
+
+function loadUiState() {
+  const saved = read(STATE_KEY, null);
+  ui.pinned = saved?.pinned === true;
+  // Only a pinned full panel comes back after a restart; anything else starts
+  // compact, so a crash or restart can never leave the island stuck open.
+  ui.state = ui.pinned && saved?.state === "full" ? "full" : "compact";
+  ui.source = ui.state === "full" ? "user" : null;
+}
+
+function saveUiState() {
+  if (!inSeelen) return; // the preview shares Study Hub's storage: keep it clean
+  write(STATE_KEY, { pinned: ui.pinned, state: ui.state === "full" ? "full" : "compact" });
+}
+
+function clearTimer(name) {
+  clearTimeout(timers[name]);
+  timers[name] = 0;
+}
+
+function clearAllTimers() {
+  for (const name of Object.keys(timers)) clearTimer(name);
+}
+
+function setState(next, source = "user") {
+  if (!ORDER.includes(next)) return;
+  clearAllTimers();
+  const prev = ui.state;
+  ui.state = next;
+  ui.source = next === "compact" ? null : source;
+  if (prev === next) {
+    syncDom();
+    return;
+  }
+  syncDom();
+  saveUiState();
+  layout();
+}
+
+function syncDom() {
+  const sh = $("sh");
+  sh.dataset.state = ui.state;
+  sh.dataset.source = ui.source || "";
+  sh.classList.toggle("pinned", ui.pinned);
+  const level = ORDER.indexOf(ui.state);
+  $("peek").inert = level < 1;
+  $("panel").inert = level < 2;
+  $("peek").setAttribute("aria-hidden", String(level < 1));
+  $("panel").setAttribute("aria-hidden", String(level < 2));
+  $("pill").setAttribute("aria-expanded", String(level > 0));
+  $("pin").setAttribute("aria-pressed", String(ui.pinned));
+  $("pin").querySelector("span").textContent = ui.pinned ? "Angeheftet" : "Anheften";
+  // Never leave keyboard focus inside a layer that just became hidden.
+  const active = document.activeElement;
+  if (active && active !== document.body && (($("peek").inert && $("peek").contains(active)) || ($("panel").inert && $("panel").contains(active)))) {
+    $("pill").focus({ preventScroll: true });
+  }
+}
+
+function step(delta) {
+  const level = Math.max(0, Math.min(2, ORDER.indexOf(ui.state) + delta));
+  setState(ORDER[level], "user");
+}
+
+/** Close one level per call; Escape uses it. Returns whether something closed. */
+function collapse() {
+  if (ui.state === "compact") return false;
+  setState("compact");
+  return true;
+}
+
+/** Dismiss after a click outside / focus loss, respecting the pin. */
+function dismiss() {
+  if (ui.state === "full" && ui.pinned) return;
+  if (ui.state === "compact") return;
+  setState("compact");
+}
+
+/** Briefly show the mini state for an event, without taking over a state the user chose. */
+function announce(message, isError = false) {
+  if (message) showStatus(message, isError);
+  if (ui.state !== "compact") return;
+  setState("mini", "announce");
+  timers.announce = setTimeout(() => {
+    if (ui.state === "mini" && ui.source === "announce" && !isHovered()) setState("compact");
+  }, ANNOUNCE_MS);
+}
+
+function isHovered() {
+  try {
+    return $("island").matches(":hover");
+  } catch {
+    return false;
+  }
+}
+
+/* ---------- mouse ---------- */
+
+$("island").addEventListener("pointerenter", (event) => {
+  if (event.pointerType === "touch") return;
+  clearTimer("hoverClose");
+  if (ui.state === "mini" && ui.source === "announce") {
+    clearTimer("announce");
+    ui.source = "hover"; // the user is looking at it now: close when they leave
+    syncDom();
+    return;
+  }
+  if (ui.state !== "compact" || hoverLatch || !display().hoverPeek) return;
+  clearTimer("hoverOpen");
+  timers.hoverOpen = setTimeout(() => {
+    if (ui.state === "compact" && isHovered()) setState("mini", "hover");
+  }, HOVER_OPEN_MS);
+});
+
+$("island").addEventListener("pointerleave", () => {
+  hoverLatch = false;
+  clearTimer("hoverOpen");
+  if (ui.state === "mini" && (ui.source === "hover" || ui.source === "announce")) {
+    clearTimer("hoverClose");
+    timers.hoverClose = setTimeout(() => {
+      if (ui.state === "mini" && ui.source !== "user") setState("compact");
+    }, HOVER_CLOSE_MS);
+  }
+});
+
+$("pill").addEventListener("click", () => {
+  if (ui.state === "full") {
+    setState("compact");
+    hoverLatch = true; // the mouse is still on the pill: do not peek again right away
+  } else {
+    setState("full", "user");
+  }
+});
+
+// A click on the glance area (not on a button) opens the details.
+$("peek").addEventListener("click", (event) => {
+  if (ui.state !== "mini" || event.target.closest("button, a, label, textarea, input")) return;
+  setState("full", "user");
+});
+
+// Click outside the island, but still inside the widget window (its margin).
+document.addEventListener("pointerdown", (event) => {
+  if (!$("island").contains(event.target)) dismiss();
+});
+
+// Click anywhere else on the screen: the widget window loses focus.
+window.addEventListener("blur", () => {
+  if (filePicking) return; // the file dialog took focus, the user is still busy here
+  hoverLatch = false;
+  dismiss();
+});
+
+window.addEventListener("focus", () => {
+  // Back from the file dialog (it was closed or a file was chosen).
+  setTimeout(() => {
+    filePicking = false;
+  }, 300);
+});
+
+/* ---------- keyboard (works while the widget has focus) ---------- */
+
+const ACTION_KEYS = {
+  f: () => toggleTimer(),
+  o: () => openApp(),
+  p: () => togglePin(),
+};
+
+document.addEventListener("keydown", (event) => {
+  const typing = event.target.closest?.("textarea, input");
+  if (event.key === "Escape") {
+    if (typing && event.target.id === "paste-box") {
+      hidePasteBox();
+      event.preventDefault();
+      return;
+    }
+    if (collapse()) event.preventDefault();
+    return;
+  }
+  if (typing || event.altKey || event.ctrlKey || event.metaKey) return;
+  if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+    // Arrows only resize from the pill, so they never fight scrolling in the panel.
+    if (event.target !== $("pill")) return;
+    event.preventDefault();
+    step(event.key === "ArrowDown" ? 1 : -1);
+    return;
+  }
+  const action = ACTION_KEYS[event.key.toLowerCase()];
+  if (action && !event.repeat) {
+    event.preventDefault();
+    action();
+  }
+});
+
+function togglePin() {
+  ui.pinned = !ui.pinned;
+  if (ui.pinned && ui.state !== "full") setState("full", "user");
+  else {
+    syncDom();
+    saveUiState();
+  }
+  showStatus(ui.pinned ? "Angeheftet: bleibt offen, bis du es schliesst." : "Nicht mehr angeheftet.");
+}
+
+/* ------------------------------------------------------------------ */
+/* Layout and window size                                              */
+/* ------------------------------------------------------------------ */
+
+function layerHeight(el) {
+  return Math.ceil(el.scrollHeight);
+}
+
+/**
+ * Sets explicit heights on the layers (CSS animates them) and sizes the
+ * window: grow first, shrink only after the animation, so nothing is clipped.
+ */
+function layout() {
+  const level = ORDER.indexOf(ui.state);
+  const peekH = level >= 1 ? layerHeight($("peek")) : 0;
+  const panelH = level >= 2 ? layerHeight($("panel")) : 0;
+  $("peek").style.height = peekH + "px";
+  $("panel").style.height = panelH + "px";
+  const pillH = $("pill").offsetHeight || 44;
+  const target = Math.ceil(pillH + peekH + panelH + MARGIN * 2 + 2);
+  sizeWindow(target);
+}
+
+function sizeWindow(height) {
+  const generation = ++resizeGeneration;
+  clearTimeout(shrinkHandle);
+  if (height >= lastWindowHeight) {
+    applyWindowHeight(height);
+  } else {
+    shrinkHandle = setTimeout(() => {
+      if (generation === resizeGeneration) applyWindowHeight(height);
+    }, prefersReducedMotion() ? 0 : MOTION_MS + 40);
+  }
+}
+
+function applyWindowHeight(height) {
+  if (height === lastWindowHeight) return;
+  lastWindowHeight = height;
+  if (!inSeelen && window.parent !== window) {
+    window.parent.postMessage({ type: "studyhub:height", height }, window.location.origin);
+    return;
+  }
+  if (!inSeelen || !widgetReady) return;
+  widget.window.setSize(new LogicalSize(WINDOW_WIDTH, height)).catch((error) => console.warn("[StudyHub] resize failed", error));
+}
+
+function prefersReducedMotion() {
+  try {
+    return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  } catch {
+    return false;
+  }
 }
 
 /* ------------------------------------------------------------------ */
@@ -227,8 +522,8 @@ function list(el, entries, emptyText) {
   el.replaceChildren();
   if (!entries.length) {
     const li = document.createElement("li");
-    li.innerHTML = '<p class="empty"></p>';
-    li.firstChild.textContent = emptyText;
+    li.className = "empty";
+    li.textContent = emptyText;
     el.append(li);
     return;
   }
@@ -236,7 +531,7 @@ function list(el, entries, emptyText) {
     const days = daysFrom(entry);
     const li = document.createElement("li");
     const dot = document.createElement("span");
-    dot.className = "row-dot" + (entry.kind === "exam" ? " exam" : "");
+    dot.className = "row-dot" + (entry.kind === "exam" ? " exam" : "") + (days !== null && days < 0 ? " overdue" : "");
     const title = document.createElement("span");
     title.className = "row-title";
     title.textContent = entry.title;
@@ -257,6 +552,56 @@ function appFocus() {
   return remaining > 0 ? { ...f, remaining } : null;
 }
 
+function isStale() {
+  if (!snapshot) return false;
+  return (Date.now() - Date.parse(snapshot.generatedAt)) / 3600000 >= display().staleHours;
+}
+
+/** Today's homework that is due or overdue (older snapshots: derive from deadlines). */
+function dueToday() {
+  return snapshot?.today ?? (snapshot?.deadlines || []).filter((e) => e.kind === "homework" && (daysFrom(e) ?? 1) <= 0);
+}
+
+/**
+ * What the compact pill says, by priority: a running timer, something
+ * overdue, something due today, an exam within three days, the next task.
+ */
+function pillContent() {
+  const app = appFocus();
+  if (app || timer.running) {
+    const seconds = app ? app.remaining : timer.remaining;
+    const isBreak = app ? app.phase !== "work" : timer.mode === "break";
+    const task = app?.task || snapshot?.focus?.task;
+    return { tone: "live", text: isBreak ? "Pause" : task || "Fokus läuft", side: clock(seconds) };
+  }
+  if (!snapshot) return { tone: "muted", text: "Study Hub", side: "Strg+V" };
+  const due = dueToday();
+  const overdue = due.filter((e) => (daysFrom(e) ?? 0) < 0);
+  if (overdue.length) {
+    return { tone: "warn", text: overdue.length > 1 ? overdue.length + " überfällig" : overdue[0].title, side: overdue.length > 1 ? "" : "überfällig" };
+  }
+  if (due.length) {
+    return { tone: "soon", text: due.length > 1 ? due.length + " heute fällig" : due[0].title, side: due.length > 1 ? "" : "heute" };
+  }
+  const examDays = snapshot.nextExam ? daysFrom(snapshot.nextExam) : null;
+  if (examDays !== null && examDays >= 0 && examDays <= 3) {
+    return { tone: "soon", text: snapshot.nextExam.title, side: examDays === 0 ? "Prüfung heute" : "Prüfung " + dayLabel(examDays) };
+  }
+  const start = snapshot.startHere;
+  if (start) return { tone: "calm", text: start.title, side: dayLabel(daysFrom(start)) };
+  return { tone: "done", text: "Alles erledigt", side: "" };
+}
+
+function renderPill() {
+  const content = pillContent();
+  const sh = $("sh");
+  sh.dataset.tone = content.tone;
+  sh.classList.toggle("stale", isStale());
+  $("pill-text").textContent = content.text;
+  $("pill-side").textContent = content.side;
+  $("pill").title = content.side ? content.text + " · " + content.side : content.text;
+}
+
 function render() {
   applyAccent();
   const d = display();
@@ -264,31 +609,31 @@ function render() {
   const startDays = start ? daysFrom(start) : null;
   const overdue = startDays !== null && startDays < 0;
 
-  // compact bar
-  $("bar-title").textContent = start ? start.title : snapshot ? "Nichts Dringendes" : "Noch keine Daten";
-  $("bar-label").textContent = start ? (start.kind === "exam" ? "Prüfung " : "Als Nächstes · ") + dayLabel(startDays) : "Study Hub";
-  $("bar-label").classList.toggle("overdue", overdue);
-  const examDays = snapshot?.nextExam ? daysFrom(snapshot.nextExam) : null;
-  $("bar-exam").textContent = examDays !== null && examDays >= 0 ? (examDays === 0 ? "Prüfung heute" : "Prüfung in " + examDays + " T.") : "";
-
-  // panel
-  $("panel-date").textContent = weekdayFormat.format(new Date());
+  // mini: the next thing
   $("next-label").textContent = start ? (overdue ? "Überfällig" : start.kind === "exam" ? "Prüfung" : "Als Nächstes") : "Als Nächstes";
   $("next-label").classList.toggle("overdue", overdue);
   $("next-title").textContent = start ? start.title : snapshot ? "Nichts Dringendes" : "Noch keine Daten";
   $("next-meta").textContent = start
     ? [start.date ? shortDate.format(new Date(start.date + "T00:00:00")) : null, dayLabel(startDays)].filter(Boolean).join(" · ")
     : snapshot
-      ? "Keine offenen Hausaufgaben und keine Prüfung in den nächsten zwei Wochen."
-      : "In Study Hub: Einstellungen › Desktop-Widget › Daten kopieren, dann hier Strg+V.";
+      ? "Keine offenen Aufgaben und keine Prüfung in Sicht."
+      : "In Study Hub «Daten kopieren», dann hier Strg+V.";
 
+  const cl = snapshot?.checklist;
+  const pct = cl && cl.total ? Math.round((cl.done / cl.total) * 100) : 0;
+  $("ring").hidden = !cl || !d.sections.checklist;
+  $("ring-value").style.strokeDashoffset = String(94.25 * (1 - pct / 100));
+  $("ring-text").textContent = cl ? cl.done + "/" + cl.total : "";
+  $("ring").setAttribute("aria-label", cl ? "Checkliste: " + cl.done + " von " + cl.total + " erledigt" : "Checkliste");
+  $("live").hidden = !d.sections.focus;
+  $("timer-progress").hidden = !d.sections.focus;
+
+  // full: details
   for (const key of SECTIONS) {
-    const block = document.querySelector('[data-section="' + key + '"]');
-    if (block) block.hidden = !d.sections[key] || (!snapshot && key !== "focus");
+    const block = document.querySelector('.panel [data-section="' + key + '"]');
+    if (block) block.hidden = !d.sections[key] || !snapshot;
   }
-
-  // today: homework due today or overdue (older snapshots: derive from deadlines)
-  const today = snapshot?.today ?? (snapshot?.deadlines || []).filter((e) => e.kind === "homework" && (daysFrom(e) ?? 1) <= 0);
+  const today = dueToday();
   const todayShown = today.filter((e) => !(start && e.title === start.title && e.date === start.date));
   $("today-count").textContent = today.length ? String(today.length) : "";
   list($("today-list"), todayShown, today.length ? "Nur die Aufgabe oben." : "Heute ist nichts fällig.");
@@ -297,38 +642,40 @@ function render() {
   $("open-count").textContent = snapshot ? snapshot.openHomeworkCount + " offen" : "";
   list($("deadline-list"), deadlines, "Keine weiteren Fristen.");
 
-  const cl = snapshot?.checklist;
-  const pct = cl && cl.total ? Math.round((cl.done / cl.total) * 100) : 0;
-  $("checklist-count").textContent = cl ? cl.done + " von " + cl.total : "";
+  $("checklist-count").textContent = cl ? cl.done + " von " + cl.total : "–";
   $("checklist-meter").style.setProperty("--value", pct + "%");
   $("checklist-meter").setAttribute("aria-valuenow", String(pct));
-  if (!cl) document.querySelector('[data-section="checklist"]').hidden = true;
+  if (!cl) document.querySelector('.panel [data-section="checklist"]').hidden = true;
 
   const exam = snapshot?.nextExam;
+  $("exam-when").textContent = exam ? dayLabel(daysFrom(exam)) : "–";
   $("exam-name").textContent = exam ? exam.title : "Keine geplant";
-  $("exam-when").textContent = exam ? dayLabel(daysFrom(exam)) : "";
+  $("exam-name").title = exam ? exam.title : "";
+
+  const minutes = snapshot?.focus?.minutesToday;
+  $("focus-today").textContent = minutes ? minutes + " Min" : "–";
+  const duo = document.querySelector(".duo");
+  duo.hidden = [...duo.children].every((tile) => tile.hidden);
 
   renderFocus();
   renderStamp();
-  queueResize();
+  layout();
 }
 
 function renderFocus() {
   const app = appFocus();
-  const f = snapshot?.focus;
-  $("focus-today").textContent = f && f.minutesToday ? f.minutesToday + " Min heute" : "";
-  $("focus-task").textContent = f?.task || "";
-
   let seconds;
   let running;
   let progress;
+  const toggle = $("timer-toggle");
   if (app) {
     seconds = app.remaining;
     running = true;
     const total = (app.durationMs || 0) / 1000;
     progress = total ? Math.min(100, ((total - seconds) / total) * 100) : 0;
     $("timer-mode").textContent = app.phase === "work" ? "Läuft in Study Hub" : "Pause in Study Hub";
-    $("timer-toggle").textContent = "Öffnen";
+    toggle.dataset.icon = "open";
+    $("timer-toggle-label").textContent = "Timer in Study Hub öffnen";
     $("timer-reset").hidden = true;
   } else {
     seconds = timer.remaining;
@@ -337,16 +684,18 @@ function renderFocus() {
     progress = ((total - timer.remaining) / total) * 100;
     $("timer-mode").textContent = timer.running
       ? (timer.mode === "focus" ? "Fokus läuft" : "Pause läuft")
-      : timer.mode === "focus" ? "Bereit für 25 Min" : "Pause, 5 Min";
-    $("timer-toggle").textContent = timer.running ? "Pause" : "Start";
+      : timer.mode === "focus" ? (timer.remaining < total ? "Fokus pausiert" : "Bereit für 25 Min") : "Pause, 5 Min";
+    toggle.dataset.icon = timer.running ? "pause" : "play";
+    $("timer-toggle-label").textContent = timer.running ? "Timer pausieren" : "Fokus starten";
     $("timer-reset").hidden = false;
   }
+  toggle.title = $("timer-toggle-label").textContent + " (F)";
+  $("focus-task").textContent = app?.task || snapshot?.focus?.task || "";
   $("timer-display").textContent = clock(seconds);
-  $("bar-timer").textContent = clock(seconds);
-  $("bar-timer").classList.toggle("running", running);
-  $("focus-block").classList.toggle("running", running);
+  $("live").classList.toggle("running", running);
   $("timer-progress").style.setProperty("--value", Math.round(progress) + "%");
   $("timer-progress").setAttribute("aria-valuenow", String(Math.round(progress)));
+  renderPill();
 }
 
 function renderStamp() {
@@ -357,41 +706,11 @@ function renderStamp() {
     return;
   }
   const generated = Date.parse(snapshot.generatedAt);
-  const ageHours = (Date.now() - generated) / 3600000;
-  const stale = ageHours >= display().staleHours;
+  const stale = isStale();
   const sameDay = todayKey(new Date(generated)) === todayKey();
   el.textContent = (stale ? "Veraltet · " : "Stand ") + (sameDay ? timeOf(snapshot.generatedAt) : shortDate.format(new Date(generated)));
   el.title = "Daten von " + new Date(generated).toLocaleString("de-CH") + " · Widget v" + VERSION;
   el.classList.toggle("stale", stale);
-}
-
-/* ------------------------------------------------------------------ */
-/* Window                                                              */
-/* ------------------------------------------------------------------ */
-
-let resizeFrame = 0;
-function queueResize() {
-  cancelAnimationFrame(resizeFrame);
-  resizeFrame = requestAnimationFrame(() => {
-    const height = Math.ceil(document.querySelector(".sh").getBoundingClientRect().height);
-    if (!inSeelen && window.parent !== window) {
-      window.parent.postMessage({ type: "studyhub:height", height }, window.location.origin);
-      return;
-    }
-    if (!inSeelen || !widgetReady || height === lastHeight || !height) return;
-    lastHeight = height;
-    widget.window.setSize(new LogicalSize(WIDTH, height)).catch((error) => console.warn("[StudyHub] resize failed", error));
-  });
-}
-
-function setExpanded(expanded, save = true) {
-  uiState.expanded = expanded;
-  document.querySelector(".sh").dataset.state = expanded ? "expanded" : "compact";
-  $("panel").setAttribute("aria-hidden", String(!expanded));
-  $("bar").setAttribute("aria-expanded", String(expanded));
-  $("pin").setAttribute("aria-pressed", String(uiState.pinned));
-  if (save) write(STATE_KEY, uiState);
-  render();
 }
 
 function showStatus(message, error = false) {
@@ -401,9 +720,9 @@ function showStatus(message, error = false) {
   clearTimeout(statusTimeout);
   statusTimeout = setTimeout(() => {
     el.textContent = "";
-    queueResize();
+    layout();
   }, 5000);
-  queueResize();
+  layout();
 }
 
 async function openApp(path = "") {
@@ -434,9 +753,17 @@ function tick() {
       const done = timer.mode;
       const next = done === "focus" ? "break" : "focus";
       timer = { mode: next, remaining: DURATIONS[next], running: false, endsAt: null };
-      showStatus(done === "focus" ? "Runde geschafft. Zeit für eine Pause." : "Pause vorbei.");
+      saveTimer();
+      renderFocus();
+      if (display().autoPeek) announce(done === "focus" ? "Runde geschafft. Zeit für eine Pause." : "Pause vorbei. Bereit für die nächste Runde.");
+      else showStatus(done === "focus" ? "Runde geschafft." : "Pause vorbei.");
     }
     saveTimer();
+  }
+  const f = snapshot?.focus;
+  if (f?.status === "running" && f.endsAt && f.endsAt <= Date.now() && announcedAppEnd !== f.endsAt) {
+    announcedAppEnd = f.endsAt;
+    if (display().autoPeek) announce(f.phase === "work" ? "Die Runde in Study Hub ist vorbei." : "Die Pause in Study Hub ist vorbei.");
   }
   renderFocus();
   if (!timer.running && !appFocus()) stopTicking();
@@ -457,6 +784,7 @@ function toggleTimer() {
     return;
   }
   if (timer.running) {
+    timer.remaining = Math.max(0, Math.ceil((timer.endsAt - Date.now()) / 1000));
     timer.running = false;
     timer.endsAt = null;
   } else {
@@ -482,20 +810,25 @@ function resetTimer() {
 function tryAccept(value, source) {
   try {
     acceptSnapshot(value, source);
-    $("paste-box").hidden = true;
-    queueResize();
+    hidePasteBox();
     return true;
   } catch (error) {
-    showStatus(error instanceof SyntaxError ? "Das sind keine Study-Hub-Daten. In Study Hub auf «Daten kopieren» klicken." : error.message, true);
+    announce(error instanceof SyntaxError ? "Das sind keine Study-Hub-Daten. In Study Hub auf «Daten kopieren» klicken." : error.message, true);
     return false;
   }
+}
+
+function hidePasteBox() {
+  if ($("paste-box").hidden) return;
+  $("paste-box").hidden = true;
+  $("paste").focus({ preventScroll: true });
+  layout();
 }
 
 document.addEventListener("paste", (event) => {
   const value = event.clipboardData?.getData("text/plain");
   if (!value) return;
   event.preventDefault();
-  if (!uiState.expanded) setExpanded(true);
   tryAccept(value, "paste");
 });
 
@@ -510,15 +843,24 @@ $("paste").addEventListener("click", async () => {
   box.hidden = false;
   box.value = "";
   box.focus();
-  queueResize();
+  layout();
 });
 
 $("paste-box").addEventListener("blur", () => {
-  $("paste-box").hidden = true;
-  queueResize();
+  setTimeout(() => {
+    if (document.activeElement !== $("paste-box")) {
+      $("paste-box").hidden = true;
+      layout();
+    }
+  }, 0);
+});
+
+$("file-label").addEventListener("click", () => {
+  filePicking = true;
 });
 
 $("snapshot-file").addEventListener("change", async (event) => {
+  filePicking = false;
   const file = event.target.files?.[0];
   if (file) tryAccept(await file.text(), "file");
   event.target.value = "";
@@ -527,46 +869,44 @@ $("snapshot-file").addEventListener("change", async (event) => {
 $("file-label").addEventListener("keydown", (event) => {
   if (event.key === "Enter" || event.key === " ") {
     event.preventDefault();
+    event.stopPropagation();
+    filePicking = true;
     $("snapshot-file").click();
   }
 });
 
-/* ------------------------------------------------------------------ */
-/* Controls                                                            */
-/* ------------------------------------------------------------------ */
-
-$("bar").addEventListener("click", () => setExpanded(true));
-$("close").addEventListener("click", () => {
-  uiState.pinned = false;
-  setExpanded(false);
-  $("bar").focus();
-});
-$("pin").addEventListener("click", () => {
-  uiState.pinned = !uiState.pinned;
-  $("pin").setAttribute("aria-pressed", String(uiState.pinned));
-  write(STATE_KEY, uiState);
-});
 $("open-app").addEventListener("click", () => openApp());
 $("timer-toggle").addEventListener("click", toggleTimer);
 $("timer-reset").addEventListener("click", resetTimer);
+$("pin").addEventListener("click", togglePin);
 
-document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape" && uiState.expanded && !uiState.pinned) {
-    event.preventDefault();
-    setExpanded(false);
-    $("bar").focus();
-  }
-});
+/* ------------------------------------------------------------------ */
+/* Refresh, preview, startup                                           */
+/* ------------------------------------------------------------------ */
 
 /** Re-render on the chosen interval so "heute/morgen" and the stamp stay right. */
 function scheduleRefresh() {
   clearInterval(refreshHandle);
   refreshHandle = setInterval(() => {
     const stored = loadSnapshot();
-    if (stored && stored.generatedAt !== snapshot?.generatedAt) snapshot = stored;
+    if (inSeelen && stored && stored.generatedAt !== snapshot?.generatedAt) snapshot = stored;
+    // Watchdog: a hover peek must never outlive the hover (e.g. a lost pointerleave).
+    if (ui.state === "mini" && ui.source === "hover" && !isHovered()) setState("compact");
     render();
     if (appFocus()) startTicking();
   }, display().refreshMinutes * 60000);
+}
+
+/** Once a day, peek when something is overdue or due today. */
+function announceUrgentOncePerDay() {
+  if (!snapshot || !display().autoPeek) return;
+  const due = dueToday();
+  if (!due.length) return;
+  const today = todayKey();
+  if (read(ANNOUNCED_KEY, null) === today) return;
+  write(ANNOUNCED_KEY, today);
+  const overdue = due.filter((e) => (daysFrom(e) ?? 0) < 0).length;
+  announce(overdue ? overdue + " überfällig, " + (due.length - overdue) + " heute fällig." : due.length + " heute fällig.");
 }
 
 // Preview inside Study Hub: the settings page sends its current data here.
@@ -577,8 +917,9 @@ if (!inSeelen) {
     if (msg?.type !== "studyhub:snapshot") return;
     try {
       snapshot = validateSnapshot(msg.snapshot);
-      if (typeof msg.expanded === "boolean") uiState.expanded = msg.expanded;
-      setExpanded(uiState.expanded, false);
+      const wanted = ORDER.includes(msg.state) ? msg.state : typeof msg.expanded === "boolean" ? (msg.expanded ? "full" : "compact") : null;
+      if (wanted && wanted !== ui.state) setState(wanted, "user");
+      render();
       scheduleRefresh();
       if (appFocus()) startTicking();
     } catch (error) {
@@ -590,11 +931,8 @@ if (!inSeelen) {
 window.addEventListener("beforeunload", () => {
   clearInterval(refreshHandle);
   stopTicking();
+  clearAllTimers();
 });
-
-/* ------------------------------------------------------------------ */
-/* Startup                                                             */
-/* ------------------------------------------------------------------ */
 
 async function loadSettings() {
   if (!inSeelen) return;
@@ -607,6 +945,7 @@ async function loadSettings() {
       } catch {
         appUrl = DEFAULT_APP_URL;
       }
+      applyOnTop(config["always-on-top"] === true);
     };
     apply(await Settings.getAsync());
     await Settings.onChange(apply);
@@ -615,23 +954,42 @@ async function loadSettings() {
   }
 }
 
+let onTop = null;
+/** Optional: keep the island above other windows. Reports honestly if Seelen refuses. */
+async function applyOnTop(value) {
+  if (!inSeelen || onTop === value) return;
+  onTop = value;
+  try {
+    await widget.window.setAlwaysOnTop(value);
+  } catch (error) {
+    console.warn("[StudyHub] always on top not available", error);
+    if (value) showStatus("«Immer im Vordergrund» erlaubt diese Seelen-Version nicht.", true);
+  }
+}
+
 async function start() {
+  loadUiState();
   snapshot = loadSnapshot();
-  setExpanded(uiState.expanded, false);
+  syncDom();
+  render();
   if (timer.running || appFocus()) startTicking();
   scheduleRefresh();
-  if (!inSeelen) return;
+  if (!inSeelen) {
+    document.documentElement.classList.add("preview");
+    return;
+  }
   try {
     await loadSettings();
     await widget.init({ saveAndRestoreLastRect: true });
     widgetReady = true;
-    lastHeight = 0;
-    queueResize();
+    lastWindowHeight = 0;
+    layout();
     await widget.ready();
     console.info("[StudyHub] widget ready", VERSION);
+    announceUrgentOncePerDay();
   } catch (error) {
     console.error("[StudyHub] widget start failed", error);
-    showStatus("Widget konnte nicht starten: " + (error?.message || error), true);
+    announce("Widget konnte nicht starten: " + (error?.message || error), true);
   }
 }
 

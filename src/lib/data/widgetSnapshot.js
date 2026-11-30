@@ -19,7 +19,7 @@
  *     today: [{kind, title, date, days, overdue}],          // due today or overdue, max 5
  *     checklist: {done, total},                             // today's checklist
  *     focus: {phase, status, endsAt, remainingMs, durationMs, minutesToday, task} | null,
- *     display: {sections, accent, refreshMinutes, staleHours} // widget look, chosen in Study Hub
+ *     display: {sections, accent, refreshMinutes, staleHours, hoverPeek, autoPeek} // chosen in Study Hub
  *   }
  */
 
@@ -36,6 +36,10 @@ export const WIDGET_DISPLAY_DEFAULTS = Object.freeze({
   accent: '#6366f1',
   refreshMinutes: 1,
   staleHours: 24,
+  // Island behaviour: open a short preview on mouse hover, and on events
+  // (timer finished, something due today).
+  hoverPeek: true,
+  autoPeek: true,
 });
 
 /** Clamp display preferences to known values so the widget never gets junk. */
@@ -54,6 +58,8 @@ export function normalizeWidgetDisplay(raw = {}) {
     accent,
     refreshMinutes: [1, 5, 15].includes(refresh) ? refresh : WIDGET_DISPLAY_DEFAULTS.refreshMinutes,
     staleHours: [6, 12, 24, 48].includes(stale) ? stale : WIDGET_DISPLAY_DEFAULTS.staleHours,
+    hoverPeek: typeof src.hoverPeek === 'boolean' ? src.hoverPeek : WIDGET_DISPLAY_DEFAULTS.hoverPeek,
+    autoPeek: typeof src.autoPeek === 'boolean' ? src.autoPeek : WIDGET_DISPLAY_DEFAULTS.autoPeek,
   };
 }
 

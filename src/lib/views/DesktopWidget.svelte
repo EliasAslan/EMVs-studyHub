@@ -49,13 +49,27 @@ Write-Host "Study Hub Widget installiert: $dst\\${FILE}"`;
   let version = null;
   let frame;
   let frameReady = false;
-  let previewExpanded = true;
+  let previewState = 'mini';
+  const PREVIEW_STATES = [
+    ['compact', 'Kompakt'],
+    ['mini', 'Mini'],
+    ['full', 'Offen'],
+  ];
+  const KEYS = [
+    [['Enter'], 'Insel öffnen oder schliessen'],
+    [['↓', '↑'], 'eine Stufe grösser oder kleiner (auf der Pille)'],
+    [['Esc'], 'schliessen'],
+    [['F'], 'Fokus-Timer starten oder pausieren'],
+    [['O'], 'Study Hub öffnen'],
+    [['P'], 'offen anheften oder lösen'],
+    [['Strg', 'V'], 'Daten einfügen'],
+  ];
   let lastCopy = null;
   let isWindows = typeof navigator !== 'undefined' && /Windows/i.test(navigator.userAgent);
 
   $: prefs = normalizeWidgetDisplay($widgetPrefs);
   $: snapshot = ($appState, prefs, currentWidgetSnapshot());
-  $: if (frameReady) postPreview(snapshot, previewExpanded);
+  $: if (frameReady) postPreview(snapshot);
   $: stepsDone = ['seelen', 'downloaded', 'installed', 'enabled', 'connected'].filter((k) => $setup[k]).length;
 
   let frameHeight = 120;
@@ -76,8 +90,14 @@ Write-Host "Study Hub Widget installiert: $dst\\${FILE}"`;
     return () => window.removeEventListener('message', onMessage);
   });
 
-  function postPreview(data, expanded) {
-    frame?.contentWindow?.postMessage({ type: 'studyhub:snapshot', snapshot: data, expanded }, window.location.origin);
+  // Data alone never changes the state, so new data does not undo what the user is trying out in the preview.
+  function postPreview(data) {
+    frame?.contentWindow?.postMessage({ type: 'studyhub:snapshot', snapshot: data }, window.location.origin);
+  }
+
+  function showPreviewState(state) {
+    previewState = state;
+    frame?.contentWindow?.postMessage({ type: 'studyhub:snapshot', snapshot, state }, window.location.origin);
   }
 
   function setPref(patch) {
@@ -161,8 +181,10 @@ Write-Host "Study Hub Widget installiert: $dst\\${FILE}"`;
           Windows-Desktop erweitert: Taskleiste, Fensterverwaltung und kleine Widgets direkt auf dem Desktop.
         </p>
         <p>
-          Das Study-Hub-Widget zeigt dir dort, was als Nächstes dran ist, was heute fällig ist, die nächsten Fristen,
-          deine Checkliste und den Fokus-Timer. Du siehst es auf einen Blick, ohne den Browser zu öffnen.
+          Das Study-Hub-Widget ist eine kleine Insel auf dem Desktop, ähnlich der Dynamic Island auf dem iPhone. Solange
+          nichts ansteht, ist es eine schmale Pille. Läuft ein Fokus-Timer oder ist etwas fällig, zeigt die Pille genau das.
+          Lässt du die Maus darauf, öffnet sie sich ein Stück; ein Klick öffnet alles, mit Fristen, Checkliste und
+          Schnellaktionen.
         </p>
         <h3>Wie kommen die Daten ins Widget?</h3>
         <p>
@@ -251,6 +273,33 @@ Write-Host "Study Hub Widget installiert: $dst\\${FILE}"`;
         </ol>
       </section>
 
+      <section aria-labelledby="use-title">
+        <h2 id="use-title">Bedienen</h2>
+        <div class="states">
+          <div><strong>Kompakt</strong><span>Eine Pille mit dem Wichtigsten: laufender Timer, Überfälliges, heute Fälliges oder die nächste Aufgabe.</span></div>
+          <div><strong>Mini</strong><span>Maus kurz darauf lassen. Zeigt die nächste Aufgabe, die Checkliste und den Timer mit Start-Knopf. Geht zu, sobald die Maus weg ist.</span></div>
+          <div><strong>Offen</strong><span>Klick auf die Pille. Fristen, Prüfung, Fokus-Minuten und Schnellaktionen. Geht zu mit <kbd>Esc</kbd>, einem Klick daneben oder auf die Pille. Angeheftet bleibt es bei einem Klick daneben offen.</span></div>
+        </div>
+        <p>Bei Ereignissen öffnet sich die Insel kurz von selbst: wenn eine Fokus-Runde endet, und einmal am Tag, wenn etwas überfällig oder heute fällig ist. Beides kannst du unter Anpassen abschalten.</p>
+        <h3>Tasten</h3>
+        <p class="muted small">Sie gelten, sobald das Widget den Fokus hat, also nach einem Klick darauf. So kommen sie keinem Windows-Kürzel in die Quere.</p>
+        <table class="keys">
+          <tbody>
+            {#each KEYS as [keys, label] (label)}
+              <tr>
+                <td>{#each keys as k, i (k)}{#if i}<span class="plus">{keys[0] === '↓' ? '/' : '+'}</span>{/if}<kbd>{k}</kbd>{/each}</td>
+                <td>{label}</td>
+              </tr>
+            {/each}
+          </tbody>
+        </table>
+        <p class="muted small">
+          Ein Kürzel, das von überall aus wirkt, bietet Seelen UI für eigene Widgets noch nicht verlässlich an, darum gibt es
+          keins. Soll die Insel über allen Fenstern liegen, schalte in den Seelen-Einstellungen beim Widget
+          <strong>Immer im Vordergrund</strong> ein.
+        </p>
+      </section>
+
       <section aria-labelledby="custom-title">
         <div class="section-head">
           <h2 id="custom-title">Anpassen</h2>
@@ -266,6 +315,18 @@ Write-Host "Study Hub Widget installiert: $dst\\${FILE}"`;
               <span><strong>{SECTION_LABELS[key][0]}</strong><span>{SECTION_LABELS[key][1]}</span></span>
             </label>
           {/each}
+        </fieldset>
+
+        <fieldset>
+          <legend>Verhalten</legend>
+          <label class="opt">
+            <input type="checkbox" checked={prefs.hoverPeek} on:change={() => setPref({ hoverPeek: !prefs.hoverPeek })} />
+            <span><strong>Bei Maus öffnen</strong><span>Die Insel öffnet sich ein Stück, wenn die Maus kurz darauf liegt</span></span>
+          </label>
+          <label class="opt">
+            <input type="checkbox" checked={prefs.autoPeek} on:change={() => setPref({ autoPeek: !prefs.autoPeek })} />
+            <span><strong>Bei Ereignissen melden</strong><span>Kurz öffnen, wenn eine Runde endet oder etwas fällig ist</span></span>
+          </label>
         </fieldset>
 
         <fieldset>
@@ -353,6 +414,18 @@ Write-Host "Study Hub Widget installiert: $dst\\${FILE}"`;
             <p>In den Seelen-Einstellungen beim Widget die Adresse von Study Hub eintragen.</p>
           </details>
           <details>
+            <summary>Die Insel liegt hinter meinen Fenstern</summary>
+            <p>So verhalten sich Desktop-Widgets. In den Seelen-Einstellungen beim Widget «Immer im Vordergrund» einschalten. Meldet die Insel, dass das nicht geht, erlaubt deine Seelen-Version es nicht.</p>
+          </details>
+          <details>
+            <summary>Tasten wie F oder Esc tun nichts</summary>
+            <p>Tasten erreichen das Widget erst, wenn es den Fokus hat. Einmal auf die Insel klicken, dann wirken sie.</p>
+          </details>
+          <details>
+            <summary>Die Insel öffnet sich zu oft</summary>
+            <p>Unter Anpassen «Bei Maus öffnen» oder «Bei Ereignissen melden» ausschalten und die Daten neu kopieren.</p>
+          </details>
+          <details>
             <summary>Das Widget verschwindet mit Win+D</summary>
             <p>Das macht Seelen UI je nach Einstellung mit allen Desktop-Widgets. Mit einem Klick auf den Desktop kommt es zurück.</p>
           </details>
@@ -374,8 +447,9 @@ Write-Host "Study Hub Widget installiert: $dst\\${FILE}"`;
       <div class="preview-head">
         <h2>Vorschau</h2>
         <div class="seg" role="group" aria-label="Ansicht">
-          <button type="button" class:active={!previewExpanded} aria-pressed={!previewExpanded} on:click={() => (previewExpanded = false)}>Kompakt</button>
-          <button type="button" class:active={previewExpanded} aria-pressed={previewExpanded} on:click={() => (previewExpanded = true)}>Offen</button>
+          {#each PREVIEW_STATES as [value, label] (value)}
+            <button type="button" class:active={previewState === value} aria-pressed={previewState === value} on:click={() => showPreviewState(value)}>{label}</button>
+          {/each}
         </div>
       </div>
       <div class="desk">
@@ -386,11 +460,11 @@ Write-Host "Study Hub Widget installiert: $dst\\${FILE}"`;
           title="Vorschau des Study-Hub-Widgets"
           on:load={() => {
             frameReady = true;
-            postPreview(snapshot, previewExpanded);
+            showPreviewState(previewState);
           }}
         ></iframe>
       </div>
-      <p class="muted small">So sieht es auf dem Desktop aus, mit deinen aktuellen Daten.</p>
+      <p class="muted small">Mit deinen aktuellen Daten. Die Vorschau reagiert wie auf dem Desktop: Maus darauf, klicken, Tasten.</p>
     </aside>
   </div>
 </div>
@@ -666,6 +740,37 @@ Write-Host "Study Hub Widget installiert: $dst\\${FILE}"`;
   }
   .preview-head h2 {
     font-size: var(--text-base);
+  }
+  .states {
+    display: grid;
+    gap: var(--space-2);
+    margin: var(--space-2) 0 var(--space-3);
+  }
+  .states div {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: var(--space-2) var(--space-3);
+    border-left: 2px solid var(--accent);
+  }
+  .states span {
+    color: var(--ink-2);
+    font-size: var(--text-sm);
+  }
+  .keys {
+    border-collapse: collapse;
+    font-size: var(--text-sm);
+  }
+  .keys td {
+    padding: 4px var(--space-3) 4px 0;
+    vertical-align: baseline;
+  }
+  .keys td:first-child {
+    white-space: nowrap;
+  }
+  .keys .plus {
+    padding: 0 3px;
+    color: var(--ink-3);
   }
   .seg {
     display: inline-flex;

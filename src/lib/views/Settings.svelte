@@ -34,6 +34,7 @@
   import { aiSettings, saveAiSettings } from '../stores/ai.js';
   import { checkConnection, describeAiError } from '../services/localAI.js';
   import { isLoopbackUrl, normalizeBaseUrl } from '../data/aiConfig.js';
+  import { route, replacePath } from '../router.js';
   import Modal from '../components/Modal.svelte';
   import Icon from '../components/Icon.svelte';
   import NumberStepper from '../components/NumberStepper.svelte';
@@ -124,6 +125,24 @@
   function goToSection(id) {
     activeSection = id;
     document.getElementById(id)?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  }
+
+  // From search: #/settings?section=<id> opens that card, scrolls to it and flashes it once.
+  $: if ($route.name === 'settings' && $route.query?.section) revealSection($route.query.section);
+
+  async function revealSection(id) {
+    if (id === 'settings-desktop-widgets') widgetsOpen = true;
+    if (id === 'settings-email') remindersOpen = true;
+    if (id === 'settings-schedule') scheduleOpen = true;
+    replacePath('/settings');
+    await tick();
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (sectionIds.includes(id)) activeSection = id;
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    el.scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' });
+    el.classList.add('is-revealed');
+    setTimeout(() => el.classList.remove('is-revealed'), 1800);
   }
 
   let authEmail = '';
@@ -1150,7 +1169,7 @@
     {#if authError}<p class="auth-feedback error" role="alert">{authError}</p>{/if}
   </section>
 
-  <section class="card section danger" aria-labelledby="reset-title">
+  <section class="card section danger" id="settings-reset" aria-labelledby="reset-title">
     <div class="section-title">
       <h2 id="reset-title">Zurücksetzen</h2>
     </div>

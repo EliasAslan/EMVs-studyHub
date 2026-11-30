@@ -2,7 +2,7 @@ id: "@eliasaslan/studyhub-card"
 
 metadata:
   displayName: Study Hub
-  description: Was heute ansteht, die nächsten Fristen, deine Checkliste und der Fokus-Timer aus Study Hub.
+  description: Eine kleine Insel auf dem Desktop. Ruhig, solange nichts ansteht; zeigt Timer und Fristen, wenn es zählt. Daten aus Study Hub.
   tags:
     - study
     - productivity
@@ -18,11 +18,16 @@ html: !include index.html
 js: !include dist/index.js
 css: !include dist/index.css
 
-# Sections, accent and refresh are chosen in Study Hub (Einstellungen ›
-# Desktop-Widget) and travel with the data. Only the app address lives here.
+# Sections, accent, hover and peek behaviour are chosen in Study Hub
+# (Einstellungen › Desktop-Widget) and travel with the data.
 settings:
   - type: text
     key: app-url
     label: Adresse von Study Hub
     description: Wird mit «Öffnen» im Browser geöffnet.
     defaultValue: https://em-vs-study-hub.vercel.app
+  - type: switch
+    key: always-on-top
+    label: Immer im Vordergrund
+    description: Die Insel bleibt über anderen Fenstern sichtbar. Aus bedeutet, sie liegt auf dem Desktop.
+    defaultValue: false

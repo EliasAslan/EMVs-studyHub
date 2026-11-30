@@ -247,12 +247,23 @@ test.describe('Study Hub v2 — Core Flows', () => {
     await expect(page.getByRole('link', { name: 'Website von Seelen UI' })).toHaveAttribute('href', 'https://seelen.io');
 
     const preview = page.frameLocator('iframe[title="Vorschau des Study-Hub-Widgets"]');
-    await expect(preview.locator('#panel')).toBeVisible();
+    await expect(preview.locator('#peek')).toBeVisible();
+    await expect(preview.locator('#panel')).toBeHidden();
 
+    const previewBox = page.getByRole('complementary', { name: 'Vorschau des Widgets' });
+    await previewBox.getByRole('button', { name: 'Offen' }).click();
+    await expect(preview.locator('#panel')).toBeVisible();
+    await previewBox.getByRole('button', { name: 'Kompakt' }).click();
+    await expect(preview.locator('#peek')).toBeHidden();
+    await expect(preview.locator('#pill')).toBeVisible();
+
+    await page.getByLabel('Bei Maus öffnen').uncheck();
     await page.getByRole('button', { name: 'Daten kopieren' }).click();
     const copied = JSON.parse(await page.evaluate(() => navigator.clipboard.readText()));
     expect(copied.version).toBe(1);
     expect(copied.display.accent).toBe('#6366f1');
+    expect(copied.display.hoverPeek).toBe(false);
+    expect(copied.display.autoPeek).toBe(true);
   });
 
   test('Settings: design reset restores defaults and can be undone', async ({ page }) => {
