@@ -44,6 +44,7 @@ export function parseHash(hash = typeof location !== 'undefined' ? location.hash
       // Legacy bookmark: the focus room now contains the timer and history.
       return { name: 'focus', path: '/focus', query };
     case 'settings':
+      if (second === 'widget') return { name: 'widget', path: '/settings/widget', query };
       return { name: 'settings', path: '/settings', query };
     case 'assistant':
       return { name: 'assistant', path: '/assistant', query };

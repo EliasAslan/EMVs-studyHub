@@ -66,6 +66,7 @@ test.describe('Study Hub v2 — Core Flows', () => {
 
   test('Create homework from the homework view', async ({ page }) => {
     await page.goto(`${BASE_URL}/#/homework`);
+    await page.locator('.add-toggle').click();
     await page.getByLabel('Titel der Hausaufgabe').fill('Test Hausaufgabe');
     await page.getByLabel('Fällig am').fill('2026-11-12');
     await page.locator('form.add').getByRole('button', { name: 'Erfassen' }).click();
@@ -139,22 +140,85 @@ test.describe('Study Hub v2 — Core Flows', () => {
       await page.getByRole('button', { name: 'Vollbild' }).click();
       await page.getByRole('button', { name: 'Fokus starten' }).click();
       await expect(page.locator('.timer-card')).toBeVisible();
+      // "Beenden" appears only while paused.
+      await page.getByRole('button', { name: 'Pausieren', exact: true }).click();
       await page.getByRole('button', { name: 'Beenden', exact: true }).click();
       await expect(page.getByRole('button', { name: 'Vollbild' })).toBeVisible();
     });
   });
 
-  test('Collapsing the sidebar footer keeps Settings available', async ({ page }) => {
+  test('Zen: a collapsed sidebar floats in from the left edge', async ({ page }) => {
     await page.goto(BASE_URL);
     const sidebar = page.locator('#app-sidebar');
 
-    await sidebar.getByRole('button', { name: 'Untere Navigation einklappen' }).click();
-    await expect(sidebar.getByRole('button', { name: 'Untere Navigation ausklappen' })).toBeVisible();
+    await sidebar.getByRole('button', { name: 'Sidebar einklappen' }).click();
+    await expect(sidebar).toHaveClass(/hidden/);
+    await expect(sidebar).not.toHaveClass(/peek/);
 
+    // Pointer at the left edge reveals it; Settings stay one click away.
+    await page.mouse.move(2, 400);
+    await expect(sidebar).toHaveClass(/peek/);
+    const settings = sidebar.getByRole('link', { name: 'Einstellungen' });
+    await expect(settings).toBeInViewport();
+    await settings.click();
+    await expect(page).toHaveURL(/#\/settings$/);
+
+    // Pinning it again restores the docked sidebar.
+    await page.mouse.move(2, 400);
+    await sidebar.getByRole('button', { name: 'Sidebar anheften' }).click();
+    await expect(sidebar).not.toHaveClass(/hidden/);
+  });
+
+  test('Klassisch: collapsing keeps an icon rail with Settings', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('studyhub_layout', JSON.stringify({ mode: 'classic' })));
+    await page.goto(BASE_URL);
+    const sidebar = page.locator('#app-sidebar');
+    await expect(sidebar.locator('.tiles')).toHaveCount(0);
+
+    await sidebar.getByRole('button', { name: 'Sidebar einklappen' }).click();
+    await expect(sidebar).toHaveClass(/collapsed/);
     const settings = sidebar.getByRole('link', { name: 'Einstellungen' });
     await expect(settings).toBeVisible();
     await settings.click();
     await expect(page).toHaveURL(/#\/settings$/);
+  });
+
+  test('Homework: the focus button opens Focus with that task', async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem(
+        'studyhub_v1',
+        JSON.stringify({
+          schemaVersion: 1,
+          homework: [{ id: 'hw-1', moduleId: null, topicId: null, title: 'Aufgabe 3 lösen', dueDate: '2026-11-20', done: false, recurrence: null }],
+          exams: [],
+        }),
+      );
+    });
+    await page.goto(`${BASE_URL}/#/homework`);
+    await page.getByRole('link', { name: 'Fokus starten: Aufgabe 3 lösen' }).click();
+    await expect(page).toHaveURL(/#\/focus$/);
+    await expect(page.locator('.task')).toContainText('Aufgabe 3 lösen');
+    await page.locator('.task').getByRole('button', { name: 'Erledigt' }).click();
+    await expect(page.locator('.task')).toHaveCount(0);
+  });
+
+  test('Calendar: an entry links to that homework', async ({ page }) => {
+    await page.addInitScript(() => {
+      const d = new Date();
+      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      localStorage.setItem(
+        'studyhub_v1',
+        JSON.stringify({
+          schemaVersion: 1,
+          homework: [{ id: 'hw-cal', moduleId: null, topicId: null, title: 'Kalender Aufgabe', dueDate: key, done: false, recurrence: null }],
+          exams: [],
+        }),
+      );
+    });
+    await page.goto(`${BASE_URL}/#/calendar`);
+    await page.locator('.day-panel').getByRole('link', { name: /Kalender Aufgabe/ }).click();
+    await expect(page).toHaveURL(/#\/homework$/);
+    await expect(page.locator('[data-item-id="hw-cal"]')).toBeVisible();
   });
 
   test('Schedule: quick-add a lesson on a day and undo its deletion', async ({ page }) => {
@@ -174,6 +238,30 @@ test.describe('Study Hub v2 — Core Flows', () => {
 
     await page.getByRole('button', { name: 'Rückgängig' }).click();
     await expect(section).toContainText('Mathe');
+  });
+
+  test('Desktop widget: guide, preview and copied data', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await page.goto(`${BASE_URL}/#/settings/widget`);
+    await expect(page.getByRole('heading', { name: 'Desktop-Widget', level: 1 })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Website von Seelen UI' })).toHaveAttribute('href', 'https://seelen.io');
+
+    const preview = page.frameLocator('iframe[title="Vorschau des Study-Hub-Widgets"]');
+    await expect(preview.locator('#panel')).toBeVisible();
+
+    await page.getByRole('button', { name: 'Daten kopieren' }).click();
+    const copied = JSON.parse(await page.evaluate(() => navigator.clipboard.readText()));
+    expect(copied.version).toBe(1);
+    expect(copied.display.accent).toBe('#6366f1');
+  });
+
+  test('Settings: design reset restores defaults and can be undone', async ({ page }) => {
+    await page.goto(`${BASE_URL}/#/settings`);
+    await page.getByRole('button', { name: 'Dunkel', exact: true }).click();
+    await page.locator('.reset-row').getByRole('button', { name: 'Zurücksetzen' }).click();
+    await expect(page.getByRole('button', { name: 'Hell', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await page.getByRole('button', { name: 'Rückgängig' }).click();
+    await expect(page.getByRole('button', { name: 'Dunkel', exact: true })).toHaveAttribute('aria-pressed', 'true');
   });
 
   test('Settings: cloud section renders', async ({ page }) => {

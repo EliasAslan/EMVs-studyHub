@@ -4,6 +4,7 @@
   import { formatDate, relativeDayLabel, daysUntil } from '../data/dates.js';
   import { describeRecurrence } from '../data/recurrence.js';
   import { hint } from '../actions/hint.js';
+  import { focusPath } from '../stores/viewPrefs.js';
   import Icon from './Icon.svelte';
 
   export let hw;
@@ -17,7 +18,7 @@
   $: recurrenceLabel = describeRecurrence(hw.recurrence);
 </script>
 
-<div class="hw-row" class:done={hw.done} class:overdue>
+<div class="hw-row" class:done={hw.done} class:overdue data-item-id={hw.id}>
   <button
     class="check"
     type="button"
@@ -50,6 +51,16 @@
     </span>
   </button>
 
+  {#if !hw.done}
+    <a
+      class="icon focus"
+      href={`#${focusPath('homework', hw.id)}`}
+      aria-label={`Fokus starten: ${hw.title}`}
+      use:hint={{ text: 'Fokus starten' }}
+    >
+      <Icon name="focus" size={15} />
+    </a>
+  {/if}
   <button
     class="icon edit"
     type="button"

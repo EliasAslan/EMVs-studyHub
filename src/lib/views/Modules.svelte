@@ -92,10 +92,9 @@
 <div class="page">
   <header class="page-head">
     <div>
-      <p class="eyebrow">Struktur</p>
       <h1>Module</h1>
     </div>
-    <button class="btn btn-primary" type="button" on:click={openCreate}><Icon name="plus" size={16} /> Modul</button>
+    <button class="btn btn-primary" type="button" on:click={openCreate}><Icon name="plus" size={16} /> Modul erfassen</button>
   </header>
 
   {#if ($appState.modules || []).length === 0}
@@ -119,7 +118,7 @@
               {@const c = counts(mod)}
               <article class="module-card" style:--mod={mod.accent}>
                 <a class="module-link" href="#{modulePath(mod.id)}">
-                  <span class="mod-code mono">{mod.code || '—'}</span>
+                  <span class="mod-code"><i aria-hidden="true"></i>{mod.code || '—'}</span>
                   <h3>{mod.title || 'Ohne Titel'}</h3>
                   {#if c.homework || c.notes || c.exams}
                     <span class="stats">
@@ -208,7 +207,7 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-5);
-    max-width: 1000px;
+    max-width: 960px;
   }
   .page-head {
     display: flex;
@@ -216,15 +215,9 @@
     justify-content: space-between;
     gap: var(--space-4);
   }
-  .eyebrow {
-    font-size: 0.8125rem;
-    font-weight: 500;
-    letter-spacing: -0.005em;
-    color: var(--ink-2);
-  }
   h1 {
     font-size: clamp(1.9rem, 4vw, 2.4rem);
-    letter-spacing: -0.03em;
+    letter-spacing: -0.01em;
   }
   .program-head {
     display: flex;
@@ -256,13 +249,7 @@
     background: var(--surface);
     overflow: hidden;
   }
-  .module-card::before {
-    content: '';
-    position: absolute;
-    inset: 0 auto 0 0;
-    width: 4px;
-    background: var(--mod);
-  }
+
   .module-link {
     display: flex;
     flex-direction: column;
@@ -273,9 +260,18 @@
     text-decoration: none;
   }
   .mod-code {
-    font-size: 10px;
-    color: var(--ink-3);
-    letter-spacing: 0.04em;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--ink-2);
+  }
+  .mod-code i {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--mod, var(--accent));
   }
   .module-link h3 {
     font-size: var(--text-base);

@@ -2,7 +2,7 @@
  * Calendar grouping. Pure and DOM-free.
  */
 
-import { monthGrid, monthRange, todayKey } from './dates.js';
+import { monthGrid, todayKey } from './dates.js';
 
 export function monthModel(year, monthIndex, state, now = new Date()) {
   const weeks = monthGrid(year, monthIndex).map((week) =>
@@ -20,7 +20,10 @@ export function monthModel(year, monthIndex, state, now = new Date()) {
   const byKey = new Map();
   weeks.forEach((week) => week.forEach((day) => byKey.set(day.key, day)));
 
-  const { from, to } = monthRange(year, monthIndex);
+  // The grid shows a few days of the neighbouring months; fill those too.
+  const flat = weeks.flat();
+  const from = flat[0].key;
+  const to = flat[flat.length - 1].key;
 
   for (const h of state.homework || []) {
     if (!h.dueDate || h.done) continue;

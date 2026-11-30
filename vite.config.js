@@ -15,6 +15,8 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,png,svg,webmanifest}'],
         navigateFallback: '/index.html',
+        // The widget preview and install file are real files, not app routes.
+        navigateFallbackDenylist: [new RegExp('^/seelen/')],
         cleanupOutdatedCaches: true,
         clientsClaim: true,
         skipWaiting: true,

@@ -22,3 +22,17 @@ export function rememberRoute(nextRoute) {
   if (!nextRoute || nextRoute.name === 'assistant') return;
   lastNonAssistantRoute.set(nextRoute);
 }
+
+/** Desktop: the sidebar's "Erfassen" button asks the shell to open its menu. */
+export const captureMenuRequest = writable(0);
+
+export function requestCaptureMenu() {
+  captureMenuRequest.update((n) => n + 1);
+}
+
+/**
+ * Last cloud sync error while signed in, or null. Mirrored from the lazily
+ * loaded cloud store so the sidebar and phone header can show it without
+ * pulling the cloud chunk into the first load.
+ */
+export const syncProblem = writable(null);

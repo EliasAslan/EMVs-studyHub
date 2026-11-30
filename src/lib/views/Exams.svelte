@@ -7,7 +7,11 @@
   import Modal from '../components/Modal.svelte';
   import EmptyState from '../components/EmptyState.svelte';
   import Icon from '../components/Icon.svelte';
+  import DatePicker from '../components/DatePicker.svelte';
   import NumberStepper from '../components/NumberStepper.svelte';
+  import { route, replacePath } from '../router.js';
+  import { revealItem } from '../actions/reveal.js';
+  import { focusPath } from '../stores/viewPrefs.js';
 
   let open = false;
   let editing = null;
@@ -22,6 +26,19 @@
   $: exams = [...($appState.exams || [])].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
   $: upcoming = exams.filter((e) => e.date && e.date >= today).sort((a, b) => (a.date < b.date ? -1 : 1));
   $: past = exams.filter((e) => !e.date || e.date < today).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+
+  // Open homework per module, shown on each upcoming exam.
+  $: openByModule = ($appState.homework || []).reduce((acc, h) => {
+    if (!h.done && h.moduleId) acc[h.moduleId] = (acc[h.moduleId] || 0) + 1;
+    return acc;
+  }, {});
+
+  // #/exams?id=<id> (from Kalender or Heute) lands on that exam.
+  $: if ($route.query?.id) {
+    const id = $route.query.id;
+    replacePath('/exams');
+    revealItem(id);
+  }
 
   function openCreate() {
     editing = null;
@@ -80,14 +97,6 @@
     });
   }
 
-  function openDatePicker() {
-    try {
-      dateInput?.showPicker?.();
-    } catch {
-      dateInput?.focus();
-    }
-  }
-
   function gradeLabel(grade) {
     if (typeof grade !== 'number') return '';
     return Number.isInteger(grade) ? String(grade) : grade.toFixed(1);
@@ -131,7 +140,7 @@
       <div class="card list">
         {#each upcoming as exam (exam.id)}
           {@const dm = formatDayMonth(exam.date)}
-          <div class="exam-row">
+          <div class="exam-row" data-item-id={exam.id}>
             <button
               class="exam-open"
               type="button"
@@ -153,6 +162,19 @@
                 </span>
               </span>
             </button>
+            {#if exam.moduleId && openByModule[exam.moduleId]}
+              <a class="open-hw" href={`#/homework?module=${exam.moduleId}`}>
+                {openByModule[exam.moduleId]} {openByModule[exam.moduleId] === 1 ? 'offene Aufgabe' : 'offene Aufgaben'}
+              </a>
+            {/if}
+            <a
+              class="icon"
+              href={`#${focusPath('exam', exam.id)}`}
+              aria-label={`Lernen mit Fokus: ${exam.title}`}
+              use:hint={{ text: 'Lernen mit Fokus' }}
+            >
+              <Icon name="focus" size={15} />
+            </a>
             <button
               class="icon delete"
               type="button"
@@ -179,7 +201,7 @@
       <div class="card list">
         {#each past as exam (exam.id)}
           {@const dm = formatDayMonth(exam.date)}
-          <div class="exam-row past">
+          <div class="exam-row past" data-item-id={exam.id}>
             <button
               class="exam-open"
               type="button"
@@ -242,12 +264,7 @@
       </label>
       <div class="field date-field">
         <span id="exam-date-label">Datum</span>
-        <span class="date-control">
-          <button class="date-icon" type="button" aria-label="Kalender öffnen" on:click={openDatePicker}>
-            <Icon name="calendar" size={15} />
-          </button>
-          <input class="input" type="date" aria-labelledby="exam-date-label" bind:value={form.date} bind:this={dateInput} />
-        </span>
+        <DatePicker ariaLabelledby="exam-date-label" bind:value={form.date} bind:this={dateInput} />
       </div>
     </div>
     <label class="field"><span>Notizen</span><textarea class="textarea" bind:value={form.notes} rows="3"></textarea></label>
@@ -293,7 +310,7 @@
   }
   h1 {
     font-size: clamp(1.9rem, 3.4vw, 2.4rem);
-    letter-spacing: -0.035em;
+    letter-spacing: -0.01em;
   }
   .sub {
     margin-top: 2px;
@@ -338,49 +355,6 @@
   }
   .input.invalid {
     border-color: var(--danger);
-  }
-  .date-control {
-    display: flex;
-    align-items: stretch;
-    min-width: 0;
-    overflow: hidden;
-    border: 1px solid var(--rule-strong);
-    border-radius: 11px;
-    background: var(--surface);
-    transition: border-color var(--motion), box-shadow var(--motion);
-  }
-  .date-control:focus-within {
-    border-color: var(--accent);
-    box-shadow: 0 0 0 3px var(--accent-soft);
-  }
-  .date-icon {
-    display: grid;
-    place-items: center;
-    flex: none;
-    width: 38px;
-    padding: 0;
-    border: 0;
-    border-right: 1px solid var(--rule);
-    background: var(--surface-2);
-    color: var(--ink-3);
-    transition: background var(--motion), color var(--motion);
-  }
-  .date-icon:hover {
-    background: var(--accent-soft);
-    color: var(--accent-strong);
-  }
-  .date-control .input {
-    flex: 1;
-    min-width: 0;
-    min-height: 40px;
-    border: 0;
-    border-radius: 0;
-    background: transparent;
-    box-shadow: none;
-  }
-  .date-control .input::-webkit-calendar-picker-indicator {
-    opacity: 0.5;
-    cursor: pointer;
   }
   .date-block {
     display: flex;
@@ -508,6 +482,24 @@
   .grade-seg.half {
     background: linear-gradient(90deg, var(--seg, var(--ok)) 50%, var(--surface-2) 50%);
     border-color: var(--seg, var(--ok));
+  }
+  .open-hw {
+    flex: none;
+    padding: 4px var(--space-2);
+    border-radius: var(--radius-1);
+    color: var(--ink-2);
+    font-size: var(--text-xs);
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .open-hw:hover {
+    background: var(--surface);
+    color: var(--ink);
+  }
+  @media (max-width: 560px) {
+    .open-hw {
+      display: none;
+    }
   }
   .icon {
     display: grid;

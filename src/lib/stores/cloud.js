@@ -7,8 +7,8 @@ import { writable, get } from 'svelte/store';
 import { getNeonClient, isNeonConfigured } from '../services/neonClient.js';
 import {
   syncState,
+  mergeStates,
   uploadMergedData,
-  getSessionUserId,
   getLastSyncedUid,
 } from '../services/cloudSync.js';
 import {
@@ -100,9 +100,11 @@ export async function initCloud() {
     const { data, error } = await client.auth.getSession();
     if (error) throw error;
     applySession(data.session);
-    const { data: listener } = client.auth.onAuthStateChange((_event, session) => {
+    const { data: listener } = client.auth.onAuthStateChange((event, session) => {
       applySession(session);
-      if (session) scheduleSync(800);
+      // Token refreshes fire this too; only a real sign-in needs a sync.
+      if (session && event === 'SIGNED_IN') scheduleSync(800);
+      if (!session) clearPending();
     });
     authSubscription = listener?.subscription || null;
 
@@ -128,6 +130,16 @@ export function stopCloud() {
   authSubscription = null;
   if (syncTimer) clearTimeout(syncTimer);
   syncTimer = null;
+  started = false;
+}
+
+/** Forget queued work, e.g. after signing out. */
+function clearPending() {
+  if (syncTimer) clearTimeout(syncTimer);
+  syncTimer = null;
+  syncAfterFlight = false;
+  autoRetryCount = 0;
+  patch({ syncPending: false, syncing: false });
 }
 
 export async function signIn(email, password) {
@@ -160,7 +172,8 @@ export async function signOut() {
   const neon = clientOrThrow();
   const { error } = await neon.auth.signOut();
   if (error) throw error;
-  patch({ message: 'Abgemeldet. Lokale Daten bleiben.' });
+  clearPending();
+  patch({ session: null, email: null, message: 'Abgemeldet. Lokale Daten bleiben.' });
 }
 
 export function scheduleSync(delay = 3500) {
@@ -176,11 +189,17 @@ export function scheduleSync(delay = 3500) {
 }
 
 async function applyMerged(result, { upload }) {
-  const merged = normalizeState(result.mergedState);
+  // The fetch took a moment; edits made meanwhile must not be overwritten.
+  // Merge the cloud into the *current* local state, not the one we started with.
+  const fresh = mergeStates(getState(), result.cloudState);
+  const merged = normalizeState(fresh.mergedState);
   replaceState(merged, { saveNow: true });
   applyTheme(merged.settings.theme);
   applyAccent(merged.settings.accent);
-  if (upload) await uploadMergedData(clientOrThrow(), merged);
+  if (upload) {
+    await uploadMergedData(clientOrThrow(), merged, { cloudTables: result.cloudTables, uid: result.uid });
+  }
+  return fresh;
 }
 
 /** Merge cloud + local, apply locally, and upload the merged result. */
@@ -200,9 +219,8 @@ export async function runSync({ reason = 'manual', upload = true } = {}) {
     patch({ syncing: true, message: '', lastError: null });
     try {
       const neon = clientOrThrow();
-      await getSessionUserId(neon);
       const result = await syncState(neon, getState());
-      await applyMerged(result, { upload });
+      const applied = await applyMerged(result, { upload });
       const direction = upload ? 'upload' : 'download';
       const status = recordSyncSuccess(direction);
       markCloudSynced();
@@ -216,7 +234,7 @@ export async function runSync({ reason = 'manual', upload = true } = {}) {
         accountUid: getLastSyncedUid(),
         message: reason === 'auto' ? '' : 'Synchronisiert.',
       });
-      return result;
+      return { ...result, ...applied };
     } catch (error) {
       const translated = translateSyncError(error);
       recordSyncFailure(error?.code || error?.status?.toString?.() || translated.code);

@@ -8,9 +8,48 @@ schema, and a smaller, calmer feature set. The previous vanilla app is preserved
 `archive/vanilla-app` tag and in Git history. There is no data migration from the old app:
 the rebuild starts clean.
 
-Current release: **v2.1.0** — adds the optional local AI assistant, module overview notes,
-recurring homework, and an accessibility pass. Existing v2.0 data keeps working; see
-[Upgrading from v2.0](#upgrading-from-v20).
+Current release: **v2.2.0** — a macOS / Zen-inspired interface with a switchable
+**Zen / Klassisch** layout, a redesigned **Heute** page, a custom date picker and menus, and a
+safer cloud sync (see [What is new in v2.2](#what-is-new-in-v22)). v2.1 added the optional
+local AI assistant, module overview notes and recurring homework. Existing data keeps working;
+see [Upgrading](#upgrading-from-v20).
+
+## What is new in v2.2
+
+- **Two layouts** — *Einstellungen → Darstellung → Layout*, per device:
+  - **Zen** (default): a neutral grey sidebar, with the page floating beside it as one
+    rounded frame that scrolls on its own.
+  - **Klassisch**: a white sidebar with a divider and the page directly on the canvas, without
+    a frame.
+- **Navigation** — search field at the top of the sidebar (`Alt K` / `⌥K`), four
+  Reminders-style tiles with counts (Heute, Hausaufgaben, Prüfungen, Notizen), the collapsible
+  module list, tools, and programme switcher plus settings at the bottom. The selection slides
+  to the active row. Collapsing works per layout: in **Zen** the sidebar hides completely and
+  floats in over the page when the pointer reaches the left edge (like Zen browser's compact
+  mode; the panel button pins it again); in **Klassisch** it folds into an icon rail, and the
+  four places are plain rows instead of tiles. Phones get a docked tab bar.
+- **Heute** — one calm reading column (max. 720 px) with generous spacing: date and a one-line
+  summary, a seven-day row with homework/exam dots, the next task as the only card
+  (**Erledigen** with undo, **Auf morgen**), then the checklist, focus timer, next lesson,
+  recently edited notes and links as plain lists, and an "Alles erledigt" note when nothing
+  is due.
+- **Colour** — neutral greys everywhere and one accent for what is active; programme colours
+  only appear as small dots.
+- **Visual restraint** — surfaces use either a hairline or a shadow, never both; no gradients,
+  glows, glass, accent stripes, uppercase eyebrow labels or badge pills; times and dates use
+  tabular figures instead of a code font; motion is limited to short menu fades and the sliding
+  selection, and respects reduced motion.
+- **Date picker** (`src/lib/components/DatePicker.svelte`) — type `30.11.2026`, `3.12.`,
+  `2026-12-03`, `heute` or `morgen`, or pick from a calendar popover with Heute / Morgen /
+  Nächste Woche shortcuts and full keyboard support. Replaces every native date input.
+- **Menus** — every `.select` opens as a macOS-style menu in Chromium browsers
+  (`appearance: base-select`); other browsers keep the native list with the styled field.
+- **Colours and icons** — Apple-neutral greys, clearer status colours, nine accent colours
+  (Graphit, Blau, Indigo, Lila, Pink, Rot, Orange, Grün, Ocker; all WCAG AA) and a redrawn,
+  consistent icon set. New installs default to Blau.
+- **Cloud sync fixes** — see [Cloud sync](#cloud-sync-neon): deleted modules/topics no longer
+  break every later sync, edits made during a sync are kept, device-only settings survive a
+  newer cloud copy, and only changed rows are uploaded.
 
 ## Quick start
 
@@ -27,10 +66,11 @@ Node 22+ is expected (Vite 8). Playwright builds and previews the production app
 automatically on `127.0.0.1:5173`. On systems without Edge, run
 `npx playwright install chromium` once.
 
-## What is in v2.1
+## Features
 
 - **Heute** — one "start here" item (earliest open homework, else next exam within 14 days),
-  daily checklist, deadlines and recent notes.
+  a seven-day overview, the daily checklist, focus timer, next lesson, links and recent notes.
+  *Nur das Wichtigste* (`Ctrl Shift H` / `⌘⇧H`) hides everything but the essentials.
 - **Hausaufgaben** — open/done homework, module and topic filters, quick capture, and optional
   daily/weekly/monthly recurrence. Completing a recurring item creates exactly one next
   instance; it never duplicates on reload.
@@ -80,7 +120,10 @@ available on the tag if one of them is needed later.
 | Neon client / row access | `src/lib/services/neonClient.js`, `neonData.js` |
 | Sync status + German errors | `src/lib/services/syncStatus.js` |
 | Reactive cloud store | `src/lib/stores/cloud.js` |
-| Shell, navigation, palette | `src/lib/components/Shell.svelte`, `Palette.svelte` |
+| Shell, navigation, palette | `src/lib/components/Shell.svelte`, `Sidebar.svelte`, `TabBar.svelte`, `Palette.svelte` |
+| Date field + calendar popover | `src/lib/components/DatePicker.svelte` |
+| Design tokens, accents, menus | `src/app.css` |
+| Device view prefs (layout, filters) | `src/lib/stores/viewPrefs.js` |
 | Views | `src/lib/views/*.svelte` |
 | PWA manifest / icons | `public/manifest.webmanifest`, `public/icons/` |
 | Neon schema migration | `neon/migrations/20261121_studyhub_schema.sql` |
@@ -99,6 +142,12 @@ available on the tag if one of them is needed later.
 | `studyhub_sync_status_v1` | last sync attempt/success |
 | `studyhub_cloud_uid_v1` | account binding for the last successful sync |
 | `studyhub_ai_v1` | device-local AI on/off, base URL, model and context size; never synced |
+| `studyhub_layout` | `zen` or `classic` window layout; never synced |
+| `studyhub_sidebar_modules` | whether the sidebar module list is collapsed |
+| `studyhub_calendar_prefs` | calendar agenda layout |
+| `studyhub_focus_task` | homework or exam picked in Focus |
+| `studyhub_widget_prefs` | Seelen widget sections, accent and refresh; sent with the widget data |
+| `studyhub_widget_setup` | which widget install steps were ticked off |
 
 The old `emvs_data_v1` key is intentionally ignored. There is no importer: the vanilla app and
 the rebuild do not share data, and both start empty. Attachments are limited to PDF/image,
@@ -147,9 +196,9 @@ The assistant is off by default. Nothing is sent anywhere until you enable it in
   snapshot), module codes such as `@M294`, and stable picks such as `@notiz/<id>`.
 - The context tray shows exactly what will be sent and the character budget. Long references are
   trimmed per section and overall.
-- Quick actions: **Heute** and **Hausaufgaben** have a "KI fragen" button in their header;
-  **Module** cards have one per module; **Notizen** has "Zusammenfassen". They open the
-  assistant with the matching context already pinned and a sensible first prompt.
+- Quick actions: **Hausaufgaben** has a "KI fragen" button in its header; **Module** cards
+  have one per module; **Notizen** has "Zusammenfassen". They open the assistant with the
+  matching context already pinned and a sensible first prompt. **Heute** deliberately has none.
 - Deep links from notes and modules open the assistant with the reference and a suggested prompt:
   `#/assistant?ref=note:<id>` (also `module:<id>` / `exam:<id>`, or a canonical ref such as
   `heute` / `modul/<id>` / `code:m294`) and optional `&prompt=…`.
@@ -187,6 +236,9 @@ The assistant is off by default. Nothing is sent anywhere until you enable it in
 
 ## Upgrading from v2.0
 
+v2.1 → v2.2 needs no migration: the layout choice is a new device-local key and all data
+fields are unchanged. Your accent colour is kept; only fresh installs start with Blau.
+
 1. Open the new build. Local data is read from the same `studyhub_v1` key; no manual step is
    needed. New fields (`modules.overviewNoteId`, `homework.recurrence`) are additive and old
    records keep working.
@@ -203,8 +255,9 @@ before downgrading if you care about overview or recurrence metadata.
 Sync is optional. The device remains the source of truth; Neon stores an authenticated,
 per-user copy. The Neon Auth and Data API integration is configured for this project.
 
-1. Set `VITE_NEON_DATABASE_URL` to the Neon HTTPS database URL when using another
-   project. This project URL is the default in `src/lib/services/neonClient.js`.
+1. When using another Neon project, set `VITE_NEON_AUTH_URL` (Neon Auth endpoint) and
+   `VITE_NEON_DATA_API_URL` (Data API endpoint). This project's URLs are the defaults in
+   `src/lib/services/neonClient.js`.
 2. Open **Settings → Cloud** and create a Neon account or sign in. Supabase passwords
    do not transfer to Neon Auth, so create a new Neon account.
 3. Sync runs silently after local changes, on sign-in, and when the tab becomes visible.
@@ -219,8 +272,19 @@ Semantics:
 - Empty local datasets never overwrite a non-empty cloud.
 - Upload order is parent-first: programs → modules → topics → notes → homework → exams →
   links → lessons → checklist items → settings.
-- After upload the app re-fetches and verifies every row; mismatches fail loudly without
-  touching local data.
+- Only rows that differ from the cloud are uploaded; all tables are fetched in parallel and
+  the signed-in user is resolved once per sync.
+- After upload the app re-fetches the written tables and verifies every sent row; mismatches
+  fail loudly without touching local data.
+- Soft-deleted modules and topics keep their parent id (`program_id` / `module_id` are
+  `NOT NULL` with a foreign key). Older tombstones without one borrow it from the cloud row,
+  or are skipped when the record never reached the cloud.
+- Edits made while a sync is running are merged in before the result is applied, so nothing
+  typed during a sync is lost.
+- Newer cloud settings only replace the fields the cloud stores (theme, programme, e-mail
+  reminder, …). Device-only settings such as the accent colour, a "System" theme or the
+  reminder day stay as they are.
+- Token refreshes do not trigger a sync; signing out cancels any queued sync.
 - Neon Auth JWTs are checked by the Data API. PostgreSQL row-level security restricts every
   app table to `auth.uid() = user_id`; browser clients receive no database password.
 
@@ -277,6 +341,16 @@ Requires a Resend account and Supabase Edge Function. The app works fully withou
 RLS: every table has `own_rows` (`auth.uid() = user_id`) and grants only to `authenticated`.
 Attachments are metadata-only JSONB; blobs are never uploaded.
 
+## Desktop widget (Seelen UI)
+
+Einstellungen › Desktop-Widget walks through installing the Study Hub widget for
+[Seelen UI](https://seelen.io) on Windows: download one file, copy it into Seelen's widget
+folder with the shown PowerShell command, restart Seelen, then **Daten kopieren** in Study Hub and
+Ctrl+V in the widget. Sections, accent and refresh are chosen there, with a live preview. Copying
+the file and restarting Seelen stay manual because a browser cannot write into Windows folders.
+Source, build and bundle format: [desktop/Seelen-StudyHub/README.md](desktop/Seelen-StudyHub/README.md).
+The older Rainmeter skin and its TXT export remain in the same settings section.
+
 ## PWA
 
 `vite-plugin-pwa` generates the service worker at build time. `npm run build && npm run preview`
@@ -298,7 +372,8 @@ npm run test:e2e
 
 Vitest covers pure data helpers, persistence, checklist/deadlines/search, recurrence math,
 pomodoro, attachments metadata, AI context/aliases, the Ollama client, cloud row mapping,
-merge/LWW/tombstone behavior and upload verification. Playwright covers the core desktop flows,
+merge/LWW/tombstone behavior (including parent ids on soft deletes and device-only settings),
+changed-row uploads and upload verification. Playwright covers the core desktop flows,
 the mobile drawer, focus history, settings, AI gating with a fake Ollama stream, `@` mentions,
 recurring homework, module overviews, keyboard-only AI flows, and axe-core WCAG 2.1 A/AA checks
 on every main route (serious and critical findings fail the suite).
@@ -306,7 +381,7 @@ on every main route (serious and critical findings fail the suite).
 CI (`.github/workflows/ci.yml`) runs unit tests, the production build and Playwright on every
 push to `main`/`rebuild/svelte` and on pull requests.
 
-## Out of scope for v2.1
+## Out of scope
 
 - Multiple users, sharing, social features.
 - Streaks, scores, progress bars, percentages, averages or guilt mechanics.

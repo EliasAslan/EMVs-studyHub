@@ -2,6 +2,7 @@
   import { createEventDispatcher } from 'svelte';
   import Modal from './Modal.svelte';
   import Icon from './Icon.svelte';
+  import DatePicker from './DatePicker.svelte';
   import {
     appState,
     createNote,
@@ -345,7 +346,7 @@
       </label>
       <label class="field">
         <span>Fällig</span>
-        <input class="input" type="date" bind:value={dueDate} />
+        <DatePicker bind:value={dueDate} />
       </label>
       <label class="field">
         <span>Wiederholen</span>
@@ -362,7 +363,7 @@
       </label>
       <label class="field">
         <span>Datum</span>
-        <input class="input" type="date" bind:value={examDate} />
+        <DatePicker bind:value={examDate} />
       </label>
     {:else if mode === 'module'}
       <label class="field">
@@ -429,7 +430,7 @@
       <label class="field">
         <span>Modul (optional)</span>
         <select class="select" bind:value={moduleId}>
-          <option value="">— kein Modul —</option>
+          <option value="">Kein Modul</option>
           {#each modules as m (m.id)}
             <option value={m.id}>{m.code ? `${m.code} · ` : ''}{m.title}</option>
           {/each}

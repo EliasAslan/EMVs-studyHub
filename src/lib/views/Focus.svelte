@@ -21,6 +21,10 @@
   } from '../services/pomodoroEngine.js';
   import { formatClock, progressPct, phaseLabel, roundLabel } from '../services/pomodoro.js';
   import { toast } from '../stores/toast.js';
+  import { appState, openHomework, toggleHomework } from '../stores/app.js';
+  import { focusTask } from '../stores/viewPrefs.js';
+  import { route, replacePath } from '../router.js';
+  import { todayKey, relativeDayLabel } from '../data/dates.js';
   import Icon from '../components/Icon.svelte';
   import NumberStepper from '../components/NumberStepper.svelte';
   import PomodoroStats from '../components/PomodoroStats.svelte';
@@ -39,6 +43,38 @@
   let timerCard = null;
   let focusToggle = null;
   let previousOverflow = '';
+
+  // A link like #/focus?hw=<id> picks the task, then the URL is cleaned up.
+  $: if ($route.name === 'focus' && ($route.query?.hw || $route.query?.exam)) {
+    const q = $route.query;
+    focusTask.set(q.exam ? { kind: 'exam', id: q.exam } : { kind: 'homework', id: q.hw });
+    replacePath('/focus');
+  }
+
+  $: upcomingExams = ($appState.exams || [])
+    .filter((e) => e.date && e.date >= todayKey())
+    .sort((a, b) => (a.date < b.date ? -1 : 1));
+  $: task = resolveTask($focusTask, $appState);
+  $: taskModule = task ? ($appState.modules || []).find((m) => m.id === task.item.moduleId) : null;
+
+  function resolveTask(ref, s) {
+    if (!ref?.id) return null;
+    const list = ref.kind === 'exam' ? s.exams || [] : s.homework || [];
+    const item = list.find((x) => x.id === ref.id);
+    return item ? { kind: ref.kind, item } : null;
+  }
+
+  function pickTask(event) {
+    const [kind, id] = String(event.target.value).split(':');
+    focusTask.set(id ? { kind, id } : null);
+  }
+
+  function finishTask() {
+    if (!task || task.kind !== 'homework') return;
+    if (!task.item.done) toggleHomework(task.item.id);
+    focusTask.set(null);
+    toast('Hausaufgabe erledigt');
+  }
 
   onMount(() => {
     prefs = getPomodoroPrefs();
@@ -81,10 +117,10 @@
   $: clock = state ? formatClock(remainingMs(state, now)) : formatClock(minutes * 60000);
   $: progress = state ? progressPct(state, now) : 0;
   $: label = state ? phaseLabel(state) : 'Bereit';
-  $: round = state ? roundLabel(state) : '';
+  $: round = state ? roundLabel(state).replace('/', ' von ') : '';
   $: notification = prefs && typeof window !== 'undefined' && 'Notification' in window ? notificationStatus() : 'unsupported';
   $: remainingPercent = Math.max(0, Math.ceil(remainingMs(state, now) / 60000));
-  $: timerStatus = !state ? 'Wähle eine Dauer und starte deine erste Runde.' : paused ? 'Pausiert. Setze fort, wenn du bereit bist.' : workDone ? 'Runde geschafft. Gönn dir eine Pause.' : breakDone ? 'Pause vorbei. Starte die nächste Runde.' : isWork ? 'Eine Aufgabe, ein Tab, ein Schritt nach dem anderen.' : 'Lass den Bildschirm kurz hinter dir.';
+  $: timerStatus = !state ? 'Wähle eine Dauer und starte deine erste Runde.' : paused ? 'Pausiert. Setze fort, wenn du bereit bist.' : workDone ? 'Runde geschafft. Gönn dir eine Pause.' : breakDone ? 'Pause vorbei. Starte die nächste Runde.' : isWork ? 'Eine Sache. Ein Timer. Kein Multitasking.' : 'Kurz weg vom Bildschirm. Du kommst zurück.';
 
   const RADIUS = 108;
   const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
@@ -199,6 +235,39 @@
       {/if}
     </div>
 
+    {#if task}
+      <div class="task">
+        <Icon name={task.kind === 'exam' ? 'exams' : 'homework'} size={15} />
+        <span class="task-text">
+          <span class="task-title">{task.item.title}</span>
+          <span class="task-meta">
+            {#if taskModule}{taskModule.code || taskModule.title}{' · '}{/if}{task.kind === 'exam' ? 'Prüfung' : 'Fällig'} {relativeDayLabel(task.kind === 'exam' ? task.item.date : task.item.dueDate) || 'ohne Datum'}
+          </span>
+        </span>
+        {#if task.kind === 'homework' && !task.item.done}
+          <button class="btn btn-sm" type="button" on:click={finishTask}><Icon name="check" size={14} /> Erledigt</button>
+        {/if}
+        <button class="task-clear" type="button" aria-label="Aufgabe entfernen" on:click={() => focusTask.set(null)}><Icon name="x" size={14} /></button>
+      </div>
+    {:else if !state && ($openHomework.length || upcomingExams.length)}
+      <label class="task-pick">
+        <span class="sr-only">Woran arbeitest du?</span>
+        <select class="select" value="" on:change={pickTask}>
+          <option value="">Woran arbeitest du? (optional)</option>
+          {#if $openHomework.length}
+            <optgroup label="Hausaufgaben">
+              {#each $openHomework as hw (hw.id)}<option value={`homework:${hw.id}`}>{hw.title}</option>{/each}
+            </optgroup>
+          {/if}
+          {#if upcomingExams.length}
+            <optgroup label="Prüfungen">
+              {#each upcomingExams as exam (exam.id)}<option value={`exam:${exam.id}`}>{exam.title}</option>{/each}
+            </optgroup>
+          {/if}
+        </select>
+      </label>
+    {/if}
+
     <div class="ring-wrap">
       <svg class="ring" viewBox="0 0 240 240" aria-hidden="true">
         <circle class="ring-track" cx="120" cy="120" r={RADIUS} />
@@ -245,8 +314,8 @@
             step={1}
             fallback={minutes}
             label="Eigene Dauer in Minuten"
-            unit="Min"
-            placeholder="—"
+            unit={custom === '' || custom == null ? '' : 'Min'}
+            placeholder="Min"
             on:change={applyCustom}
           />
         </div>
@@ -256,11 +325,11 @@
       </button>
       <p class="hint">Deine Zeit bleibt gespeichert, auch wenn du zu einer anderen Seite wechselst.</p>
     {:else if isWork && !workDone}
-      <div class="actions">
-        <button class="btn btn-primary" type="button" on:click={toggle}>
+      <div class="actions main-actions">
+        <button class="btn btn-primary pause-btn" type="button" on:click={toggle}>
           {paused ? 'Fortsetzen' : 'Pausieren'}
         </button>
-        <button class="btn btn-ghost" type="button" on:click={stop}>Beenden</button>
+        <button class="btn btn-ghost end-btn" class:visible={paused} type="button" on:click={stop} tabindex={paused ? 0 : -1} aria-hidden={!paused}>Beenden</button>
       </div>
       <p class="hint">{paused ? 'Pausiert' : 'Läuft'}</p>
     {:else if workDone}
@@ -334,11 +403,32 @@
     <label class="pref-row check-row">
       <input
         type="checkbox"
+        checked={prefs.autoStartBreak === true}
+        on:change={(e) => updatePomodoroPrefs({ autoStartBreak: e.target.checked })}
+      />
+      <span>Pause automatisch starten</span>
+    </label>
+    <label class="pref-row check-row">
+      <input
+        type="checkbox"
         checked={prefs.showStatistics !== false}
         on:change={(e) => updatePomodoroPrefs({ showStatistics: e.target.checked })}
       />
       <span>Verlauf anzeigen</span>
     </label>
+    <div class="pref-row">
+      <label class="pref-label" for="long-break-every">Lange Pause nach</label>
+      <select
+        id="long-break-every"
+        class="select pref-select"
+        value={prefs.longBreakEvery || 4}
+        on:change={(e) => updatePomodoroPrefs({ longBreakEvery: Number(e.target.value) })}
+      >
+        {#each [2, 3, 4, 6] as rounds}
+          <option value={rounds}>{rounds} Runden</option>
+        {/each}
+      </select>
+    </div>
   </section>
 </div>
 
@@ -396,10 +486,10 @@
   @media (pointer: coarse) { .focus-exit { opacity:1; } }
 
   h1 {
-    font-family: var(--font-read);
+    font-family: var(--font-display);
     font-size: clamp(1.8rem, 4vw, 2.4rem);
-    font-weight: 600;
-    letter-spacing: -0.02em;
+    font-weight: 650;
+    letter-spacing: -0.01em;
   }
   .timer-card {
     position: relative;
@@ -408,13 +498,57 @@
     align-items: center;
     gap: var(--space-4);
     padding: clamp(var(--space-5), 6vw, var(--space-7));
-    border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--rule));
+    border: 1px solid var(--rule);
     border-radius: var(--radius-3);
     background: var(--surface);
-    box-shadow: var(--shadow-1);
   }
-  .timer-card.is-break {
-    border-color: color-mix(in srgb, var(--ok) 34%, var(--rule));
+  .task {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    width: min(100%, 460px);
+    padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius-2);
+    color: var(--ink-3);
+    text-align: left;
+  }
+  .task-text {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
+  }
+  .task-title {
+    overflow: hidden;
+    color: var(--ink);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .task-meta {
+    font-size: var(--text-xs);
+  }
+  .task-clear {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border: 0;
+    border-radius: var(--radius-1);
+    background: transparent;
+    color: var(--ink-3);
+  }
+  .task-clear:hover {
+    background: var(--surface-2);
+    color: var(--ink);
+  }
+  .task-pick {
+    width: min(100%, 460px);
+  }
+  .task-pick .select {
+    width: 100%;
   }
   .status-row {
     display: flex;
@@ -431,14 +565,21 @@
   }
   .round,
   .rounds {
-    padding: 1px var(--space-2);
-    border-radius: var(--radius-pill);
+    padding: 3px var(--space-3);
+    border-radius: var(--radius-2);
     background: var(--surface-2);
-    font-size: 10px;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink-2);
+    letter-spacing: 0;
+  }
+  .round {
+    background: var(--accent-soft);
+    color: var(--accent-strong);
   }
   .ring-wrap {
     position: relative;
-    width: min(280px, 72vw);
+    width: min(320px, 78vw);
     aspect-ratio: 1;
   }
   .ring {
@@ -454,9 +595,10 @@
   .ring-progress {
     fill: none;
     stroke: var(--accent);
-    stroke-width: 7;
+    stroke-width: 8;
     stroke-linecap: round;
-    transition: stroke-dashoffset 900ms linear;
+    transition: stroke-dashoffset 900ms cubic-bezier(0.25, 0.8, 0.35, 1);
+    filter: drop-shadow(0 0 6px color-mix(in srgb, var(--accent) 22%, transparent));
   }
   .clock-wrap {
     position: absolute;
@@ -470,7 +612,7 @@
   .clock {
     font-size: clamp(2.8rem, 9.5vw, 3.9rem);
     font-weight: 600;
-    letter-spacing: -0.03em;
+    letter-spacing: -0.01em;
     line-height: 1;
   }
   .clock-label {
@@ -484,14 +626,19 @@
     align-items: center;
     justify-content: center;
     gap: var(--space-2);
+    padding: var(--space-2);
+    border-radius: var(--radius-soft);
+    background: var(--surface-soft);
   }
   .duration .chip {
     min-height: 40px;
     padding: 0 14px;
+    border-radius: var(--radius-2);
   }
   .custom {
     display: flex;
     align-items: center;
+    margin-left: var(--space-1);
   }
   .start {
     min-width: 200px;
@@ -501,6 +648,42 @@
     flex-wrap: wrap;
     justify-content: center;
     gap: var(--space-2);
+  }
+  .main-actions {
+    align-items: center;
+  }
+  .pause-btn {
+    min-width: 160px;
+    transition: transform var(--motion), background var(--motion);
+  }
+  .pause-btn:active {
+    transform: scale(0.97);
+  }
+  /* "Beenden" only appears while paused — it slides in next to the pause button. */
+  .end-btn {
+    max-width: 0;
+    min-width: 0;
+    padding-inline: 0;
+    border-color: transparent;
+    opacity: 0;
+    transform: translateX(-8px);
+    overflow: hidden;
+    pointer-events: none;
+    transition:
+      max-width var(--motion),
+      min-width var(--motion),
+      padding var(--motion),
+      opacity var(--motion),
+      transform var(--motion);
+  }
+  .end-btn.visible {
+    max-width: 140px;
+    min-width: 96px;
+    padding-inline: var(--space-4);
+    border-color: var(--rule);
+    opacity: 1;
+    transform: translateX(0);
+    pointer-events: auto;
   }
   .breaks {
     display: flex;
@@ -538,6 +721,18 @@
     justify-content: space-between;
     gap: var(--space-3);
     min-height: 40px;
+    padding: var(--space-1) var(--space-3);
+    border-radius: var(--radius-2);
+    background: var(--surface-soft);
+    font-size: var(--text-sm);
+  }
+  .pref-row:hover {
+    background: var(--surface-tint);
+  }
+  .pref-select {
+    width: auto;
+    min-width: 120px;
+    min-height: 32px;
     font-size: var(--text-sm);
   }
   .check-row {

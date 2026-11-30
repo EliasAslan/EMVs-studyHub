@@ -79,33 +79,40 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 4px;
+    gap: 2px;
     width: 100%;
+    min-width: 128px;
     height: 40px;
     padding: 3px;
-    border: 1px solid var(--rule-strong);
-    border-radius: var(--radius-pill);
+    border: 0;
+    border-radius: 10px;
     background: var(--surface);
-    transition: border-color var(--motion), box-shadow var(--motion);
+    box-shadow: 0 0 0 0.5px var(--frame-edge), 0 1px 2px rgb(0 0 0 / 0.06);
+    transition: box-shadow var(--motion-quick), background var(--motion-quick);
   }
   .number-stepper:focus-within {
-    border-color: var(--accent);
-    box-shadow: 0 0 0 3px var(--accent-soft);
+    background: var(--surface);
+    box-shadow: 0 0 0 1px var(--accent), 0 0 0 4px var(--accent-soft);
   }
   .step {
     display: grid;
     place-items: center;
-    width: 32px;
-    height: 32px;
+    flex: none;
+    width: 34px;
+    height: 34px;
     padding: 0;
     border: 0;
-    border-radius: 50%;
-    background: var(--surface-2);
+    border-radius: 7px;
+    background: transparent;
     color: var(--ink-2);
+    transition: background var(--motion-quick), color var(--motion-quick), transform 80ms var(--ease-out);
   }
   .step:hover {
-    background: var(--accent-soft);
-    color: var(--accent-strong);
+    background: var(--surface-2);
+    color: var(--ink);
+  }
+  .step:active {
+    transform: scale(0.9);
   }
   .step:focus-visible {
     outline: 2px solid var(--accent);
@@ -121,18 +128,19 @@
     padding: 0 2px;
   }
   .value input {
-    width: 5ch;
-    min-width: 34px;
+    width: 3.2ch;
+    min-width: 26px;
     min-height: 32px;
     padding: 0;
     border: 0;
     border-radius: 0;
     background: transparent;
     box-shadow: none;
-    font-family: var(--font-mono);
-    font-size: 13px;
-    font-weight: 650;
-    text-align: center;
+    font-family: var(--font-ui);
+    font-size: 15px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
     appearance: textfield;
   }
   .value input::-webkit-inner-spin-button {
@@ -140,8 +148,9 @@
     margin: 0;
   }
   .unit {
-    color: var(--ink-3);
-    font-size: 11px;
+    color: var(--ink-2);
+    font-size: 12px;
+    font-weight: 500;
   }
   @media (prefers-reduced-motion: reduce) {
     .number-stepper {

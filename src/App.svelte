@@ -26,6 +26,7 @@
     links: () => import('./lib/views/Links.svelte'),
     focus: () => import('./lib/views/Focus.svelte'),
     settings: () => import('./lib/views/Settings.svelte'),
+    widget: () => import('./lib/views/DesktopWidget.svelte'),
     assistant: () => import('./lib/views/Assistant.svelte'),
     // Temporary token gallery: development only, never shipped to production.
     ...(import.meta.env.DEV ? { tokens: () => import('./lib/views/Tokens.svelte') } : {}),
@@ -51,7 +52,9 @@
         <span class="sr-only">Ansicht wird geladen</span>
       </div>
     {:then module}
-      <svelte:component this={module.default} />
+      <div class="view-enter">
+        <svelte:component this={module.default} />
+      </div>
     {:catch}
       <EmptyState
         title="Ansicht nicht geladen"

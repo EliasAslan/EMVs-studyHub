@@ -168,7 +168,7 @@
   .value {
     font-size: 1.5rem;
     font-weight: 600;
-    letter-spacing: -0.03em;
+    letter-spacing: -0.01em;
     line-height: 1;
     font-variant-numeric: tabular-nums;
   }

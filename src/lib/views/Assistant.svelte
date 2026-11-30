@@ -330,7 +330,6 @@
 <div class="page">
   <header class="page-head">
     <div>
-      <p class="eyebrow">Lokal</p>
       <h1>Assistent</h1>
     </div>
     {#if $aiReady}
@@ -485,15 +484,9 @@
     justify-content: space-between;
     gap: var(--space-4);
   }
-  .eyebrow {
-    font-size: 0.8125rem;
-    font-weight: 500;
-    letter-spacing: -0.005em;
-    color: var(--ink-2);
-  }
   h1 {
     font-size: clamp(1.9rem, 4vw, 2.4rem);
-    letter-spacing: -0.03em;
+    letter-spacing: -0.01em;
   }
   .head-meta {
     display: flex;

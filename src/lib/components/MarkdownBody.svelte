@@ -55,7 +55,8 @@
   .md {
     display: flex;
     flex-direction: column;
-    gap: var(--space-3);
+    gap: var(--space-4);
+    line-height: 1.65;
   }
   .md > :global(*:first-child) {
     margin-top: 0;
@@ -110,21 +111,23 @@
   }
   .md-quote {
     margin: 0;
-    padding: var(--space-2) var(--space-3);
-    border-left: 3px solid var(--rule-strong);
+    padding: var(--space-3) var(--space-4);
+    border-left: 3px solid var(--accent);
+    border-radius: 0 var(--radius-2) var(--radius-2) 0;
+    background: var(--surface-soft);
     color: var(--ink-2);
     white-space: pre-wrap;
   }
   .md-code {
     margin: 0;
-    padding: var(--space-3);
+    padding: var(--space-4);
     overflow-x: auto;
     border: 1px solid var(--rule);
     border-radius: var(--radius-2);
-    background: var(--surface-2);
+    background: var(--surface-soft);
     font-family: var(--font-mono);
     font-size: var(--text-sm);
-    line-height: 1.55;
+    line-height: 1.6;
   }
   .md-hr {
     width: 100%;

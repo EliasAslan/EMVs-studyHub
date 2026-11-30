@@ -9,6 +9,7 @@ import {
   clearLastSyncedUid,
   CLOUD_UID_KEY,
   recordsEqual,
+  changedRows,
 } from '../src/lib/services/cloudSync.js';
 import { toCloudDataset, fromCloudDataset } from '../src/lib/services/cloudMap.js';
 import { defaultState } from '../src/lib/data/entities.js';
@@ -218,6 +219,66 @@ describe('mergeStates', () => {
     mergeStates(local, cloud);
     expect(local.notes).toHaveLength(1);
   });
+
+  it('does not mutate local records when a topic delete clears references', () => {
+    const local = stateWith({ notes: [note({ topicId: 't1' })] });
+    const cloud = stateWith({ tombstones: [{ collection: 'topics', id: 't1', deletedAt: T2 }] });
+    const { mergedState } = mergeStates(local, cloud);
+    expect(mergedState.notes[0].topicId).toBeNull();
+    expect(local.notes[0].topicId).toBe('t1');
+  });
+
+  it('keeps device-only settings when newer cloud settings win', () => {
+    const local = stateWith({
+      settings: { ...defaultState().settings, theme: 'system', accent: 'green', remindersDay: 2, updatedAt: T1 },
+    });
+    const cloud = stateWith({
+      settings: { theme: 'dark', currentProgramId: 'program-bm', updatedAt: T2 },
+    });
+    const { mergedState } = mergeStates(local, cloud);
+    expect(mergedState.settings).toMatchObject({
+      accent: 'green',
+      remindersDay: 2,
+      theme: 'system',
+      currentProgramId: 'program-bm',
+      updatedAt: T2,
+    });
+  });
+
+  it('keeps the parent id on module and topic tombstones', () => {
+    const local = stateWith({ modules: [module()] });
+    const cloud = stateWith({ tombstones: [{ collection: 'modules', id: 'm1', deletedAt: T2 }] });
+    const { mergedState } = mergeStates(local, cloud);
+    expect(mergedState.tombstones.find((t) => t.id === 'm1')).toMatchObject({ programId: 'program-emvs' });
+  });
+});
+
+describe('changedRows', () => {
+  it('skips rows that already match the cloud', () => {
+    const rows = toCloudDataset(stateWith({ notes: [note()] })).notes;
+    expect(changedRows('notes', rows, rows)).toEqual([]);
+    expect(changedRows('notes', rows, [])).toHaveLength(1);
+  });
+
+  it('borrows a missing parent id from the cloud row for module deletes', () => {
+    const tomb = { collection: 'modules', id: 'm1', deletedAt: T2 };
+    const rows = toCloudDataset(stateWith({ tombstones: [tomb] })).modules;
+    const cloudRows = toCloudDataset(stateWith({ modules: [module()] })).modules;
+    const [out] = changedRows('modules', rows, cloudRows);
+    expect(out).toMatchObject({ id: 'm1', program_id: 'program-emvs', deleted_at: T2 });
+  });
+
+  it('skips a parentless module delete that never reached the cloud', () => {
+    const rows = toCloudDataset(
+      stateWith({ tombstones: [{ collection: 'modules', id: 'local-only', deletedAt: T2 }] }),
+    ).modules;
+    expect(changedRows('modules', rows, [])).toEqual([]);
+  });
+
+  it('does not rewrite a tombstone the cloud already has', () => {
+    const rows = toCloudDataset(stateWith({ tombstones: [{ collection: 'notes', id: 'gone', deletedAt: T2 }] })).notes;
+    expect(changedRows('notes', rows, rows)).toEqual([]);
+  });
 });
 
 describe('recordsEqual', () => {
@@ -341,6 +402,27 @@ describe('syncState and upload', () => {
     await expect(
       uploadMergedData(client, stateWith({ notes: [note()] })),
     ).rejects.toMatchObject({ code: 'VERIFY_FAILED' });
+  });
+
+  it('writes only rows that changed since the last cloud state', async () => {
+    const base = stateWith({ notes: [note(), note({ id: 'n2', title: 'Zwei' })] });
+    const client = fakeClient({ tables: toCloudDataset(base) });
+    // Same defaults as base: defaultState() stamps Date.now(), which may tick between calls.
+    const edited = { ...base, notes: [note({ title: 'neu', updatedAt: T2 }), note({ id: 'n2', title: 'Zwei' })] };
+
+    const result = await uploadMergedData(client, edited);
+    expect(result.ledger.find((l) => l.table === 'notes')).toMatchObject({ written: 1 });
+    expect(result.ledger.find((l) => l.table === 'programs')).toMatchObject({ written: 0, skipped: true });
+    expect(client._store.notes.find((r) => r.id === 'n1').title).toBe('neu');
+  });
+
+  it('uploads a module delete with its program id', async () => {
+    const client = fakeClient({ tables: toCloudDataset(stateWith({ modules: [module()] })) });
+    const merged = stateWith({
+      tombstones: [{ collection: 'modules', id: 'm1', deletedAt: T2, programId: 'program-emvs' }],
+    });
+    await uploadMergedData(client, merged);
+    expect(client._store.modules[0]).toMatchObject({ id: 'm1', program_id: 'program-emvs', deleted_at: T2 });
   });
 
   it('round-trips a full dataset through a fake cloud', async () => {

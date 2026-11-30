@@ -17,6 +17,9 @@
     downloadWidgetSnapshotText,
   } from '../services/widgetSnapshot.js';
   import { formatDate, dateKey, WEEKDAYS } from '../data/dates.js';
+  import { COLOR_PRESETS, defaultSettings } from '../data/entities.js';
+
+  const DESIGN_DEFAULTS = defaultSettings();
   import {
     sortedLessons,
     lessonLabel as lessonTitle,
@@ -25,7 +28,7 @@
     isLessonNow,
   } from '../data/schedule.js';
   import { toast } from '../stores/toast.js';
-  import { calendarPrefs } from '../stores/viewPrefs.js';
+  import { calendarPrefs, layoutPref } from '../stores/viewPrefs.js';
   import { cloud, signIn, signUp, signOut, resetPassword, runSync, loadCloud } from '../stores/cloud.js';
   import { sendDeadlineReminders } from '../services/sendDeadlineReminders.js';
   import { aiSettings, saveAiSettings } from '../stores/ai.js';
@@ -34,12 +37,14 @@
   import Modal from '../components/Modal.svelte';
   import Icon from '../components/Icon.svelte';
   import NumberStepper from '../components/NumberStepper.svelte';
+  import ColorPicker from '../components/ColorPicker.svelte';
 
   let importInput;
   let resetOpen = false;
   let programEditing = null;
   let programName = '';
   let programCode = '';
+  let programColor = '#2b2b28';
   let busy = false;
   let widgetBusy = false;
   let widgetAutoSave = $appState.settings.widgetAutoSave || false;
@@ -58,7 +63,6 @@
   const sectionLinks = [
     ['settings-programs', 'Programme'],
     ['settings-theme', 'Darstellung'],
-    ['settings-shortcuts', 'Tastatur'],
     ['settings-ai', 'KI'],
     ['settings-schedule', 'Stundenplan'],
     ['settings-data', 'Backups'],
@@ -68,11 +72,49 @@
   ];
   const sectionIds = sectionLinks.map(([id]) => id);
 
+  // Design back to how a new install looks; data stays untouched.
+  $: designIsDefault =
+    settings.theme === DESIGN_DEFAULTS.theme &&
+    (settings.accent || 'blue') === DESIGN_DEFAULTS.accent &&
+    !settings.focusOnly &&
+    !settings.navCollapsed &&
+    $layoutPref.mode === 'zen' &&
+    $calendarPrefs.agenda === 'list';
+
+  function resetDesign() {
+    const before = {
+      settings: { theme: settings.theme, accent: settings.accent, focusOnly: settings.focusOnly, navCollapsed: settings.navCollapsed },
+      layout: $layoutPref,
+      calendar: $calendarPrefs,
+    };
+    updateSettings({ theme: DESIGN_DEFAULTS.theme, accent: DESIGN_DEFAULTS.accent, focusOnly: false, navCollapsed: false });
+    layoutPref.set({ mode: 'zen' });
+    calendarPrefs.set({ ...$calendarPrefs, agenda: 'list' });
+    toast('Design zurückgesetzt', {
+      action: {
+        label: 'Rückgängig',
+        fn: () => {
+          updateSettings(before.settings);
+          layoutPref.set(before.layout);
+          calendarPrefs.set(before.calendar);
+        },
+      },
+    });
+  }
+
+  // macOS-style accent swatches; values match the palettes in app.css.
   const accentOptions = [
-    { value: 'ink', label: 'Tinte', swatch: 'var(--accent-ink-swatch)' },
-    { value: 'indigo', label: 'Indigo', swatch: 'var(--accent-indigo-swatch)' },
-    { value: 'ochre', label: 'Ocker', swatch: 'var(--accent-ochre-swatch)' },
+    { value: 'ink', label: 'Graphit', swatch: '#2c2c2e' },
+    { value: 'blue', label: 'Blau', swatch: '#0066d6' },
+    { value: 'indigo', label: 'Indigo', swatch: '#4f46e5' },
+    { value: 'purple', label: 'Lila', swatch: '#8a3ec9' },
+    { value: 'pink', label: 'Pink', swatch: '#c22e72' },
+    { value: 'red', label: 'Rot', swatch: '#d12f26' },
+    { value: 'orange', label: 'Orange', swatch: '#c05300' },
+    { value: 'green', label: 'Grün', swatch: '#1d7f3e' },
+    { value: 'ochre', label: 'Ocker', swatch: '#8a6a1f' },
   ];
+  $: currentAccent = accentOptions.find((o) => o.value === (settings.accent || 'ink')) || accentOptions[0];
   let activeSection = sectionIds[0];
   let scheduleOpen = true;
   let lessonFormOpen = false;
@@ -406,6 +448,7 @@
     programEditing = program;
     programName = program.name;
     programCode = program.code || '';
+    programColor = program.accent || '#2b2b28';
   }
 
   function saveProgram() {
@@ -413,6 +456,7 @@
     updateProgram(programEditing.id, {
       name: programName.trim() || programEditing.name,
       code: programCode.trim() || programName.trim(),
+      accent: programColor,
     });
     programEditing = null;
     toast('Programm gespeichert');
@@ -550,7 +594,6 @@
 <div class="page">
   <header class="page-head">
     <div>
-      <p class="eyebrow">Einrichten</p>
       <h1>Einstellungen</h1>
     </div>
   </header>
@@ -564,6 +607,9 @@
         on:click|preventDefault={() => goToSection(id)}
       >{label}</a>
     {/each}
+    <button class="subnav-help" type="button" on:click={openShortcuts} title="Tastaturkürzel anzeigen" aria-label="Tastaturkürzel anzeigen">
+      <Icon name="keyboard" size={15} />
+    </button>
   </nav>
 
   <section class="card section" id="settings-programs" aria-labelledby="programs-title">
@@ -587,11 +633,13 @@
     </div>
   </section>
 
-  <section class="card section" id="settings-theme" aria-labelledby="theme-title">
+  <section class="card section compact-section" id="settings-theme" aria-labelledby="theme-title">
     <div class="section-title">
       <h2 id="theme-title">Darstellung</h2>
+      <span class="hint">Hell, dunkel oder automatisch</span>
     </div>
-    <div class="segmented" role="group" aria-label="Design wählen">
+    <div class="theme-grid">
+      <div class="segmented" role="group" aria-label="Design wählen" style:--seg-index={['light', 'dark', 'system'].indexOf(settings.theme)}>
       {#each [{ value: 'light', label: 'Hell' }, { value: 'dark', label: 'Dunkel' }, { value: 'system', label: 'System' }] as option (option.value)}
         <button
           class="seg"
@@ -603,10 +651,10 @@
           {option.label}
         </button>
       {/each}
-    </div>
+      </div>
 
     <div class="accent-block">
-      <span class="accent-label" id="accent-label">Akzentfarbe</span>
+      <span class="accent-label" id="accent-label">Akzentfarbe <span class="accent-current">{currentAccent.label}</span></span>
       <div class="accent-row" role="group" aria-labelledby="accent-label">
         {#each accentOptions as option (option.value)}
           <button
@@ -614,26 +662,51 @@
             class:active={(settings.accent || 'ink') === option.value}
             type="button"
             aria-pressed={(settings.accent || 'ink') === option.value}
+            aria-label={option.label}
+            title={option.label}
+            style:--swatch={option.swatch}
             on:click={() => updateSettings({ accent: option.value })}
           >
-            <span class="swatch" style:--swatch={option.swatch} aria-hidden="true"></span>
-            {option.label}
+            <span class="swatch" aria-hidden="true"></span>
           </button>
         {/each}
       </div>
     </div>
-  </section>
-
-  <section class="card section" id="settings-shortcuts" aria-labelledby="shortcuts-title">
-    <div class="section-title">
-      <h2 id="shortcuts-title">Tastaturkürzel</h2>
-      <span class="hint">Schneller navigieren</span>
     </div>
-    <p class="muted small">Suche, Erfassen und Seitenwechsel ohne Maus.</p>
-    <div class="button-row">
-      <button class="btn" type="button" on:click={openShortcuts}>
-        <Icon name="keyboard" size={15} /> Kürzel anzeigen
-      </button>
+
+    <div class="layout-block">
+      <span class="accent-label" id="layout-label">Layout <span class="hint-inline">gilt für dieses Gerät</span></span>
+      <div class="layout-row" role="group" aria-labelledby="layout-label">
+        {#each [
+          { value: 'zen', label: 'Zen', text: 'Inhalt im Rahmen, Sidebar blendet sich beim Einklappen aus' },
+          { value: 'classic', label: 'Klassisch', text: 'Weisse Sidebar, Inhalt ohne Rahmen' },
+        ] as option (option.value)}
+          <button
+            class="layout-opt"
+            class:active={$layoutPref.mode === option.value}
+            type="button"
+            aria-pressed={$layoutPref.mode === option.value}
+            on:click={() => layoutPref.set({ mode: option.value })}
+          >
+            <span class="layout-preview {option.value}" aria-hidden="true">
+              <span class="lp-side"><i></i><i></i><i></i></span>
+              <span class="lp-main"><i></i><i></i></span>
+            </span>
+            <span class="layout-text">
+              <strong>{option.label}</strong>
+              <span>{option.text}</span>
+            </span>
+          </button>
+        {/each}
+      </div>
+    </div>
+
+    <div class="reset-row">
+      <span>
+        <strong>Design zurücksetzen</strong>
+        <span class="reset-hint">Hell, Blau, Zen-Layout. Deine Daten bleiben.</span>
+      </span>
+      <button class="btn btn-sm" type="button" on:click={resetDesign} disabled={designIsDefault}>Zurücksetzen</button>
     </div>
   </section>
 
@@ -675,7 +748,7 @@
         </label>
       </div>
       {#if !aiIsLocal}
-        <p class="ai-warn">Nicht lokal — Daten gehen an dieses Gerät im Netzwerk.</p>
+        <p class="ai-warn">Nicht lokal: Daten gehen an dieses Gerät im Netzwerk.</p>
       {/if}
       <div class="ai-actions">
         <button class="btn btn-sm" type="button" on:click={testAiConnection} disabled={aiBusy || aiRefreshing}>
@@ -753,7 +826,7 @@
                     <span class="lesson-name">{lessonTitle($appState, lesson)}</span>
                   </span>
                   <span class="lesson-meta mono">
-                    <span>{lesson.start}–{lesson.end}{#if lessonDuration(lesson)} · {lessonDuration(lesson)} Min{/if}</span>
+                    <span>{lesson.start}–{lesson.end}{#if lessonDuration(lesson)}{' · '}{lessonDuration(lesson)} Min{/if}</span>
                     {#if isLessonNow(lesson, now)}<span class="now-badge">Jetzt</span>{/if}
                     {#if lesson.room}<span class="lesson-room">{lesson.room}</span>{/if}
                   </span>
@@ -879,15 +952,19 @@
     </div>
     {#if settings.changeCount >= 25 && (reminderDismissed === false || settings.changeCount >= reminderDismissedAtChangeCount)}
       <div class="reminder-banner">
-        <p class="reminder">25 Änderungen ohne Cloud-Sync — jetzt synchronisieren?</p>
+        <p class="reminder">
+          {signedIn
+            ? `${settings.changeCount} Änderungen sind noch nicht synchronisiert.`
+            : `${settings.changeCount} Änderungen sind noch nicht gesichert.`}
+        </p>
         <div class="reminder-actions">
           {#if signedIn}
             <button class="btn btn-primary btn-xs" type="button" on:click={() => syncNow(true)} disabled={$cloud.syncing}>
               {$cloud.syncing ? 'Synchronisiert…' : 'Jetzt synchronisieren'}
             </button>
           {:else}
-            <button class="btn btn-primary btn-xs" type="button" on:click={() => { activeTab = 'behaviour'; setTimeout(() => document.getElementById('settings-cloud')?.scrollIntoView({ block: 'start' }), 50); }}>
-              Cloud einrichten
+            <button class="btn btn-primary btn-xs" type="button" on:click={doExport} disabled={busy}>
+              {busy ? 'Exportiert…' : 'Backup exportieren'}
             </button>
           {/if}
           <button class="btn btn-ghost btn-xs" type="button" on:click={() => { reminderDismissed = true; reminderDismissedAtChangeCount = settings.changeCount + 25; }} aria-label="Erinnerung ausblenden">
@@ -899,23 +976,23 @@
   </section>
 
   <section class="card section" id="settings-desktop-widgets" aria-labelledby="desktop-widgets-title">
-    <div class="section-title">
+    <div class="section-title clickable" role="button" tabindex="0" aria-expanded={widgetsOpen} aria-controls="settings-widgets-body" on:click={() => (widgetsOpen = !widgetsOpen)} on:keydown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); widgetsOpen = !widgetsOpen; } }}>
       <h2 id="desktop-widgets-title">Desktop-Widget</h2>
-      <span class="hint">Rainmeter · Windows</span>
-      <button
-        class="section-toggle"
-        type="button"
-        aria-expanded={widgetsOpen}
-        aria-controls="settings-widgets-body"
-        aria-label={widgetsOpen ? 'Desktop-Widget einklappen' : 'Desktop-Widget ausklappen'}
-        on:click={() => (widgetsOpen = !widgetsOpen)}
-      >
-        <Icon name={widgetsOpen ? 'chevronDown' : 'chevronRight'} size={14} />
-      </button>
+      <span class="hint">Seelen UI · Rainmeter</span>
+      <span class="section-toggle" class:open={widgetsOpen} aria-hidden="true">
+        <Icon name="chevronDown" size={15} />
+      </span>
     </div>
     {#if widgetsOpen}
       <div id="settings-widgets-body" class="section-body">
-        <p class="muted small">Lesbarer Snapshot ohne Notiztexte, Noten oder E-Mails.</p>
+        <a class="widget-link" href="#/settings/widget">
+          <span>
+            <strong>Seelen-UI-Widget einrichten</strong>
+            <span>Installieren, Daten übertragen, Bereiche und Farbe wählen</span>
+          </span>
+          <Icon name="chevronRight" size={16} />
+        </a>
+        <p class="muted small">Für Rainmeter: lesbarer Snapshot ohne Notiztexte, Noten oder E-Mails.</p>
         <div class="button-row">
           <button class="btn btn-primary" type="button" on:click={downloadWidgetJson} disabled={widgetBusy}>
             <Icon name="file" size={15} /> JSON
@@ -933,22 +1010,15 @@
   </section>
 
   <section class="card section" id="settings-email" aria-labelledby="email-title">
-    <div class="section-title">
+    <div class="section-title clickable" role="button" tabindex="0" aria-expanded={remindersOpen} aria-controls="settings-reminders-body" on:click={() => (remindersOpen = !remindersOpen)} on:keydown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); remindersOpen = !remindersOpen; } }}>
       <h2 id="email-title">Erinnerungen</h2>
       <span class="badge" class:is-on={remindersOptIn} class:is-busy={remindersBusy} class:is-error={!!remindersError}>
         <span class="sync-dot" aria-hidden="true"></span>
         {remindersOptIn ? 'ein' : 'aus'}
       </span>
-      <button
-        class="section-toggle"
-        type="button"
-        aria-expanded={remindersOpen}
-        aria-controls="settings-reminders-body"
-        aria-label={remindersOpen ? 'Erinnerungen einklappen' : 'Erinnerungen ausklappen'}
-        on:click={() => (remindersOpen = !remindersOpen)}
-      >
-        <Icon name={remindersOpen ? 'chevronDown' : 'chevronRight'} size={14} />
-      </button>
+      <span class="section-toggle" class:open={remindersOpen} aria-hidden="true">
+        <Icon name="chevronDown" size={15} />
+      </span>
     </div>
 
     {#if remindersOpen}
@@ -1099,6 +1169,14 @@
       <span>Kürzel</span>
       <input class="input" bind:value={programCode} />
     </label>
+    <div class="field">
+      <span>Farbe</span>
+      <ColorPicker
+        bind:value={programColor}
+        label="Programmfarbe"
+        presets={COLOR_PRESETS}
+      />
+    </div>
   </div>
   <svelte:fragment slot="footer">
     <button class="btn btn-ghost" type="button" on:click={() => (programEditing = null)}>Abbrechen</button>
@@ -1152,15 +1230,9 @@
     background: var(--surface-2);
     color: var(--ink);
   }
-  .eyebrow {
-    font-size: 0.8125rem;
-    font-weight: 500;
-    letter-spacing: -0.005em;
-    color: var(--ink-2);
-  }
   h1 {
     font-size: clamp(1.9rem, 4vw, 2.4rem);
-    letter-spacing: -0.03em;
+    letter-spacing: -0.01em;
   }
   .section {
     display: flex;
@@ -1191,20 +1263,6 @@
     padding: 3px;
     border-radius: var(--radius-2);
     background: var(--surface);
-  }
-  .auth-tabs button {
-    min-height: 40px;
-    padding: var(--space-2) var(--space-3);
-    border: 0;
-    border-radius: var(--radius-1);
-    background: transparent;
-    color: var(--ink-2);
-    font-size: var(--text-sm);
-    font-weight: 600;
-  }
-  .auth-tabs button.active {
-    background: var(--accent-soft);
-    color: var(--accent-strong);
   }
   .auth-note, .auth-help { color: var(--ink-2); font-size: var(--text-xs); }
   .auth-form { display: flex; flex-direction: column; gap: var(--space-3); }
@@ -1256,20 +1314,6 @@
     padding: 3px;
     border-radius: var(--radius-2);
     background: var(--surface);
-  }
-  .auth-tabs button {
-    min-height: 40px;
-    padding: var(--space-2) var(--space-3);
-    border: 0;
-    border-radius: var(--radius-1);
-    background: transparent;
-    color: var(--ink-2);
-    font-size: var(--text-sm);
-    font-weight: 600;
-  }
-  .auth-tabs button.active {
-    background: var(--accent-soft);
-    color: var(--accent-strong);
   }
   .auth-note, .auth-help {
     color: var(--ink-2);
@@ -1375,6 +1419,7 @@
     color: var(--ink-3);
   }
   .segmented {
+    position: relative;
     display: flex;
     gap: 2px;
     padding: 3px;
@@ -1382,7 +1427,24 @@
     border-radius: var(--radius-2);
     background: var(--surface-2);
   }
+  .segmented::before {
+    content: '';
+    position: absolute;
+    z-index: 0;
+    top: 3px;
+    bottom: 3px;
+    left: 3px;
+    width: calc((100% - 6px - 4px) / 3);
+    border-radius: var(--radius-1);
+    background: var(--surface);
+    box-shadow: var(--shadow-1);
+    transform: translateX(calc(var(--seg-index, 0) * (100% + 2px)));
+    transition: transform var(--motion);
+    pointer-events: none;
+  }
   .seg {
+    position: relative;
+    z-index: 1;
     flex: 1;
     min-height: 38px;
     border: 0;
@@ -1391,49 +1453,218 @@
     color: var(--ink-2);
     font-size: var(--text-sm);
     font-weight: 600;
+    transition: color var(--motion);
   }
   .seg.active {
-    background: var(--surface);
     color: var(--ink);
-    box-shadow: var(--shadow-1);
+  }
+  .theme-grid {
+    display: grid;
+    gap: var(--space-4);
+  }
+  @media (min-width: 900px) {
+    .theme-grid {
+      grid-template-columns: minmax(260px, 1fr) minmax(240px, 1fr);
+      align-items: center;
+      gap: var(--space-6);
+    }
   }
   .accent-block {
     display: grid;
     gap: var(--space-2);
+  }
+  .layout-block {
+    display: grid;
+    gap: var(--space-2);
     margin-top: var(--space-4);
+  }
+  .hint-inline {
+    margin-left: var(--space-1);
+    color: var(--ink-3);
+    font-weight: 500;
+  }
+  .layout-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: var(--space-3);
+  }
+  .layout-opt {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-3);
+    border: 0;
+    border-radius: 12px;
+    background: var(--surface-2);
+    box-shadow: inset 0 0 0 1px transparent;
+    color: var(--ink);
+    text-align: left;
+    cursor: pointer;
+    transition: box-shadow var(--motion-quick), background var(--motion-quick), transform 100ms var(--ease-out);
+  }
+  .layout-opt:hover {
+    background: var(--surface-tint);
+  }
+  .layout-opt:active {
+    transform: scale(0.98);
+  }
+  .layout-opt.active {
+    background: var(--surface);
+    box-shadow: inset 0 0 0 2px var(--accent);
+  }
+  .layout-text {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+  }
+  .layout-text strong {
+    font-size: var(--text-sm);
+    font-weight: 650;
+  }
+  .layout-text span {
+    color: var(--ink-2);
+    font-size: 0.75rem;
+    line-height: 1.35;
+  }
+  /* Tiny window sketches of each layout. */
+  .layout-preview {
+    display: flex;
+    flex: none;
+    gap: 3px;
+    width: 76px;
+    height: 52px;
+    padding: 4px;
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--accent) 12%, var(--surface-tint));
+    box-shadow: inset 0 0 0 0.5px var(--frame-edge);
+  }
+  .layout-preview.classic {
+    gap: 0;
+    padding: 0;
+    overflow: hidden;
+    background: var(--bg);
+  }
+  .lp-side {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    width: 20px;
+    padding: 3px 2px;
+  }
+  .layout-preview.classic .lp-side {
+    padding: 5px 3px;
+    background: var(--surface);
+    border-right: 1px solid var(--rule);
+  }
+  .lp-side i {
+    display: block;
+    height: 4px;
+    border-radius: 2px;
+    background: color-mix(in srgb, var(--ink) 22%, transparent);
+  }
+  .layout-preview.zen .lp-side i:first-child {
+    height: 9px;
+    background: color-mix(in srgb, var(--accent) 55%, transparent);
+  }
+  .lp-main {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 4px;
+    padding: 5px;
+    border-radius: 5px;
+    background: var(--surface);
+    box-shadow: 0 1px 3px rgb(0 0 0 / 0.12);
+  }
+  .layout-preview.classic .lp-main {
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  .lp-main i {
+    display: block;
+    height: 5px;
+    border-radius: 2px;
+    background: color-mix(in srgb, var(--ink) 14%, transparent);
+  }
+  .lp-main i:first-child {
+    width: 60%;
+    background: color-mix(in srgb, var(--ink) 30%, transparent);
   }
   .accent-label {
     color: var(--ink-2);
     font-size: var(--text-sm);
     font-weight: 600;
   }
+  .accent-current {
+    margin-left: var(--space-1);
+    color: var(--ink);
+    font-weight: 500;
+  }
+  /* macOS System Settings: a row of round swatches, the chosen one ringed. */
   .accent-row {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-2);
+    gap: 10px;
   }
   .accent-opt {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-    min-height: 38px;
-    padding: 0 var(--space-3);
-    border: 1px solid var(--rule);
-    border-radius: var(--radius-pill);
-    background: var(--surface);
-    color: var(--ink-2);
-    font-size: var(--text-sm);
-    font-weight: 600;
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
     cursor: pointer;
+    transition: transform 160ms var(--ease-out);
   }
-  .accent-opt:hover {
-    border-color: var(--rule-strong);
-    color: var(--ink);
+
+  .accent-opt:active {
+    transform: scale(0.94);
   }
-  .accent-opt.active {
-    border-color: var(--accent);
-    color: var(--ink);
-    box-shadow: 0 0 0 1px var(--accent);
+  .accent-opt::after {
+    content: '';
+    position: absolute;
+    inset: -3px;
+    border-radius: 50%;
+    box-shadow: 0 0 0 2px var(--swatch);
+    opacity: 0;
+    transform: scale(0.8);
+    transition: opacity 200ms var(--ease-out), transform 320ms var(--ease-spring);
+  }
+  .accent-opt.active::after {
+    opacity: 1;
+    transform: scale(1);
+  }
+  .accent-opt .swatch {
+    width: 22px;
+    height: 22px;
+    background: var(--swatch);
+    box-shadow: inset 0 0 0 0.5px rgb(0 0 0 / 0.2);
+  }
+  .accent-opt.active .swatch::after {
+    content: '';
+    display: block;
+    width: 8px;
+    height: 8px;
+    margin: 7px auto 0;
+    border-radius: 50%;
+    background: #fff;
+  }
+  @media (pointer: coarse) {
+    .accent-opt {
+      width: 44px;
+      height: 44px;
+    }
+    .accent-opt .swatch {
+      width: 30px;
+      height: 30px;
+    }
+    .accent-opt.active .swatch::after {
+      margin-top: 11px;
+    }
   }
   .swatch {
     flex: none;
@@ -1776,16 +2007,8 @@
   .page-head {
     padding: 8px 2px 2px;
   }
-  .page-head .eyebrow {
-    margin-bottom: 4px;
-    color: var(--accent-strong);
-    font-size: 0.7rem;
-    font-weight: 750;
-    letter-spacing: 0.13em;
-    text-transform: uppercase;
-  }
   .page-head h1 {
-    letter-spacing: -0.045em;
+    letter-spacing: -0.01em;
   }
   .subnav {
     top: 6px;
@@ -1793,9 +2016,8 @@
     padding: 4px;
     border-color: var(--rule);
     border-radius: 11px;
-    background: color-mix(in srgb, var(--surface) 92%, transparent);
+    background: var(--surface);
     box-shadow: none;
-    backdrop-filter: blur(10px);
     scrollbar-width: none;
   }
   .subnav::-webkit-scrollbar {
@@ -1821,15 +2043,46 @@
     color: var(--accent-strong);
     font-weight: 650;
   }
+  .subnav-help {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    flex: none;
+    margin-left: auto;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-1);
+    background: transparent;
+    color: var(--ink-3);
+    cursor: pointer;
+    transition: background var(--motion), color var(--motion);
+  }
+  .subnav-help:hover {
+    background: var(--surface-2);
+    color: var(--accent-strong);
+  }
   .section {
     position: relative;
     gap: 16px;
     padding: clamp(17px, 2.8vw, 26px);
     border-color: color-mix(in srgb, var(--rule) 78%, var(--accent-soft));
-    border-radius: 18px;
-    background: linear-gradient(145deg, var(--surface), color-mix(in srgb, var(--surface) 91%, var(--accent-soft)));
+    border-radius: var(--radius-soft);
+    background: var(--surface);
     box-shadow: var(--shadow-1);
     transition: border-color var(--motion), box-shadow var(--motion);
+  }
+  .section.compact-section {
+    gap: 8px;
+    padding: 14px 18px;
+    box-shadow: none;
+  }
+  .section.compact-section .section-title {
+    margin-bottom: 0;
+    padding-bottom: 0;
+  }
+  .section.compact-section .section-title h2 {
+    font-size: 0.9375rem;
   }
   .section:hover {
     border-color: color-mix(in srgb, var(--rule-strong) 72%, var(--accent));
@@ -1887,12 +2140,9 @@
     background: var(--surface);
   }
   .btn {
-    min-height: 42px;
-    border-radius: 11px;
-    font-weight: 620;
-  }
-  .btn-primary {
-    box-shadow: 0 5px 14px color-mix(in srgb, var(--accent) 22%, transparent);
+    min-height: 40px;
+    border-radius: 8px;
+    font-weight: 600;
   }
   .auth-intro {
     max-width: 65ch;
@@ -1914,9 +2164,7 @@
     gap: 19px;
     min-height: 430px;
     padding: clamp(25px, 4vw, 42px);
-    background:
-      radial-gradient(ellipse at 20% 0%, color-mix(in srgb, var(--accent) 17%, transparent), transparent 63%),
-      linear-gradient(145deg, color-mix(in srgb, var(--accent-soft) 83%, var(--surface)), var(--surface-2));
+    background: var(--surface-2);
   }
   .auth-kicker {
     display: inline-flex;
@@ -1933,17 +2181,6 @@
     height: 8px;
     border-radius: 50%;
     background: var(--ok);
-    box-shadow: 0 0 0 4px color-mix(in srgb, var(--ok) 15%, transparent);
-  }
-  .auth-story > h3 {
-    max-width: 12ch;
-    font-size: clamp(2rem, 4vw, 2.7rem);
-    line-height: 1.06;
-    letter-spacing: -0.055em;
-  }
-  .auth-story > h3 em {
-    color: var(--accent-strong);
-    font-style: normal;
   }
   .auth-lede {
     max-width: 40ch;
@@ -1957,11 +2194,6 @@
     gap: 12px;
     margin-top: 3px;
   }
-  .auth-benefits > div {
-    display: flex;
-    align-items: center;
-    gap: 11px;
-  }
   .benefit-icon {
     display: grid;
     place-items: center;
@@ -1974,19 +2206,6 @@
     color: var(--accent-strong);
     font-size: 1.05rem;
     font-weight: 700;
-  }
-  .auth-benefits strong,
-  .auth-benefits small {
-    display: block;
-  }
-  .auth-benefits strong {
-    font-size: var(--text-sm);
-    font-weight: 680;
-  }
-  .auth-benefits small {
-    margin-top: 2px;
-    color: var(--ink-2);
-    font-size: var(--text-xs);
   }
   .auth-card {
     justify-content: center;
@@ -2005,9 +2224,8 @@
   }
   .auth-card-heading h3 {
     font-size: 1.38rem;
-    letter-spacing: -0.035em;
+    letter-spacing: -0.01em;
   }
-  .auth-card-heading p,
   .auth-note {
     color: var(--ink-2);
     font-size: var(--text-sm);
@@ -2025,15 +2243,6 @@
     border: 1px solid var(--rule);
     border-radius: 12px;
     background: var(--surface-2);
-  }
-  .auth-tabs button {
-    min-height: 42px;
-    border-radius: 9px;
-    transition: color var(--motion), background var(--motion), box-shadow var(--motion);
-  }
-  .auth-tabs button.active {
-    background: var(--surface);
-    box-shadow: var(--shadow-1);
   }
   .auth-form {
     gap: 15px;
@@ -2069,9 +2278,9 @@
     color: var(--ink-3);
   }
   .auth-submit {
-    min-height: 48px;
+    min-height: 40px;
     margin-top: 2px;
-    border-radius: 12px;
+    border-radius: 8px;
     font-size: var(--text-sm);
   }
   .text-button {
@@ -2082,6 +2291,12 @@
   }
   .text-button:hover {
     text-decoration: underline;
+  }
+  .text-button:disabled,
+  .text-button:disabled:hover {
+    opacity: 1;
+    color: var(--ink-3);
+    text-decoration: none;
   }
   .auth-footnote {
     display: flex;
@@ -2262,7 +2477,7 @@
   }
   .section.danger {
     border-color: color-mix(in srgb, var(--danger) 28%, var(--rule));
-    background: linear-gradient(145deg, var(--surface), color-mix(in srgb, var(--danger-soft) 45%, var(--surface)));
+    background: var(--surface);
   }
   @media (max-width: 760px) {
     .auth-layout {
@@ -2273,10 +2488,6 @@
       gap: 13px;
       padding: 23px;
     }
-    .auth-story > h3 {
-      max-width: none;
-      font-size: 1.9rem;
-    }
     .auth-lede {
       max-width: none;
     }
@@ -2284,9 +2495,6 @@
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 10px;
-    }
-    .auth-benefits > div {
-      align-items: flex-start;
     }
     .auth-card {
       border-top: 1px solid var(--rule);
@@ -2357,10 +2565,6 @@
     background: var(--surface-2);
     border-color: var(--rule);
   }
-  .auth-tabs button.active {
-    background: var(--surface);
-    color: var(--ink);
-  }
   .auth-form {
     gap: var(--space-3);
   }
@@ -2383,7 +2587,51 @@
   }
 
   /* Quieter utility sections */
-  #settings-shortcuts,
+  .reset-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    margin-top: var(--space-3);
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--rule);
+    font-size: var(--text-sm);
+  }
+  .reset-hint {
+    color: var(--ink-3);
+    font-size: var(--text-xs);
+  }
+  .reset-row > span {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .widget-link {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: 12px 14px;
+    border: 1px solid var(--rule);
+    border-radius: var(--radius-2);
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .widget-link:hover {
+    background: var(--surface-2);
+  }
+  .widget-link > span {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .widget-link > span span {
+    color: var(--ink-2);
+    font-size: var(--text-xs);
+  }
+  .widget-link :global(svg) {
+    color: var(--ink-3);
+  }
   #settings-desktop-widgets {
     gap: 10px;
     padding: 14px 16px;
@@ -2391,11 +2639,9 @@
     background: var(--surface);
     box-shadow: none;
   }
-  #settings-shortcuts .section-title h2,
   #settings-desktop-widgets .section-title h2 {
     font-size: 0.9375rem;
   }
-  #settings-shortcuts .button-row .btn,
   #settings-desktop-widgets .button-row .btn {
     min-height: 34px;
     padding: 0 10px;
@@ -2479,23 +2725,51 @@
     }
   }
 
-  /* Collapsible sections and lesson form affordances */
+  /* Collapsible sections — the whole header is the affordance. */
+  .section-title.clickable {
+    cursor: pointer;
+    border-radius: var(--radius-2);
+    transition: background var(--motion);
+  }
+  .section-title.clickable:hover {
+    background: var(--surface-soft);
+  }
+  .section-title.clickable:active {
+    background: var(--surface-tint);
+    transform: scale(0.995);
+  }
+  .section-title.clickable:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
   .section-toggle {
     display: grid;
     place-items: center;
-    width: 26px;
-    height: 26px;
+    width: 24px;
+    height: 24px;
     flex: none;
     margin-left: auto;
-    padding: 0;
-    border: 1px solid var(--rule);
-    border-radius: 8px;
-    background: var(--surface-2);
     color: var(--ink-3);
+    transition: transform var(--motion), color var(--motion);
   }
-  .section-toggle:hover {
-    border-color: var(--accent);
-    background: var(--accent-soft);
+  .section-toggle :global(svg) {
+    transition: transform var(--motion);
+  }
+  .section-toggle.open :global(svg) {
+    transform: rotate(180deg);
+  }
+  button.section-toggle {
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    cursor: pointer;
+  }
+  button.section-toggle:hover {
+    background: var(--surface-2);
+    color: var(--ink);
+  }
+  .section-title.clickable:hover .section-toggle {
     color: var(--accent-strong);
   }
   .section-body {
@@ -2561,15 +2835,38 @@
   }
   .reminder-banner {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: var(--space-3);
-    padding: var(--space-3);
+    gap: var(--space-2) var(--space-3);
+    padding: 10px 10px 10px var(--space-4);
     margin-top: var(--space-3);
-    border: 1px solid color-mix(in srgb, var(--accent) 20%, var(--rule));
-    border-radius: var(--radius-2);
-    background: var(--accent-soft, color-mix(in srgb, var(--accent) 8%, transparent));
+    border: 0;
+    border-radius: 12px;
+    background: var(--warn-soft);
+    box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--warn) 30%, transparent);
   }
-  .reminder-banner .reminder { margin: 0; font-size: var(--text-sm); color: var(--ink); }
+  .reminder-banner .reminder {
+    display: flex;
+    flex: 1 1 260px;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border-radius: 0;
+    background: none;
+    font-size: var(--text-sm);
+    font-weight: 500;
+    color: var(--ink);
+  }
+  .reminder-banner .reminder::before {
+    content: '';
+    width: 8px;
+    height: 8px;
+    flex: none;
+    border-radius: 50%;
+    background: var(--warn);
+  }
   .reminder-actions { display: flex; align-items: center; gap: var(--space-2); flex-shrink: 0; }
 </style>

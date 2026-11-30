@@ -1,80 +1,88 @@
-<main class="studyhub-widget" data-state="sidebar" aria-label="StudyHub desktop widget">
-  <!-- ══ Sidebar (compact) ══ -->
-  <header class="sbx-header">
-    <div class="sbx-brand">
-      <span class="sbx-mark" aria-hidden="true">S</span>
-      <span class="sbx-title">StudyHub</span>
-    </div>
-    <div class="sbx-right">
-      <span class="sbx-exam" id="sbx-exam" aria-label="Days until next exam">—</span>
-      <span class="sbx-timer" id="sbx-timer">00:00</span>
-    </div>
-  </header>
-  <button type="button" class="sbx-body" id="sbx-body" aria-expanded="false" aria-controls="panel">
-    <span class="sbx-task" id="sbx-task">Next task — click to open the panel</span>
+<main class="sh" data-state="compact" aria-label="Study Hub Desktop-Widget">
+  <!-- Compact bar: always visible -->
+  <button type="button" class="bar" id="bar" aria-expanded="false" aria-controls="panel">
+    <span class="mark" aria-hidden="true">S</span>
+    <span class="bar-text">
+      <span class="bar-label" id="bar-label">Als Nächstes</span>
+      <span class="bar-title" id="bar-title">Noch keine Daten</span>
+    </span>
+    <span class="bar-side">
+      <span class="bar-timer" id="bar-timer">25:00</span>
+      <span class="bar-exam" id="bar-exam"></span>
+    </span>
   </button>
 
-  <!-- ══ Expanded panel ══ -->
+  <!-- Expanded dashboard -->
   <section class="panel" id="panel" aria-hidden="true">
-    <header class="panel-header">
-      <span class="panel-brand">StudyHub</span>
-      <div class="panel-actions">
-        <button type="button" class="panel-pin" id="pin" aria-pressed="false">Pin</button>
-        <button type="button" class="panel-close" id="close" aria-label="Close StudyHub panel">✕</button>
-      </div>
+    <header class="panel-head">
+      <span class="panel-date" id="panel-date"></span>
+      <span class="panel-actions">
+        <button type="button" class="icon-btn" id="pin" aria-pressed="false" title="Angeheftet lassen">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17v5M9 3h6l-1 6 3 3H7l3-3-1-6z" /></svg>
+          <span class="sr-only">Anheften</span>
+        </button>
+        <button type="button" class="icon-btn" id="close" title="Schliessen">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+          <span class="sr-only">Schliessen</span>
+        </button>
+      </span>
     </header>
 
-    <section class="start-card" aria-live="polite">
-      <span class="section-topline">
-        <span class="eyebrow">START HERE</span>
-        <span class="live-dot" aria-hidden="true"></span>
+    <section class="next" aria-labelledby="next-title">
+      <span class="label" id="next-label">Als Nächstes</span>
+      <p class="next-title" id="next-title">Noch keine Daten</p>
+      <p class="next-meta" id="next-meta">In Study Hub: Einstellungen › Desktop-Widget › Daten kopieren, dann hier Strg+V.</p>
+    </section>
+
+    <section class="block" data-section="today" aria-labelledby="today-title">
+      <div class="block-head"><h2 id="today-title">Heute fällig</h2><span class="count" id="today-count"></span></div>
+      <ul class="rows" id="today-list"></ul>
+    </section>
+
+    <section class="block" data-section="deadlines" aria-labelledby="deadlines-title">
+      <div class="block-head"><h2 id="deadlines-title">Demnächst</h2><span class="count" id="open-count"></span></div>
+      <ul class="rows" id="deadline-list"></ul>
+    </section>
+
+    <section class="block inline" data-section="checklist" aria-labelledby="checklist-title">
+      <div class="block-head"><h2 id="checklist-title">Checkliste</h2><span class="count" id="checklist-count"></span></div>
+      <div class="meter" id="checklist-meter" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-labelledby="checklist-title"><span></span></div>
+    </section>
+
+    <section class="block inline" data-section="exam" aria-labelledby="exam-title">
+      <div class="block-head"><h2 id="exam-title">Nächste Prüfung</h2><span class="count" id="exam-when"></span></div>
+      <p class="exam-name" id="exam-name">Keine geplant</p>
+    </section>
+
+    <section class="block focus" data-section="focus" id="focus-block" aria-labelledby="focus-title">
+      <div class="block-head"><h2 id="focus-title">Fokus</h2><span class="count" id="focus-today"></span></div>
+      <div class="focus-row">
+        <span class="clock" id="timer-display" role="timer" aria-live="off">25:00</span>
+        <span class="focus-copy">
+          <span id="timer-mode">Bereit</span>
+          <span class="focus-task" id="focus-task"></span>
+        </span>
+        <span class="focus-actions">
+          <button type="button" class="btn primary" id="timer-toggle">Start</button>
+          <button type="button" class="icon-btn" id="timer-reset" title="Timer zurücksetzen">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v4h4" /></svg>
+            <span class="sr-only">Timer zurücksetzen</span>
+          </button>
+        </span>
+      </div>
+      <div class="meter thin" id="timer-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Fortschritt der Runde"><span></span></div>
+    </section>
+
+    <footer class="foot">
+      <span class="stamp" id="stamp">Keine Daten</span>
+      <span class="foot-actions">
+        <button type="button" class="link" id="paste">Einfügen</button>
+        <label class="link" for="snapshot-file" tabindex="0" role="button" id="file-label">Datei</label>
+        <input id="snapshot-file" type="file" accept=".json,application/json" />
+        <button type="button" class="link" id="open-app">Öffnen</button>
       </span>
-      <p class="start-title" id="start-title">No snapshot loaded yet</p>
-      <p class="start-meta" id="start-meta">Import a StudyHub JSON snapshot to get started.</p>
-      <div class="start-actions">
-        <span class="kind-pill" id="start-kind">READY WHEN YOU ARE</span>
-        <button type="button" class="text-button" id="open-app">Open StudyHub</button>
-      </div>
-    </section>
-
-    <section class="stats-row" aria-label="Study overview">
-      <div class="stat">
-        <span class="stat-value" id="homework-count">—</span>
-        <span class="stat-label">Open tasks</span>
-      </div>
-      <div class="stat-divider" aria-hidden="true"></div>
-      <div class="stat">
-        <span class="stat-value" id="exam-countdown">—</span>
-        <span class="stat-label">Days to exam</span>
-      </div>
-    </section>
-
-    <section class="deadlines-section" aria-label="Upcoming deadlines">
-      <div class="section-heading">
-        <h2>Coming up</h2>
-        <span class="muted" id="deadline-count">0 deadlines</span>
-      </div>
-      <div class="deadline-list" id="deadline-list"><p class="empty-state">Your upcoming deadlines will appear here.</p></div>
-    </section>
-
-    <section class="focus-card" id="focus-card">
-      <div class="focus-copy">
-        <span class="eyebrow">FOCUS SESSION</span>
-        <strong id="timer-display">00:00</strong>
-        <span class="muted" id="timer-mode">Ready for a focus session</span>
-        <div class="timer-progress" id="timer-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Focus session progress"><span></span></div>
-      </div>
-      <div class="timer-actions">
-        <button type="button" class="timer-button primary" id="timer-toggle">Start</button>
-        <button type="button" class="timer-button secondary" id="timer-reset" aria-label="Reset timer">↺</button>
-      </div>
-    </section>
-
-    <footer class="panel-footer">
-      <span id="updated-at">No snapshot loaded</span>
-      <label class="import-button" for="snapshot-file" role="button" tabindex="0" aria-controls="snapshot-file">Import JSON</label>
-      <input id="snapshot-file" type="file" accept=".json,application/json" />
     </footer>
-    <p class="status-message" id="status-message" role="status" aria-live="polite"></p>
+    <textarea class="paste-box" id="paste-box" aria-label="Study-Hub-Daten hier mit Strg+V einfügen" placeholder="Strg+V drücken" hidden></textarea>
+    <p class="status" id="status" role="status" aria-live="polite"></p>
   </section>
 </main>

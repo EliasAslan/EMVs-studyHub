@@ -7,8 +7,10 @@
   export let note;
   export let showModule = true;
 
-  $: excerpt = (note.body || '').replace(/\s+/g, ' ').trim().slice(0, 160);
-  $: module = note.moduleId ? moduleTitle($appState, note.moduleId) : '';
+  $: excerpt = plainExcerpt(note.body);
+  $: moduleEntity = note.moduleId ? ($appState.modules || []).find((m) => m.id === note.moduleId) : null;
+  $: module = moduleEntity?.code || (note.moduleId ? moduleTitle($appState, note.moduleId) : '');
+  $: moduleFull = note.moduleId ? moduleTitle($appState, note.moduleId) : '';
   $: date = formatDate(dateKey(new Date(note.updatedAt || note.createdAt)), 'short');
 
   const TYPE_LABELS = {
@@ -17,6 +19,20 @@
     summary: 'Zusammenfassung',
     question: 'Frage',
   };
+
+  /** Card preview: read like text, not like Markdown source. */
+  function plainExcerpt(body) {
+    return String(body || '')
+      .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
+      .replace(/\[\[([^\]|]+)\|([^\]]+)\]\]/g, '$2')
+      .replace(/\[\[([^\]]+)\]\]/g, '$1')
+      .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+      .replace(/^\s{0,3}(#{1,6}\s+|>\s?|[-*+]\s+\[[ xX]\]\s+|[-*+]\s+|\d+\.\s+)/gm, '')
+      .replace(/(\*\*|__|~~|`)/g, '')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 160);
+  }
 
   function typeLabel(type) {
     if (!type) return 'Notiz';
@@ -27,7 +43,7 @@
 <a class="note-card" href="#{notePath(note.id)}">
   <div class="note-top">
     <span class="type">{typeLabel(note.type)}</span>
-    {#if showModule && module}<span class="module">{module}</span>{/if}
+    {#if showModule && module}<span class="module" title={moduleFull}>{module}</span>{/if}
     {#if note.attachments?.length}<span class="att" aria-label="Mit Datei"><Icon name="photo" size={13} /></span>{/if}
   </div>
   <h3>{note.title || 'Ohne Titel'}</h3>
@@ -40,17 +56,17 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-1);
+    min-width: 0;
     padding: var(--space-3);
-    border: 1px solid var(--rule);
-    border-radius: var(--radius-2);
-    background: var(--surface);
+    border: 0;
+    border-radius: var(--radius-soft);
+    background: var(--surface-soft);
     color: var(--ink);
     text-decoration: none;
-    transition: border-color var(--motion), background var(--motion);
+    transition: background var(--motion);
   }
   .note-card:hover {
-    border-color: var(--rule-strong);
-    background: var(--surface-2);
+    background: var(--surface-tint);
     color: var(--ink);
   }
   .note-top {
@@ -78,7 +94,6 @@
     line-height: 1.3;
   }
   p {
-    font-family: var(--font-read);
     font-size: var(--text-sm);
     line-height: 1.5;
     color: var(--ink-2);

@@ -440,7 +440,7 @@ export function updateSettings(patch) {
   return result;
 }
 
-export const ACCENTS = ['ink', 'indigo', 'ochre'];
+export const ACCENTS = ['ink', 'blue', 'indigo', 'purple', 'pink', 'red', 'orange', 'green', 'ochre'];
 
 export function applyAccent(accent) {
   if (typeof document === 'undefined') return;

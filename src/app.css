@@ -3,44 +3,77 @@
    Rules: no hard-coded hex outside this block, no colour-only status. */
 
 :root {
-  --accent: #2b2b28;
-  --accent-strong: #171715;
-  --accent-soft: #e7e9ec;
+  --accent: #2c2c2e;
+  --accent-strong: #1c1c1e;
+  --accent-soft: #ebebef;
   --accent-ink: #ffffff;
 
-  --bg: #eef0f2;
+  --bg: #f2f2f5;
   --surface: #ffffff;
-  --surface-2: #f1f3f5;
-  --surface-sunken: #f7f8f9;
-  --ink: #1e1f21;
-  --ink-2: #4f5358;
-  --ink-3: #6b7076;
-  --rule: #d3d7dc;
-  --rule-strong: #b3b9c1;
+  --surface-2: #f2f2f5;
+  --surface-sunken: #f7f7f9;
+  --ink: #1d1d1f;
+  --ink-2: #4a4a51;
+  --ink-3: #64646c;
+  --rule: #dadadf;
+  --rule-strong: #bdbdc4;
 
-  --tint-today: #f7f8f9;
-  --tint-homework: #e8edf4;
-  --tint-exams: #f4eddd;
-  --tint-notes: #e7efe9;
+  --tint-today: #f7f7f9;
+  --tint-homework: #eaf1fd;
+  --tint-exams: #fdf0e4;
+  --tint-notes: #e8f5ec;
 
-  /* Accent previews for the Settings swatches. */
-  --accent-ink-swatch: #2b2b28;
-  --accent-indigo-swatch: #4f46e5;
-  --accent-ochre-swatch: #8a6a1f;
 
-  --ok: #256846;
-  --ok-soft: #e3f1e8;
-  --warn: #7a4c0a;
-  --warn-soft: #fbf0d8;
-  --danger: #a41f18;
-  --danger-soft: #fbe7e5;
+  --ok: #1b7a3d;
+  --ok-soft: #e4f5e9;
+  --warn: #9a5300;
+  --warn-soft: #fff2dd;
+  --danger: #c4271d;
+  --danger-soft: #fdecea;
 
-  --overlay: rgb(17 18 22 / 45%);
+  --overlay: rgb(16 16 20 / 42%);
 
-  --radius-small: 0.5rem;
-  --radius-medium: 0.75rem;
-  --radius-large: 1rem;
+  /* Window chrome (Zen / macOS): the sidebar sits on a tinted canvas and the
+     page floats on it as one rounded frame. --space is the current programme
+     colour; Shell sets it so every programme gets its own gentle tint. */
+  --space: #6b7280;
+  --chrome: #ededf0;
+  --chrome-tint: var(--chrome);
+  --chrome-hover: rgb(0 0 0 / 0.055);
+  --chrome-active: rgb(0 0 0 / 0.085);
+  --chrome-ink: #3a3a40;
+  --frame: #ffffff;
+  --frame-edge: rgb(0 0 0 / 0.07);
+  --frame-shadow: 0 0 0 1px rgb(0 0 0 / 0.07);
+  --frame-gap: 8px;
+  --frame-radius: 12px;
+  --glass: var(--surface);
+  --glass-edge: rgb(0 0 0 / 0.08);
+
+  /* macOS system colours for smart-list tiles. */
+  --sys-blue: #0a7aff;
+  --sys-orange: #f08300;
+  --sys-red: #ff3b30;
+  --sys-green: #28a745;
+  --sys-gray: #8e8e93;
+
+  /* Radius tokens — all names stay defined so no view renders square corners. */
+  --radius-1: 6px;
+  --radius-2: 9px;
+  --radius-3: 14px;
+  --radius-small: 6px;
+  --radius-medium: 9px;
+  --radius-large: 14px;
   --radius-pill: 999px;
+
+  /* Calm Canvas — moderately soft surfaces (dock-like, not pillowy). */
+  --radius-soft: 0.875rem;
+  --radius-xl: 1rem;
+  --surface-soft: #f5f5f7;
+  --surface-tint: #ebebef;
+  --shadow-hover: 0 6px 20px rgb(26 32 38 / 0.08);
+  --space-emvs: #e7ebf0;
+  --space-bm: #ebe8ef;
 
   --space-1: 4px;
   --space-2: 8px;
@@ -51,12 +84,13 @@
   --space-7: 48px;
   --space-8: 64px;
 
-  --font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI", Inter, Roboto, "Helvetica Neue", sans-serif;
+  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI Variable Display", "Segoe UI Variable", "Segoe UI", Inter, Roboto, sans-serif;
   --font-read: "Iowan Old Style", "Palatino Linotype", Charter, Georgia, serif;
   --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", Consolas, monospace;
 
-  --text-xs: 0.6875rem;/* deprecated: use min 0.8125rem instead */
-  --text-sm: 0.8125rem;/* 13px floor */
+  --text-xs: 0.6875rem;
+  --text-sm: 0.8125rem;
   --text-base: 0.9375rem;
   --text-lg: 1.125rem;
   --text-xl: 1.375rem;
@@ -68,56 +102,127 @@
   --shadow-3: 0 20px 60px rgb(0 0 0 / 0.14);
 
   --motion: 160ms cubic-bezier(0.2, 0.7, 0.3, 1);
-  --sidebar-w: 272px;
+  /* macOS / iOS-like curves: quick start, long soft settle. */
+  --ease-spring: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --motion-quick: 140ms var(--ease-out);
+  --motion-smooth: 320ms var(--ease-spring);
+  --motion-page: 280ms var(--ease-out);
+  --sidebar-w: 264px;
   --sidebar-w-collapsed: 72px;
   --tabbar-h: 60px;
   --reading-width: 68ch;
 }
 
 [data-theme="dark"] {
-  --accent: #d2d4d1;
-  --accent-strong: #f1f2ef;
-  --accent-soft: #2a2c2e;
-  --accent-ink: #17181a;
+  color-scheme: dark;
 
-  --bg: #121315;
-  --surface: #1b1d1f;
-  --surface-2: #232528;
-  --surface-sunken: #16181a;
-  --ink: #f0f1f2;
-  --ink-2: #b7bbc0;
-  --ink-3: #9aa0a6;
-  --rule: #33373b;
-  --rule-strong: #474c51;
+  --accent: #e5e5ea;
+  --accent-strong: #f5f5f7;
+  --accent-soft: #2c2c30;
+  --accent-ink: #1c1c1e;
+
+  --bg: #111113;
+  --surface: #1c1c1f;
+  --surface-2: #252528;
+  --surface-sunken: #161618;
+  --ink: #f5f5f7;
+  --ink-2: #bdbdc4;
+  --ink-3: #9d9da5;
+  --rule: #323236;
+  --rule-strong: #48484e;
 
   --tint-today: #16181a;
   --tint-homework: #182029;
   --tint-exams: #262219;
   --tint-notes: #17231c;
 
-  --accent-ink-swatch: #d2d4d1;
-  --accent-indigo-swatch: #9aa8ff;
-  --accent-ochre-swatch: #e0bf72;
+  --surface-soft: #1f1f22;
+  --surface-tint: #2a2a2e;
+  --shadow-hover: 0 8px 24px rgb(0 0 0 / 0.35);
+  --space-emvs: #262c33;
+  --space-bm: #2b2830;
 
-  --ok: #8fd3ad;
-  --ok-soft: #16281e;
-  --warn: #f0c674;
-  --warn-soft: #322713;
-  --danger: #f2a6a0;
-  --danger-soft: #3a1e1d;
+
+  --ok: #5fd38a;
+  --ok-soft: #14291c;
+  --warn: #ffc062;
+  --warn-soft: #33250f;
+  --danger: #ff8a80;
+  --danger-soft: #3a1b19;
 
   --overlay: rgb(0 0 0 / 55%);
+
+  --chrome: #141416;
+  --chrome-tint: var(--chrome);
+  --chrome-hover: rgb(255 255 255 / 0.06);
+  --chrome-active: rgb(255 255 255 / 0.1);
+  --chrome-ink: #d1d1d6;
+  --frame: #1c1c1f;
+  --frame-edge: rgb(255 255 255 / 0.07);
+  --frame-shadow: 0 0 0 1px rgb(255 255 255 / 0.07);
+  --glass: var(--surface);
+  --glass-edge: rgb(255 255 255 / 0.09);
+
+  --sys-blue: #3c9bff;
+  --sys-orange: #ffa53a;
+  --sys-red: #ff5f56;
+  --sys-green: #3fd36b;
+  --sys-gray: #98989f;
 
   --shadow-1: 0 1px 2px rgb(0 0 0 / 0.3);
   --shadow-2: 0 6px 24px rgb(0 0 0 / 0.35);
   --shadow-3: 0 18px 60px rgb(0 0 0 / 0.5);
 }
 
-/* Accent choices — anthracite/ink is the default in :root and dark above. */
+/* Accent choices (macOS-like). Graphite ("ink") is the default above. */
+
+[data-accent="blue"] {
+  --accent: #0066d6;
+  --accent-strong: #004fa8;
+  --accent-soft: #e6f0ff;
+  --accent-ink: #ffffff;
+}
+
 [data-accent="indigo"] {
   --accent: #4f46e5;
   --accent-strong: #3730a3;
-  --accent-soft: #eef1ff;
+  --accent-soft: #eef0ff;
+  --accent-ink: #ffffff;
+}
+
+[data-accent="purple"] {
+  --accent: #8a3ec9;
+  --accent-strong: #6a2a9e;
+  --accent-soft: #f5ecfd;
+  --accent-ink: #ffffff;
+}
+
+[data-accent="pink"] {
+  --accent: #c22e72;
+  --accent-strong: #9b1f58;
+  --accent-soft: #fdebf3;
+  --accent-ink: #ffffff;
+}
+
+[data-accent="red"] {
+  --accent: #d12f26;
+  --accent-strong: #a6221b;
+  --accent-soft: #fdecea;
+  --accent-ink: #ffffff;
+}
+
+[data-accent="orange"] {
+  --accent: #c05300;
+  --accent-strong: #933f00;
+  --accent-soft: #fff1e3;
+  --accent-ink: #ffffff;
+}
+
+[data-accent="green"] {
+  --accent: #1d7f3e;
+  --accent-strong: #145e2d;
+  --accent-soft: #e6f6eb;
   --accent-ink: #ffffff;
 }
 
@@ -128,11 +233,53 @@
   --accent-ink: #ffffff;
 }
 
+[data-theme="dark"][data-accent="blue"] {
+  --accent: #4ea4ff;
+  --accent-strong: #a3ccff;
+  --accent-soft: #13263f;
+  --accent-ink: #04111f;
+}
+
 [data-theme="dark"][data-accent="indigo"] {
-  --accent: #9aa8ff;
-  --accent-strong: #c3ccff;
-  --accent-soft: #232a4d;
-  --accent-ink: #101225;
+  --accent: #9aa6ff;
+  --accent-strong: #c7ceff;
+  --accent-soft: #20244a;
+  --accent-ink: #0e1026;
+}
+
+[data-theme="dark"][data-accent="purple"] {
+  --accent: #c792f7;
+  --accent-strong: #e0c2fc;
+  --accent-soft: #2b1d3b;
+  --accent-ink: #190a27;
+}
+
+[data-theme="dark"][data-accent="pink"] {
+  --accent: #f57fb2;
+  --accent-strong: #fab7d4;
+  --accent-soft: #3a1a29;
+  --accent-ink: #25070f;
+}
+
+[data-theme="dark"][data-accent="red"] {
+  --accent: #ff6e64;
+  --accent-strong: #ffaaa4;
+  --accent-soft: #3b1a18;
+  --accent-ink: #210505;
+}
+
+[data-theme="dark"][data-accent="orange"] {
+  --accent: #ffa54a;
+  --accent-strong: #ffc992;
+  --accent-soft: #3a2511;
+  --accent-ink: #1f1000;
+}
+
+[data-theme="dark"][data-accent="green"] {
+  --accent: #53d47e;
+  --accent-strong: #9ae8b2;
+  --accent-soft: #14301f;
+  --accent-ink: #04170b;
 }
 
 [data-theme="dark"][data-accent="ochre"] {
@@ -176,15 +323,15 @@ h4 {
   margin: 0;
   line-height: 1.2;
   font-weight: 600;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.01em;
   text-wrap: balance;
 }
 
 h1 { font-size: var(--text-3xl); }
 main h1 {
-  font-family: var(--font-ui);
+  font-family: var(--font-display);
   font-weight: 650;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.015em;
 }
 h2 { font-size: var(--text-2xl); }
 h3 { font-size: var(--text-xl); }
@@ -224,6 +371,11 @@ svg {
   max-width: 100%;
 }
 
+/* Icons keep their size inside flex rows and buttons. */
+svg {
+  flex-shrink: 0;
+}
+
 ul,
 ol {
   margin: 0;
@@ -232,15 +384,22 @@ ol {
 }
 
 :focus-visible {
-  outline: 2px solid var(--accent-strong);
+  outline: 2px solid color-mix(in srgb, var(--accent) 70%, transparent);
   outline-offset: 2px;
-  box-shadow: 0 0 0 4px var(--accent-soft);
 }
 
 ::selection {
   background: var(--accent-soft);
   color: var(--ink);
 }
+
+/* ---------- scrollbars (macOS-like: thin, quiet) ---------- */
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--ink) 22%, transparent) transparent;
+}
+
 
 /* ---------- utilities ---------- */
 
@@ -306,8 +465,8 @@ ol {
   transform: translateY(0);
 }
 
+/* Tabular figures for times and dates; the code font stays for code. */
 .mono {
-  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
 
@@ -336,7 +495,7 @@ ol {
   min-height: 40px;
   padding: var(--space-2) var(--space-4);
   border: 1px solid var(--rule-strong);
-  border-radius: var(--radius-medium);
+  border-radius: 8px;
   background: var(--surface);
   color: var(--ink);
   font-size: var(--text-sm);
@@ -349,12 +508,15 @@ ol {
 .btn:hover {
   background: var(--surface-2);
   border-color: var(--rule-strong);
-  box-shadow: var(--shadow-1);
 }
 
 .btn:active {
-  transform: scale(0.97) translateY(1px);
-  transition: transform var(--motion);
+  transform: scale(0.97);
+  transition: transform 80ms var(--ease-out);
+}
+
+.btn-pill {
+  border-radius: var(--radius-pill);
 }
 
 .btn-primary {
@@ -393,9 +555,14 @@ ol {
   font-size: var(--text-sm);
 }
 
-.btn[disabled] {
-  opacity: 0.5;
+.btn[disabled],
+.btn[disabled]:hover {
+  border-color: transparent;
+  background: var(--surface-2);
+  box-shadow: none;
+  color: var(--ink-3);
   cursor: not-allowed;
+  transform: none;
 }
 
 .field {
@@ -421,8 +588,150 @@ ol {
   border-radius: var(--radius-medium);
   background: var(--surface);
   color: var(--ink);
-  font-size: 16px;
+  font-size: 0.875rem;
   transition: border-color var(--motion), box-shadow var(--motion);
+}
+
+/* Touch screens: 16px keeps iOS from zooming into a focused field. */
+@media (pointer: coarse) {
+  .input,
+  .select,
+  .textarea {
+    font-size: 16px;
+  }
+}
+
+.select {
+  appearance: none;
+  padding-right: calc(var(--space-3) + 18px);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236b7076' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right var(--space-3) center;
+  cursor: pointer;
+}
+
+/* Dropdowns as macOS menus.
+   Chromium's customizable <select> (appearance: base-select) lets the open
+   list be styled; other browsers keep the native list with the styled field. */
+@supports (appearance: base-select) {
+  .select,
+  .select::picker(select) {
+    appearance: base-select;
+  }
+  .select {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding-right: var(--space-2);
+    background-image: none;
+  }
+  /* Up/down chevrons, like a macOS pop-up button. */
+  .select::picker-icon {
+    content: '';
+    width: 16px;
+    height: 16px;
+    margin-left: auto;
+    flex: none;
+    border-radius: 5px;
+    background: var(--surface-2)
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364646c' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m8 10 4-4 4 4M8 14l4 4 4-4'/%3E%3C/svg%3E")
+      center / 12px no-repeat;
+    transition: background-color var(--motion-quick);
+  }
+  [data-theme='dark'] .select::picker-icon {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23bdbdc4' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m8 10 4-4 4 4M8 14l4 4 4-4'/%3E%3C/svg%3E");
+  }
+  .select:hover::picker-icon,
+  .select:open::picker-icon {
+    background-color: var(--accent-soft);
+  }
+  .select:open {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+
+  /* The menu: frosted, rounded, soft shadow, springs open. */
+  .select::picker(select) {
+    min-width: anchor-size(width);
+    max-height: min(320px, 60vh);
+    margin-block: 6px;
+    padding: 5px;
+    border: 0;
+    border-radius: 10px;
+    background: var(--surface);
+    box-shadow: 0 0 0 1px rgb(0 0 0 / 0.06), 0 8px 24px rgb(0 0 0 / 0.14);
+    color: var(--ink);
+    overflow-y: auto;
+    opacity: 1;
+    transform: none;
+    transform-origin: top center;
+    transition:
+      opacity 160ms var(--ease-out),
+      transform 220ms var(--ease-spring),
+      display 220ms allow-discrete,
+      overlay 220ms allow-discrete;
+  }
+  .select:not(:open)::picker(select) {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.97);
+  }
+  @starting-style {
+    .select:open::picker(select) {
+      opacity: 0;
+      transform: translateY(-4px) scale(0.97);
+    }
+  }
+  .select option {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 30px;
+    padding: 5px 10px 5px 6px;
+    border-radius: 7px;
+    font-size: var(--text-sm);
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .select option::checkmark {
+    content: '';
+    order: -1;
+    width: 14px;
+    height: 14px;
+    flex: none;
+    background: currentColor;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center / contain no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center / contain no-repeat;
+  }
+  /* Unchecked rows keep the checkmark's space so labels line up. */
+  .select option:not(:checked)::checkmark {
+    visibility: hidden;
+  }
+  .select option:checked {
+    font-weight: 600;
+  }
+  /* macOS: the hovered row fills with the accent colour. */
+  .select option:hover,
+  .select option:focus-visible {
+    background: var(--accent);
+    color: var(--accent-ink);
+    outline: none;
+  }
+  /* While the pointer is in the menu, only the row under it is highlighted. */
+  .select:has(option:hover) option:focus-visible:not(:hover) {
+    background: transparent;
+    color: inherit;
+  }
+  .select option:disabled {
+    color: var(--ink-3);
+    background: transparent;
+  }
+  .select optgroup {
+    padding-top: 4px;
+    color: var(--ink-2);
+    font-size: var(--text-xs);
+    font-weight: 600;
+  }
 }
 
 .input:focus,
@@ -443,7 +752,12 @@ ol {
   background: var(--surface);
   border: 1px solid var(--rule);
   border-radius: var(--radius-large);
-  box-shadow: var(--shadow-1);
+}
+
+/* A list entry opened from another page (see actions/reveal.js). */
+.is-revealed {
+  background: var(--accent-soft) !important;
+  transition: background 600ms var(--ease-out);
 }
 
 .chip {
@@ -523,9 +837,18 @@ ol {
   align-items: flex-start;
   gap: var(--space-3);
   padding: var(--space-5);
-  border: 1px dashed var(--rule-strong);
-  border-radius: var(--radius-large);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-soft);
+  background: var(--surface-soft);
   color: var(--ink-2);
+}
+.empty h3 {
+  font-size: var(--text-base);
+  font-weight: 650;
+  color: var(--ink);
+}
+.empty .btn {
+  border-radius: var(--radius-pill);
 }
 
 .stack {

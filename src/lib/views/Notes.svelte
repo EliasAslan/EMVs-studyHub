@@ -106,7 +106,6 @@
     <div class="list-pane" class:wide>
       <header class="page-head">
         <div class="head-titles">
-          <p class="eyebrow">Wissen</p>
           <h1>Notizen</h1>
         </div>
         <div class="head-actions">
@@ -118,7 +117,7 @@
             />
           {/if}
           <button class="btn btn-primary" type="button" on:click={openCreate}>
-            <Icon name="plus" size={16} /> Neue Notiz
+            <Icon name="plus" size={16} /> Notiz erfassen
           </button>
         </div>
       </header>
@@ -209,7 +208,7 @@
           <div class="list-empty">
             <EmptyState
               title="Keine Notizen gefunden"
-              text={hasFilters ? 'Filter zurücksetzen oder neue Notiz erfassen.' : 'Text, Foto oder beides — in Sekunden erfasst.'}
+              text={hasFilters ? 'Filter zurücksetzen oder neue Notiz erfassen.' : 'Text, Foto oder beides.'}
               actionLabel="Neue Notiz"
               action={openCreate}
               secondaryLabel={hasFilters ? 'Filter zurücksetzen' : ''}
@@ -243,7 +242,7 @@
     flex-direction: column;
     gap: var(--space-4);
     width: 100%;
-    max-width: 1000px;
+    max-width: 960px;
     min-width: 0;
   }
   .page.wide {
@@ -262,7 +261,7 @@
   .list-pane.wide {
     position: sticky;
     top: var(--space-4);
-    height: calc(100vh - var(--space-6));
+    height: calc(var(--view-h, 100vh) - var(--space-6));
     overflow: hidden;
   }
   .page-head {
@@ -274,6 +273,12 @@
   .head-titles {
     min-width: 0;
   }
+  /* Full-width list: title and action share one line. */
+  .page:not(.wide) .page-head {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
   .head-actions {
     display: flex;
     align-items: center;
@@ -281,15 +286,9 @@
     gap: var(--space-2);
     flex: none;
   }
-  .eyebrow {
-    font-size: 0.8125rem;
-    font-weight: 500;
-    letter-spacing: -0.005em;
-    color: var(--ink-2);
-  }
   h1 {
     font-size: clamp(1.9rem, 4vw, 2.4rem);
-    letter-spacing: -0.03em;
+    letter-spacing: -0.01em;
   }
   .wide h1 {
     font-size: 1.75rem;
@@ -312,9 +311,10 @@
     gap: 6px;
     flex: none;
     min-height: 40px;
+    border-radius: var(--radius-2);
     cursor: pointer;
     font: inherit;
-    font-size: var(--text-xs);
+    font-size: var(--text-sm);
   }
   .filter-count {
     padding: 0 6px;
@@ -371,7 +371,7 @@
     min-height: 220px;
   }
   .list-pane.wide {
-    height: calc(100vh - var(--space-6));
+    height: calc(var(--view-h, 100vh) - var(--space-6));
   }
   .list-pane.wide .list-scroll {
     flex: 1;

@@ -1,7 +1,7 @@
 <script>
   import { onMount } from 'svelte';
   import { initRouter, route, navigate } from '../router.js';
-  import { appState, applyTheme, applyAccent, flush } from '../stores/app.js';
+  import { appState, applyTheme, applyAccent, flush, updateSettings } from '../stores/app.js';
   import { initPomodoro } from '../services/pomodoroEngine.js';
   import Sidebar from './Sidebar.svelte';
   import TabBar from './TabBar.svelte';
@@ -11,8 +11,9 @@
   import Toast from './Toast.svelte';
   import Icon from './Icon.svelte';
   import { toast } from '../stores/toast.js';
-  import { paletteOpen, openPalette, togglePalette, closePalette, rememberRoute } from '../stores/ui.js';
+  import { paletteOpen, openPalette, togglePalette, closePalette, rememberRoute, captureMenuRequest, syncProblem } from '../stores/ui.js';
   import { downloadBackup } from '../services/backup.js';
+  import { layoutPref, applyLayout } from '../stores/viewPrefs.js';
 
   let captureOpen = false;
   let captureMode = 'note';
@@ -25,6 +26,18 @@
   let menuButton = null;
   let pendingG = false;
   let pendingTimer = null;
+  let mainWrap = null;
+  let lastRouteName = null;
+
+  $: applyLayout($layoutPref.mode);
+
+  // Zen: every programme tints the window chrome in its own colour.
+  $: spaceColor =
+    ($appState.programs || []).find((p) => p.id === $appState.settings.currentProgramId)?.accent || null;
+  $: if (typeof document !== 'undefined') {
+    if (spaceColor) document.documentElement.style.setProperty('--space', spaceColor);
+    else document.documentElement.style.removeProperty('--space');
+  }
 
   const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || '');
 
@@ -34,13 +47,27 @@
     captureOpen = true;
   }
 
+  // Where the menu was opened from: the round button (phone) or the
+  // sidebar's Erfassen button (desktop). Focus returns there on close.
+  let menuFrom = 'fab';
+  let menuTrigger = null;
+
   function toggleCaptureMenu() {
+    menuFrom = 'fab';
+    menuTrigger = fabButton;
     captureMenuOpen = !captureMenuOpen;
   }
 
+  captureMenuRequest.subscribe((count) => {
+    if (!count || typeof document === 'undefined') return;
+    menuFrom = 'sidebar';
+    menuTrigger = document.activeElement;
+    captureMenuOpen = !captureMenuOpen;
+  });
+
   function closeCaptureMenu() {
     captureMenuOpen = false;
-    fabButton?.focus();
+    (menuTrigger || fabButton)?.focus?.();
   }
 
   $: if (captureMenuOpen) {
@@ -148,6 +175,15 @@
     const stopRoute = route.subscribe((next) => {
       rememberRoute(next);
       closeDrawer();
+      // A new page starts at the top; note list and note detail keep their place.
+      const notesPair = ['notes', 'note'];
+      const samePlace =
+        lastRouteName === next.name || (notesPair.includes(lastRouteName) && notesPair.includes(next.name));
+      if (lastRouteName !== null && !samePlace) {
+        mainWrap?.scrollTo({ top: 0 });
+        window.scrollTo({ top: 0 });
+      }
+      lastRouteName = next.name;
     });
     const desktop = window.matchMedia('(min-width: 900px)');
     const onDesktop = (event) => {
@@ -157,7 +193,13 @@
 
     // Cloud code (and the Supabase client) is a separate chunk. Start it
     // quietly after the first paint so the app stays usable immediately.
-    const startCloud = () => import('../stores/cloud.js').then((m) => m.initCloud()).catch(() => {});
+    const startCloud = () =>
+      import('../stores/cloud.js')
+        .then((m) => {
+          m.cloud.subscribe((c) => syncProblem.set(c.session && c.lastError ? c.lastError : null));
+          return m.initCloud();
+        })
+        .catch(() => {});
     if ('requestIdleCallback' in window) {
       window.requestIdleCallback(startCloud, { timeout: 3000 });
     } else {
@@ -170,7 +212,7 @@
         target instanceof HTMLElement &&
         (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName));
 
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+      if (event.altKey && (event.code === 'KeyK' || event.key.toLowerCase() === 'k')) {
         event.preventDefault();
         togglePalette();
         return;
@@ -180,6 +222,22 @@
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'o') {
         event.preventDefault();
         switcherOpen = !switcherOpen;
+        return;
+      }
+
+      // Compact home: show only the essentials on this tab.
+      if ((event.metaKey || event.ctrlKey) && event.shiftKey && (event.code === 'KeyH' || event.key.toLowerCase() === 'h')) {
+        event.preventDefault();
+        updateSettings({ focusOnly: !$appState.settings.focusOnly });
+        if ($route.name !== 'today') navigate('/');
+        return;
+      }
+
+      // Manual save — flush the local store and confirm.
+      if (event.altKey && (event.code === 'KeyS' || event.key.toLowerCase() === 's')) {
+        event.preventDefault();
+        flush();
+        toast('Gespeichert');
         return;
       }
 
@@ -313,7 +371,7 @@
     <Sidebar open={drawerOpen} onClose={() => closeDrawer({ restoreFocus: true })} />
   </div>
 
-  <div class="main-wrap" inert={drawerOpen || captureMenuOpen}>
+  <div class="main-wrap" bind:this={mainWrap} inert={drawerOpen || captureMenuOpen}>
     <header class="mobile-head">
       <button
         class="icon-btn"
@@ -328,8 +386,13 @@
       </button>
       <a class="mobile-brand" href="#/">
         <span class="brand-mark" aria-hidden="true">S</span>
-        <span>Study Hub</span>
+        <span class="brand-word">Study Hub</span>
       </a>
+      {#if $syncProblem}
+        <a class="sync-alert" href="#/settings" title={$syncProblem.title}>
+          <span class="sync-dot" aria-hidden="true"></span>Sync-Fehler
+        </a>
+      {/if}
       <button class="icon-btn" type="button" on:click={openPalette} aria-label="Suchen">
         <Icon name="search" />
       </button>
@@ -342,7 +405,7 @@
 
   {#if captureMenuOpen}
     <button class="fab-scrim" type="button" tabindex="-1" aria-label="Erfassen schliessen" on:click={closeCaptureMenu}></button>
-    <div class="fab-menu" bind:this={fabMenu} role="menu" aria-label="Was möchtest du erfassen?">
+    <div class="fab-menu" class:from-sidebar={menuFrom === 'sidebar'} bind:this={fabMenu} role="menu" aria-label="Was möchtest du erfassen?">
       <p class="fab-menu-title">Neu erfassen</p>
       <button class="fab-item" type="button" role="menuitem" on:click={() => openCapture('note')}>
         <Icon name="notes" size={18} /><span>Notiz</span>
@@ -388,8 +451,10 @@
 
 <Modal open={helpOpen} title="Tastaturkürzel" on:close={() => (helpOpen = false)}>
   <div class="shortcut-list">
-    <div class="shortcut-row"><span><kbd>/</kbd> oder <kbd>{isMac ? '⌘K' : 'Ctrl K'}</kbd></span><span>Suche öffnen</span></div>
+    <div class="shortcut-row"><span><kbd>/</kbd> oder <kbd>{isMac ? '⌥K' : 'Alt K'}</kbd></span><span>Suche öffnen</span></div>
     <div class="shortcut-row"><span><kbd>{isMac ? '⌘O' : 'Ctrl O'}</kbd></span><span>Notiz öffnen</span></div>
+    <div class="shortcut-row"><span><kbd>{isMac ? '⌘⇧H' : 'Ctrl Shift H'}</kbd></span><span>Nur das Wichtigste</span></div>
+    <div class="shortcut-row"><span><kbd>{isMac ? '⌥S' : 'Alt S'}</kbd></span><span>Jetzt speichern</span></div>
     <div class="shortcut-row"><span><kbd>N</kbd></span><span>Neue Notiz</span></div>
     <div class="shortcut-row"><span><kbd>H</kbd></span><span>Neue Hausaufgabe</span></div>
     <div class="shortcut-row"><span><kbd>G</kbd> dann <kbd>H</kbd></span><span>Zu Hausaufgaben</span></div>
@@ -411,8 +476,12 @@
   .app {
     min-height: 100vh;
   }
+  :global(body) {
+    transition: background-color 600ms var(--ease-out);
+  }
   .main-wrap {
-    padding-bottom: calc(var(--tabbar-h) + 24px + env(safe-area-inset-bottom, 0px));
+    /* Clear the tab bar and the floating capture button above it. */
+    padding-bottom: calc(var(--tabbar-h) + 88px + env(safe-area-inset-bottom, 0px));
   }
   main {
     width: min(1120px, 100%);
@@ -426,12 +495,30 @@
     display: flex;
     align-items: center;
     gap: var(--space-2);
-    padding: var(--space-3) var(--space-4);
+    padding: calc(var(--space-2) + env(safe-area-inset-top, 0px)) var(--space-3) var(--space-2);
     border-bottom: 1px solid var(--rule);
     background: var(--bg);
     position: sticky;
     top: 0;
     z-index: 30;
+  }
+  .sync-alert {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    background: var(--warn-soft);
+    color: var(--ink);
+    font-size: var(--text-xs);
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .sync-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--warn);
   }
   .mobile-brand {
     display: flex;
@@ -441,7 +528,10 @@
     min-width: 0;
     color: var(--ink);
     text-decoration: none;
-    font-weight: 700;
+    font-weight: 650;
+  }
+  .mobile-brand:hover {
+    color: var(--ink);
   }
   .scrim {
     position: fixed;
@@ -465,15 +555,22 @@
     visibility: visible;
     pointer-events: auto;
   }
+  .brand-word {
+    font-family: var(--font-display);
+    font-size: 1rem;
+    font-weight: 650;
+    letter-spacing: -0.015em;
+  }
   .brand-mark {
     display: grid;
     place-items: center;
-    width: 26px;
-    height: 26px;
+    width: 24px;
+    height: 24px;
+    flex: none;
     border-radius: 7px;
     background: var(--accent);
     color: var(--accent-ink);
-    font-size: var(--text-xs);
+    font-size: 0.75rem;
     font-weight: 800;
   }
   .icon-btn {
@@ -481,10 +578,15 @@
     place-items: center;
     width: 40px;
     height: 40px;
-    border: 1px solid var(--rule);
-    border-radius: var(--radius-2);
-    background: var(--surface);
-    color: var(--ink-2);
+    border: 0;
+    border-radius: 50%;
+    background: var(--chrome-hover);
+    color: var(--ink);
+    transition: background var(--motion-quick), transform 100ms var(--ease-out);
+  }
+  .icon-btn:active {
+    transform: scale(0.92);
+    background: var(--chrome-active);
   }
   .fab {
     position: fixed;
@@ -499,10 +601,14 @@
     border-radius: 50%;
     background: var(--accent);
     color: var(--accent-ink);
-    box-shadow: var(--shadow-2);
+    box-shadow: 0 2px 8px rgb(0 0 0 / 0.18);
+    transition: background var(--motion-quick);
+  }
+  .fab:hover {
+    background: var(--accent-strong);
   }
   .fab:active {
-    transform: scale(0.97);
+    transform: scale(0.96);
   }
   .fab-scrim {
     position: fixed;
@@ -512,8 +618,18 @@
     height: 100%;
     padding: 0;
     border: 0;
-    background: var(--overlay);
-    backdrop-filter: blur(2px);
+    background: color-mix(in srgb, var(--overlay) 45%, transparent);
+    animation: fade-in 120ms ease-out backwards;
+  }
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes menu-in {
+    from {
+      opacity: 0;
+    }
   }
   .fab-menu {
     position: fixed;
@@ -525,10 +641,11 @@
     gap: 2px;
     width: min(240px, calc(100vw - 32px));
     padding: var(--space-2);
-    border: 1px solid var(--rule);
-    border-radius: var(--radius-3);
+    border: 0;
+    border-radius: 12px;
     background: var(--surface);
-    box-shadow: var(--shadow-3);
+    box-shadow: 0 0 0 1px rgb(0 0 0 / 0.06), 0 8px 24px rgb(0 0 0 / 0.14);
+    animation: menu-in 120ms ease-out backwards;
   }
   .fab-menu-title {
     padding: var(--space-1) var(--space-3) var(--space-2);
@@ -540,20 +657,28 @@
     display: flex;
     align-items: center;
     gap: var(--space-3);
-    min-height: 42px;
+    min-height: 38px;
     padding: 0 var(--space-3);
     border: 0;
-    border-radius: var(--radius-2);
+    border-radius: 8px;
     background: transparent;
     color: var(--ink);
     font-size: var(--text-sm);
     text-align: left;
   }
-  .fab-item:hover {
-    background: var(--surface-2);
+  /* macOS menus: the hovered item fills with the accent. */
+  .fab-item:hover,
+  .fab-item:focus-visible {
+    background: var(--accent);
+    color: var(--accent-ink);
+    outline: none;
   }
   .fab-item :global(svg) {
-    color: var(--ink-3);
+    color: var(--ink-2);
+  }
+  .fab-item:hover :global(svg),
+  .fab-item:focus-visible :global(svg) {
+    color: inherit;
   }
   .shortcut-list {
     display: flex;
@@ -578,16 +703,64 @@
     font-size: 10px;
   }
   @media (min-width: 900px) {
+    /* Zen: the chrome takes a light tint of the current programme colour. */
+    :global(body) {
+      background: var(--chrome-tint);
+    }
     .scrim {
       display: none;
     }
+    /* Zen / Helium: the page is one floating, rounded frame beside the
+       sidebar. It scrolls on its own, so the chrome never moves. */
     .main-wrap {
-      margin-left: var(--sidebar-w);
-      padding-bottom: var(--space-6);
-      transition: margin-left var(--motion);
+      --view-h: calc(100dvh - 2 * var(--frame-gap));
+      position: fixed;
+      top: var(--frame-gap);
+      right: var(--frame-gap);
+      bottom: var(--frame-gap);
+      left: var(--sidebar-w);
+      z-index: 41;
+      padding-bottom: calc(var(--space-6) + 40px);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      border-radius: var(--frame-radius);
+      background: var(--frame);
+      box-shadow: var(--frame-shadow);
+      transition: left var(--motion-smooth);
     }
+    /* Zen collapsed: the sidebar floats in on demand, the page takes the room. */
     .app.collapsed .main-wrap {
+      left: var(--frame-gap);
+    }
+    /* Classic: the page sits directly on the canvas beside a solid sidebar. */
+    :global(:root[data-layout='classic'] body) {
+      background: var(--bg);
+    }
+    :global(:root[data-layout='classic']) .main-wrap {
+      position: static;
+      margin-left: var(--sidebar-w);
+      overflow: visible;
+      border-radius: 0;
+      background: transparent;
+      box-shadow: none;
+      transition: margin-left var(--motion-smooth);
+    }
+    :global(:root[data-layout='classic']) .app.collapsed .main-wrap {
       margin-left: var(--sidebar-w-collapsed);
+    }
+    :global(:root[data-layout='classic']) .fab {
+      bottom: var(--space-6);
+      right: var(--space-6);
+    }
+    :global(:root[data-layout='classic']) .fab-menu {
+      bottom: calc(var(--space-6) + 66px);
+      right: var(--space-6);
+    }
+    /* Focus mode takes the whole window. */
+    :global(body.pomodoro-immersive) .main-wrap {
+      inset: 0;
+      border-radius: 0;
+      box-shadow: none;
     }
     .mobile-head {
       display: none;
@@ -596,12 +769,22 @@
       padding: var(--space-6) var(--space-6) var(--space-8);
     }
     .fab {
-      bottom: var(--space-6);
-      right: var(--space-6);
+      bottom: calc(var(--space-5) + var(--frame-gap));
+      right: calc(var(--space-5) + var(--frame-gap));
     }
     .fab-menu {
-      bottom: calc(var(--space-6) + 66px);
-      right: var(--space-6);
+      bottom: calc(var(--space-5) + var(--frame-gap) + 66px);
+      right: calc(var(--space-5) + var(--frame-gap));
+    }
+    /* Desktop: capture lives in the sidebar, next to search. */
+    .fab {
+      display: none;
+    }
+    .fab-menu.from-sidebar {
+      top: 56px;
+      bottom: auto;
+      left: 12px;
+      right: auto;
     }
   }
 </style>

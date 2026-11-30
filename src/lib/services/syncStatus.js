@@ -167,7 +167,7 @@ export function translateSyncError(error) {
   if (code === 'OFFLINE' || /failed to fetch|networkerror|network request failed|offline|econn|enotfound|timeout/i.test(msg)) {
     return {
       code: 'NETWORK',
-      title: 'Keine Internetverbindung — Änderungen warten auf den Sync.',
+      title: 'Keine Internetverbindung. Die Änderungen warten auf den Sync.',
       action: 'Study Hub speichert weiter auf diesem Gerät und synchronisiert automatisch, sobald die Verbindung zurück ist.',
       technical,
     };

@@ -5,6 +5,7 @@
   import { searchAll, totalResults } from '../data/search.js';
   import { norm } from '../data/wikiLinks.js';
   import { navigate, notePath, modulePath } from '../router.js';
+  import { persistedStore } from '../stores/viewPrefs.js';
   import Icon from './Icon.svelte';
 
   export let open = false;
@@ -19,6 +20,11 @@
   let wasOpen = false;
   let previousOverflow = null;
   let lastFocused = null;
+
+  /** Device-level memory: what the user opens most and most recently. */
+  const usage = persistedStore('studyhub_palette_usage', { counts: {}, recent: [] });
+  /* Explicit reactive dependency so Svelte re-ranks when memory changes. */
+  $: usageCounts = $usage.counts || {};
 
   const navigation = [
     { id: 'nav-today', label: 'Heute', group: 'Gehen', icon: 'today', href: '#/' },
@@ -75,19 +81,53 @@
     return String(v || '').toLowerCase();
   }
 
-  const recentItems = () =>
-    [...($appState.notes || [])]
-      .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))
-      .slice(0, 7)
-      .map((n) => ({ id: `note-${n.id}`, label: n.title || 'Ohne Titel', group: 'Zuletzt', icon: 'notes', href: `#${notePath(n.id)}` }));
+  /** English aliases for the German command labels. */
+  const COMMAND_ALIASES = {
+    'new note': 'neue notiz', note: 'notiz', notes: 'notizen',
+    'new homework': 'neue hausaufgabe', homework: 'hausaufgaben', task: 'hausaufgaben',
+    'new exam': 'neue prüfung', exam: 'prüfungen', exams: 'prüfungen',
+    'new module': 'neues modul', module: 'module', modules: 'module',
+    'new link': 'neuer link', link: 'links', links: 'links',
+    today: 'heute', calendar: 'kalender', focus: 'fokus', settings: 'einstellungen',
+    export: 'json exportieren', save: 'speichern', search: 'suche',
+  };
+
+  function matchesCommand(item, query) {
+    const q = normText(query);
+    const alias = COMMAND_ALIASES[q];
+    const label = normText(item.label);
+    const group = normText(item.group);
+    return label.includes(q) || group.includes(q) || (alias ? label.includes(alias) || group.includes(alias) : false);
+  }
+
+  $: recentItems = [...($appState.notes || [])]
+    // Frequently opened notes float up; edits still matter.
+    .sort((a, b) => (usageCounts[`note-${b.id}`] * 1e12 + (b.updatedAt || 0)) - (usageCounts[`note-${a.id}`] * 1e12 + (a.updatedAt || 0)))
+    .slice(0, 7)
+    .map((n) => ({
+      id: `note-${n.id}`,
+      label: n.title || 'Ohne Titel',
+      group: usageCounts[`note-${n.id}`] ? 'Oft geöffnet' : 'Zuletzt',
+      icon: 'notes',
+      href: `#${notePath(n.id)}`,
+    }));
+
+  /** Personalised suggestions from the command memory. */
+  $: suggestedItems = usageCounts
+    ? [...navigationItems, ...creates, ...actions]
+        .filter((item) => usageCounts[item.id] > 0)
+        .sort((a, b) => usageCounts[b.id] - usageCounts[a.id])
+        .slice(0, 4)
+        .map((item) => ({ ...item, group: 'Für dich' }))
+    : [];
 
   $: q = normText(query);
   $: navigationItems = $aiReady ? [...navigation, assistantNav] : navigation;
   $: commandItems = notesOnly
     ? []
-    : [...navigationItems, ...creates, ...actions].filter(
-        (item) => !q || normText(item.label).includes(q) || normText(item.group).includes(q),
-      );
+    : [...navigationItems, ...creates, ...actions]
+        .filter((item) => !q || matchesCommand(item, q))
+        .sort((a, b) => (usageCounts[b.id] || 0) - (usageCounts[a.id] || 0));
   $: results = q ? searchAll($appState, query, notesOnly ? 8 : 5) : { notes: [], homework: [], modules: [], exams: [], links: [] };
   $: resultItems = notesOnly
     ? results.notes.map((n) => ({ id: `note-${n.id}`, label: n.title || 'Ohne Titel', group: 'Notizen', icon: 'notes', href: `#${notePath(n.id)}` }))
@@ -109,10 +149,15 @@
   $: items = notesOnly
     ? q
       ? [...resultItems, ...(createItem ? [createItem] : [])]
-      : recentItems()
+      : recentItems
     : q
       ? [...commandItems, ...resultItems]
-      : [...creates, ...navigationItems, ...actions];
+      : [
+          ...suggestedItems,
+          ...creates.filter((i) => !suggestedItems.some((s) => s.id === i.id)),
+          ...navigationItems.filter((i) => !suggestedItems.some((s) => s.id === i.id)),
+          ...actions.filter((i) => !suggestedItems.some((s) => s.id === i.id)),
+        ];
 
   $: if (activeIndex >= items.length) activeIndex = Math.max(0, items.length - 1);
 
@@ -120,8 +165,19 @@
     dispatch('close');
   }
 
+  function remember(item) {
+    if (!item?.id) return;
+    const counts = { ...($usage.counts || {}) };
+    counts[item.id] = (counts[item.id] || 0) + 1;
+    usage.set({
+      counts,
+      recent: [item.id, ...($usage.recent || []).filter((id) => id !== item.id)].slice(0, 30),
+    });
+  }
+
   function run(item) {
     if (!item) return;
+    remember(item);
     close();
     if (item.createNote) {
       const created = createNote({ title: item.createNote });
@@ -146,6 +202,10 @@
     } else if (event.key === 'Enter') {
       event.preventDefault();
       run(items[activeIndex]);
+    } else if ((event.metaKey || event.ctrlKey) && /^[1-9]$/.test(event.key)) {
+      event.preventDefault();
+      const target = Number(event.key) - 1;
+      if (items[target]) run(items[target]);
     } else if (event.key === 'Tab' && paletteEl) {
       const focusables = [...paletteEl.querySelectorAll('button:not([disabled]), input:not([disabled]), a[href]')].filter(
         (el) => el.getClientRects().length > 0,
@@ -175,7 +235,9 @@
   <div class="overlay" role="presentation" on:click|self={close}>
     <div class="palette" bind:this={paletteEl} role="dialog" aria-modal="true" aria-label={notesOnly ? 'Notiz öffnen' : 'Befehlspalette'} tabindex="-1" on:keydown={onKeydown}>
       <div class="search-row">
-        <Icon name={notesOnly ? 'notes' : 'search'} />
+        <span class="search-icon" aria-hidden="true">
+          <Icon name={notesOnly ? 'notes' : 'search'} size={17} />
+        </span>
         <input
           bind:this={inputEl}
           bind:value={query}
@@ -187,7 +249,13 @@
           aria-activedescendant={items[activeIndex] ? `palette-item-${activeIndex}` : undefined}
           autocomplete="off"
         />
-        <kbd>Esc</kbd>
+        {#if query}
+          <button class="clear" type="button" aria-label="Suche löschen" on:click={() => { query = ''; activeIndex = 0; inputEl?.focus(); }}>
+            <Icon name="x" size={14} />
+          </button>
+        {:else}
+          <kbd>Esc</kbd>
+        {/if}
       </div>
 
       <div class="results" id="palette-list" role="listbox" aria-label="Ergebnisse">
@@ -219,8 +287,9 @@
       <footer class="palette-foot">
         <span><kbd>↑</kbd><kbd>↓</kbd> wählen</span>
         <span><kbd>↵</kbd> öffnen</span>
-        <span><kbd>?</kbd> Hilfe</span>
-        <span class="muted">{q ? `${notesOnly ? results.notes.length : totalResults(results)} Treffer` : notesOnly ? 'zuletzt bearbeitet' : ''}</span>
+        <span><kbd>1–9</kbd> direkt</span>
+        <span><kbd>Esc</kbd> schliessen</span>
+        <span class="muted count">{q ? `${notesOnly ? results.notes.length : totalResults(results)} Treffer` : notesOnly ? 'Zuletzt bearbeitet' : 'Für dich'}</span>
       </footer>
     </div>
   </div>
@@ -236,7 +305,6 @@
     justify-content: center;
     padding: var(--space-4);
     background: var(--overlay);
-    backdrop-filter: blur(4px);
     overscroll-behavior: contain;
   }
   @media (min-width: 640px) {
@@ -260,51 +328,99 @@
     display: flex;
     align-items: center;
     gap: var(--space-3);
-    padding: var(--space-3) var(--space-4);
-    border-bottom: 1px solid var(--rule);
+    margin: var(--space-2) var(--space-2) 0;
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius-soft);
+    background: var(--surface-soft);
     color: var(--ink-3);
+    transition: border-color var(--motion), box-shadow var(--motion), background var(--motion);
   }
   .search-row:focus-within {
-    box-shadow: inset 0 -2px 0 var(--accent);
+    border-color: var(--accent);
+    background: var(--surface);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+  .search-icon {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    flex: none;
+    border-radius: var(--radius-2);
+    background: var(--surface);
+    color: var(--accent-strong);
   }
   .search-input {
     flex: 1;
-    min-height: 40px;
+    min-width: 0;
+    min-height: 36px;
     border: 0;
     background: transparent;
     color: var(--ink);
-    font-size: var(--text-lg);
+    font-size: var(--text-base);
     outline: none;
+  }
+  .search-input::placeholder {
+    color: var(--ink-3);
+  }
+  .clear {
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    flex: none;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--surface-2);
+    color: var(--ink-2);
+    cursor: pointer;
+  }
+  .clear:hover {
+    background: var(--surface-tint);
+    color: var(--ink);
   }
   .results {
     padding: var(--space-2);
+    padding-top: var(--space-3);
     overflow: auto;
   }
   .group {
-    padding: var(--space-3) var(--space-3) var(--space-1);
-    font-size: 0.75rem;
-    font-weight: 600;
-    color: var(--ink-2);
+    padding: var(--space-2) var(--space-3) var(--space-1);
+    font-size: 0.8125rem;
+    font-weight: 650;
+    letter-spacing: -0.01em;
+    color: var(--ink);
   }
   .item {
     display: flex;
     align-items: center;
     gap: var(--space-3);
     width: 100%;
-    min-height: 40px;
+    min-height: 42px;
     padding: var(--space-2) var(--space-3);
     border: 0;
     border-radius: var(--radius-2);
     background: transparent;
-    color: var(--ink);
+    color: var(--ink-2);
     font-size: var(--text-sm);
     text-align: left;
+    transition: background var(--motion), color var(--motion);
+  }
+  .item :global(svg) {
+    color: var(--ink-3);
   }
   .item span {
     flex: 1;
   }
+  .item:hover,
   .item.active {
     background: var(--accent-soft);
+    color: var(--accent-strong);
+  }
+  .item:hover :global(svg),
+  .item.active :global(svg) {
     color: var(--accent-strong);
   }
   kbd {
@@ -323,10 +439,22 @@
   }
   .palette-foot {
     display: flex;
-    gap: var(--space-4);
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-3);
     padding: var(--space-2) var(--space-4);
     border-top: 1px solid var(--rule);
-    font-size: var(--text-xs);
+    background: var(--surface-soft);
+    font-size: 0.8125rem;
     color: var(--ink-2);
+  }
+  .palette-foot > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+  }
+  .palette-foot .count {
+    margin-left: auto;
+    white-space: nowrap;
   }
 </style>
