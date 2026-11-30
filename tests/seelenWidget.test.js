@@ -63,6 +63,11 @@ describe('widget snapshot for Seelen UI', () => {
     expect(d.sections.focus).toBe(true);
     expect(normalizeWidgetDisplay({ accent: '#14B8A6' }).accent).toBe('#14b8a6');
   });
+
+  it('keeps the island behaviour switches and defaults them on', () => {
+    expect(normalizeWidgetDisplay(undefined)).toMatchObject({ hoverPeek: true, autoPeek: true });
+    expect(normalizeWidgetDisplay({ hoverPeek: false, autoPeek: 'nein' })).toMatchObject({ hoverPeek: false, autoPeek: true });
+  });
 });
 
 describe('Seelen widget bundle in public/seelen', () => {
@@ -86,5 +91,14 @@ describe('Seelen widget bundle in public/seelen', () => {
     expect(yml).toMatch(/^html: \|2-$/m);
     expect(yml).toMatch(/^js: \|2-$/m);
     expect(yml).toMatch(/^css: \|2-$/m);
+    expect(yml).toContain('key: always-on-top');
+  });
+
+  it('builds the three island layers and keeps the closed ones inert', () => {
+    const html = widgetFile('index.html');
+    for (const id of ['pill', 'peek', 'panel']) expect(html).toContain(`id="${id}"`);
+    expect(html).toMatch(/id="peek"[^>]*\binert\b/);
+    expect(html).toMatch(/id="panel"[^>]*\binert\b/);
+    expect(widgetFile('index.css')).toMatch(/prefers-reduced-motion: reduce/);
   });
 });
