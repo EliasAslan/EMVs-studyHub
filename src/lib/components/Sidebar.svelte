@@ -4,7 +4,7 @@
   import { aiReady } from '../stores/ai.js';
   import { openPalette } from '../stores/ui.js';
   import { route, navigate, modulePath } from '../router.js';
-  import { persistedStore } from '../stores/viewPrefs.js';
+  import { persistedStore, layoutPref } from '../stores/viewPrefs.js';
   import { todayKey } from '../data/dates.js';
   import Icon from './Icon.svelte';
   import { hint } from '../actions/hint.js';
@@ -46,8 +46,32 @@
   $: programs = $appState.programs || [];
   $: currentProgramId = $appState.settings.currentProgramId || programs[0]?.id;
   $: collapsed = !!$appState.settings.navCollapsed;
-  // The rail only exists on desktop; the mobile drawer always shows full labels.
-  $: compact = collapsed && isDesktop;
+  $: zen = $layoutPref.mode !== 'classic';
+  // Collapsing on desktop: Zen hides the sidebar and reveals it from the left
+  // edge (like Zen browser's compact mode); Klassisch keeps an icon rail.
+  // The mobile drawer always shows full labels.
+  $: compact = collapsed && isDesktop && !zen;
+  $: hidden = collapsed && isDesktop && zen;
+  $: if (!hidden) peek = false;
+  // Tiles are the Zen look; Klassisch lists the same places as plain rows.
+  $: showTiles = zen && !compact;
+
+  let peek = false;
+  let peekTimer = null;
+
+  function showPeek() {
+    clearTimeout(peekTimer);
+    peek = true;
+  }
+
+  function hidePeekSoon() {
+    clearTimeout(peekTimer);
+    peekTimer = setTimeout(() => (peek = false), 280);
+  }
+
+  function onFocusOut(event) {
+    if (hidden && !event.currentTarget.contains(event.relatedTarget)) hidePeekSoon();
+  }
   $: modulesCollapsed = !!$modulePrefs.collapsed;
   $: openCount = $openHomework.length;
   $: today = todayKey(new Date());
@@ -60,12 +84,15 @@
   $: activeModuleId = $route.name === 'module' ? $route.id : null;
   $: name = $route.name;
 
-  // The four places used every day. Counts only where they ask for action.
+  $: examCount = ($appState.exams || []).filter((e) => e.date && e.date >= today).length;
+  $: noteCount = ($appState.notes || []).length;
+
+  // The four places used every day, as Reminders-style tiles.
   $: places = [
-    { key: 'today', href: '#/', label: 'Heute', icon: 'today', count: dueNow, countLabel: 'fällig', active: name === 'today' },
-    { key: 'homework', href: '#/homework', label: 'Hausaufgaben', icon: 'homework', count: openCount, countLabel: 'offen', active: name === 'homework' },
-    { key: 'exams', href: '#/exams', label: 'Prüfungen', icon: 'exams', count: 0, active: name === 'exams' },
-    { key: 'notes', href: '#/notes', label: 'Notizen', icon: 'notes', count: 0, active: name === 'notes' || name === 'note' },
+    { key: 'today', href: '#/', label: 'Heute', icon: 'today', color: 'var(--sys-blue)', count: dueNow, countLabel: 'fällig', active: name === 'today' },
+    { key: 'homework', href: '#/homework', label: 'Hausaufgaben', icon: 'homework', color: 'var(--sys-orange)', count: openCount, countLabel: 'offen', active: name === 'homework' },
+    { key: 'exams', href: '#/exams', label: 'Prüfungen', icon: 'exams', color: 'var(--sys-red)', count: examCount, countLabel: 'geplant', active: name === 'exams' },
+    { key: 'notes', href: '#/notes', label: 'Notizen', icon: 'notes', color: 'var(--sys-gray)', count: noteCount, countLabel: 'Notizen', active: name === 'notes' || name === 'note' },
   ];
 
   // Opening a module from search/Today should bring its program into view.
@@ -92,6 +119,7 @@
   }
 
   function toggleCollapsed() {
+    peek = false;
     updateSettings({ navCollapsed: !collapsed });
   }
 
@@ -139,6 +167,12 @@
 <aside
   class="sidebar"
   class:collapsed={compact}
+  class:hidden
+  class:peek
+  on:mouseenter={() => hidden && showPeek()}
+  on:mouseleave={() => hidden && hidePeekSoon()}
+  on:focusin={() => hidden && showPeek()}
+  on:focusout={onFocusOut}
   class:open
   aria-label="Hauptnavigation"
   id="app-sidebar"
@@ -155,8 +189,8 @@
         class="collapse"
         type="button"
         on:click={toggleCollapsed}
-        aria-label={compact ? 'Sidebar ausklappen' : 'Sidebar einklappen'}
-        use:hint={{ text: compact ? 'Sidebar ausklappen' : 'Sidebar einklappen' }}
+        aria-label={collapsed ? 'Sidebar anheften' : 'Sidebar einklappen'}
+        use:hint={{ text: collapsed ? 'Sidebar anheften' : 'Sidebar einklappen' }}
       >
         <Icon name="sidebar" size={18} />
       </button>
@@ -183,6 +217,24 @@
     {/if}
   </button>
 
+  {#if showTiles}
+    <div class="tiles" use:closeDrawerOnNavigation>
+      {#each places as place (place.key)}
+        <a
+          class="tile"
+          class:active={place.active}
+          href={place.href}
+          style:--tile={place.color}
+          aria-current={place.active ? 'page' : undefined}
+        >
+          <span class="tile-icon" aria-hidden="true"><Icon name={place.icon} size={14} stroke={2.2} /></span>
+          <span class="tile-count">{place.count}</span>
+          <span class="tile-label">{place.label}</span>
+        </a>
+      {/each}
+    </div>
+  {/if}
+
   <nav class="nav-scroll" bind:this={navEl} aria-label="Seiten" use:closeDrawerOnNavigation>
     <span
       class="indicator"
@@ -193,6 +245,7 @@
       aria-hidden="true"
     ></span>
 
+    {#if !showTiles}
     {#each places as place (place.key)}
       <a
         class="nav-link"
@@ -207,6 +260,7 @@
         {#if place.count}<span class="nav-count" aria-hidden={compact ? 'true' : undefined}>{place.count}</span>{/if}
       </a>
     {/each}
+    {/if}
 
     {#if !compact}
       <button class="section-head" type="button" aria-expanded={!modulesCollapsed} on:click={toggleModules}>
@@ -329,6 +383,10 @@
     {/if}
   </div>
 </aside>
+
+{#if hidden && !peek}
+  <div class="peek-zone" aria-hidden="true" on:mouseenter={showPeek}></div>
+{/if}
 
 <style>
   .sidebar {
@@ -551,6 +609,70 @@
   .quiet {
     color: var(--ink-2);
   }
+  /* Tiles: quiet fill, a small coloured glyph, the count and the name. */
+  .tiles {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    flex: none;
+  }
+  .tile {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    row-gap: 8px;
+    min-width: 0;
+    padding: 9px 10px 8px;
+    border-radius: 10px;
+    background: var(--chrome-hover);
+    color: var(--ink);
+    text-decoration: none;
+    transition: background var(--motion-quick);
+  }
+  .tile:hover {
+    background: var(--chrome-active);
+    color: var(--ink);
+  }
+  .tile.active {
+    background: var(--frame);
+    box-shadow: 0 0 0 1px var(--frame-edge);
+  }
+  :global(:root[data-layout='classic']) .tile {
+    background: var(--surface-2);
+  }
+  :global(:root[data-layout='classic']) .tile.active {
+    background: var(--accent-soft);
+    box-shadow: none;
+  }
+  .tile-icon {
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--tile);
+    color: #fff;
+  }
+  .tile-count {
+    justify-self: end;
+    color: var(--ink);
+    font-size: 1.0625rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+  }
+  .tile-label {
+    grid-column: 1 / -1;
+    overflow: hidden;
+    color: var(--ink-2);
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .tile.active .tile-label {
+    color: var(--ink);
+  }
   .nav-label {
     flex: 1;
     min-width: 0;
@@ -668,6 +790,10 @@
     font-variant-numeric: tabular-nums;
   }
   .rail-code {
+    max-width: 36px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     font-size: 0.6875rem;
     font-weight: 650;
     letter-spacing: 0.01em;
@@ -828,6 +954,38 @@
     box-shadow: none;
   }
 
+  /* Zen collapsed: the sidebar waits off-screen and floats in over the page
+     while the pointer is at the left edge or focus is inside it. */
+  .peek-zone {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 69;
+    width: 10px;
+  }
+  @media (min-width: 900px) {
+    .sidebar.hidden {
+      top: var(--frame-gap);
+      bottom: var(--frame-gap);
+      left: var(--frame-gap);
+      z-index: 70;
+      height: auto;
+      border-radius: 12px;
+      background: var(--chrome);
+      box-shadow: 0 0 0 1px var(--frame-edge), 0 16px 48px rgb(0 0 0 / 0.22);
+      transform: translateX(calc(-100% - 2 * var(--frame-gap)));
+      transition: transform 200ms var(--ease-out);
+    }
+    .sidebar.hidden.peek {
+      transform: none;
+    }
+  }
+  @media (min-width: 900px) and (prefers-reduced-motion: reduce) {
+    .sidebar.hidden {
+      transition: none;
+    }
+  }
   @media (min-width: 900px) {
     .sidebar {
       background: transparent;

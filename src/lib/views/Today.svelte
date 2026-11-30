@@ -13,7 +13,7 @@
     moduleTitle,
     openHomework,
   } from '../stores/app.js';
-  import { navigate } from '../router.js';
+  import { navigate, notePath } from '../router.js';
   import {
     subscribePomodoro,
     getPomodoroPrefs,
@@ -36,6 +36,7 @@
     daysUntil,
     parseDateKey,
     formatDate,
+    dateKey,
     formatTimeRange,
     relativeDayLabel,
     WEEKDAYS,
@@ -43,9 +44,7 @@
   import { nextLesson, lessonLabel } from '../data/schedule.js';
   import { defaultLinkColor } from '../data/entities.js';
   import Checklist from '../components/Checklist.svelte';
-  import NoteCard from '../components/NoteCard.svelte';
   import QuickCapture from '../components/QuickCapture.svelte';
-  import EmptyState from '../components/EmptyState.svelte';
   import Icon from '../components/Icon.svelte';
 
   let captureOpen = false;
@@ -213,6 +212,11 @@
     return pick.item.dueDate ? formatDate(pick.item.dueDate, 'short') : '';
   }
 
+  function moduleCode(id) {
+    const m = ($appState.modules || []).find((x) => x.id === id);
+    return m ? m.code || m.title : '';
+  }
+
   function openCapture(mode) {
     captureMode = mode;
     captureOpen = true;
@@ -250,14 +254,14 @@
       <span class="backup-text">
         {pendingChanges} {pendingChanges === 1 ? 'Änderung ist' : 'Änderungen sind'} noch nicht in der Cloud.
       </span>
-      <span class="backup-action">Jetzt sichern <Icon name="chevronRight" size={14} /></span>
+      <span class="backup-action">Jetzt sichern</span>
     </a>
   {/if}
 
   {#if !focusOnly}
     <nav class="week" aria-label="Die nächsten sieben Tage">
       {#each week as day (day.key)}
-        <a class="week-day" class:is-today={day.isToday} class:busy={day.homework || day.exams} href="#/calendar" title={day.label}>
+        <a class="week-day" class:is-today={day.isToday} href="#/calendar" title={day.label}>
           <span class="wd">{day.weekday}</span>
           <span class="dn">{day.day}</span>
           <span class="sr-only">{day.detail}</span>
@@ -270,177 +274,167 @@
     </nav>
   {/if}
 
-  <div class="layout">
-    <div class="col-main">
-      {#if hero || showExamLine}
-        <div class="hero-stack">
-          {#if hero}
-            <section class="hero" aria-labelledby="hero-title">
-              <h2 id="hero-title">{hero.item.title}</h2>
-              <p class="hero-meta">
-                {#if hero.kind === 'exam'}<span>Prüfung</span>{/if}
-                {#if heroModule}
-                  <span class="mod"><i style:background={heroModule.accent || 'var(--accent)'} aria-hidden="true"></i>{heroModule.code || moduleTitle($appState, heroModule.id)}</span>
-                {/if}
-                {#if heroDueLabel(hero)}<span>{heroDueLabel(hero)}</span>{/if}
-                <span class="due" class:urgent={heroUrgent}>{heroReasonLabel(hero)}</span>
-              </p>
-              <div class="hero-actions">
-                {#if hero.kind === 'homework'}
-                  <button class="btn btn-primary" type="button" on:click={completeHero}>
-                    <Icon name="check" size={16} stroke={2.2} /> Erledigen
-                  </button>
-                  {#if hero.days !== null && hero.days <= 0}
-                    <button class="btn" type="button" on:click={postponeHero}>Auf morgen</button>
-                  {/if}
-                  <a class="btn btn-ghost all-tasks" href="#/homework">Alle Aufgaben</a>
-                {:else}
-                  <a class="btn btn-primary" href="#/exams">Prüfung öffnen</a>
-                {/if}
-              </div>
-            </section>
-          {/if}
-
-          {#if showExamLine}
-            <a class="exam-line" href="#/exams">
-              <span class="exam-main">
-                <span class="exam-kind">Nächste Prüfung</span>
-                <strong>{nextExam.title}</strong>
-              </span>
-              <span class="exam-when">
-                <strong>{relativeDayLabel(nextExam.date)}</strong>
-                <span>{formatDate(nextExam.date, 'short')}</span>
-              </span>
-              <Icon name="chevronRight" size={15} />
-            </a>
-          {/if}
-        </div>
-      {:else if !focusOnly}
-        <section class="all-clear" aria-label="Alles erledigt">
-          <h2>Alles erledigt</h2>
-          <p>Keine offenen Aufgaben und keine Prüfung in den nächsten zwei Wochen.</p>
+  {#if hero || showExamLine}
+    <div class="next">
+      {#if hero}
+        <section class="hero" aria-labelledby="hero-title">
+          <h2 id="hero-title">{hero.item.title}</h2>
+          <p class="hero-meta">
+            {#if hero.kind === 'exam'}<span>Prüfung</span>{/if}
+            {#if heroModule}
+              <span class="mod"><i style:background={heroModule.accent || 'var(--accent)'} aria-hidden="true"></i>{heroModule.code || moduleTitle($appState, heroModule.id)}</span>
+            {/if}
+            {#if heroDueLabel(hero)}<span>{heroDueLabel(hero)}</span>{/if}
+            <span class="due" class:urgent={heroUrgent}>{heroReasonLabel(hero)}</span>
+          </p>
+          <div class="hero-actions">
+            {#if hero.kind === 'homework'}
+              <button class="btn btn-primary" type="button" on:click={completeHero}>
+                <Icon name="check" size={16} stroke={2.2} /> Erledigen
+              </button>
+              {#if hero.days !== null && hero.days <= 0}
+                <button class="btn" type="button" on:click={postponeHero}>Auf morgen</button>
+              {/if}
+            {:else}
+              <a class="btn btn-primary" href="#/exams">Prüfung öffnen</a>
+            {/if}
+          </div>
         </section>
       {/if}
 
-      <section class="block" aria-labelledby="checklist-title">
-        <div class="section-title">
-          <h2 id="checklist-title">Aufgaben</h2>
-          <span class="count" aria-live="polite">{remaining === 0 ? 'alles erledigt' : `${remaining} offen`}</span>
-        </div>
-        <div class="panel">
-          <Checklist
-            items={checklist.items}
-            on:toggle={(e) => toggleChecklistItem(e.detail)}
-            on:add={(e) => addChecklistItem(e.detail)}
-            on:remove={(e) => deleteChecklistItem(e.detail.id)}
-          />
-        </div>
-      </section>
-
-      {#if !focusOnly}
-        <section class="block" aria-labelledby="notes-title">
-          <div class="section-title">
-            <h2 id="notes-title">Zuletzt bearbeitet</h2>
-            <a href="#/notes" class="quiet-link">Alle Notizen</a>
-          </div>
-          {#if recent.length}
-            <div class="notes-grid">
-              {#each recent as note (note.id)}
-                <NoteCard {note} />
-              {/each}
-            </div>
-          {:else}
-            <EmptyState
-              title="Noch keine Notizen"
-              text="Eine kurze Notiz reicht."
-              actionLabel="Notiz erfassen"
-              action={() => openCapture('note')}
-            />
-          {/if}
-        </section>
+      {#if showExamLine}
+        <a class="exam-line" href="#/exams">
+          <span class="exam-main">
+            <span class="exam-kind">Nächste Prüfung</span>
+            <strong>{nextExam.title}</strong>
+          </span>
+          <span class="exam-when">{relativeDayLabel(nextExam.date)}, {formatDate(nextExam.date, 'short')}</span>
+          <Icon name="chevronRight" size={15} />
+        </a>
       {/if}
     </div>
+  {:else if !focusOnly}
+    <p class="all-clear">
+      <strong>Alles erledigt.</strong>
+      Keine offenen Aufgaben und keine Prüfung in den nächsten zwei Wochen.
+    </p>
+  {/if}
 
-    <aside class="col-side" aria-label="Kontext">
-      <section class="focus-card" class:running={timerRunning} aria-label="Fokus-Timer">
-        <div class="focus-top">
-          <div class="focus-copy">
-            <strong>{timerHeadline}</strong>
-            <span>{timerRound}</span>
-          </div>
-        </div>
-        <div class="focus-bottom">
-          <span class="focus-clock">{timerClock}</span>
-          <button class="btn btn-primary focus-action" type="button" on:click={handleTimerAction}>
-            {timerActionLabel}
-          </button>
-        </div>
-        {#if timerState}
-          <span class="focus-track" aria-hidden="true">
-            <span style={`transform: scaleX(${Math.max(0, Math.min(1, timerProgress / 100))})`}></span>
-          </span>
-        {/if}
-      </section>
+  <section class="section" aria-labelledby="checklist-title">
+    <div class="section-head">
+      <h2 id="checklist-title">Aufgaben</h2>
+      <span class="aside" aria-live="polite">{remaining === 0 ? 'alles erledigt' : `${remaining} offen`}</span>
+    </div>
+    <Checklist
+      items={checklist.items}
+      on:toggle={(e) => toggleChecklistItem(e.detail)}
+      on:add={(e) => addChecklistItem(e.detail)}
+      on:remove={(e) => deleteChecklistItem(e.detail.id)}
+    />
+  </section>
 
-      {#if !focusOnly && upcoming}
-        <section class="block" aria-labelledby="lesson-title">
-          <div class="section-title">
-            <h2 id="lesson-title">Nächste Lektion</h2>
-            <a href="#/calendar" class="quiet-link">Stundenplan</a>
-          </div>
-          <a class="lesson-card" href="#/calendar">
-            <span class="lesson-day">{WEEKDAYS.find((d) => d.value === upcoming.lesson.dayOfWeek)?.short}</span>
-            <span class="lesson-main">
-              <strong>{lessonLabel($appState, upcoming.lesson)}</strong>
-              <span class="muted">
-                {formatTimeRange(upcoming.lesson.start, upcoming.lesson.end)}{#if upcoming.lesson.room}{' · '}{upcoming.lesson.room}{/if}
-              </span>
+  <section class="section" aria-label="Fokus-Timer">
+    <div class="section-head">
+      <h2>Fokus</h2>
+      <a href="#/focus" class="aside link">Verlauf</a>
+    </div>
+    <div class="focus-row" class:running={timerRunning}>
+      <span class="focus-clock">{timerClock}</span>
+      <span class="focus-copy">
+        <strong>{timerHeadline}</strong>
+        <span>{timerRound}</span>
+      </span>
+      <button class="btn focus-action" class:btn-primary={!timerRunning} type="button" on:click={handleTimerAction}>
+        {timerActionLabel}
+      </button>
+      {#if timerState}
+        <span class="focus-track" aria-hidden="true">
+          <span style={`transform: scaleX(${Math.max(0, Math.min(1, timerProgress / 100))})`}></span>
+        </span>
+      {/if}
+    </div>
+  </section>
+
+  {#if !focusOnly}
+    {#if upcoming}
+      <section class="section" aria-labelledby="lesson-title">
+        <div class="section-head">
+          <h2 id="lesson-title">Nächste Lektion</h2>
+          <a href="#/calendar" class="aside link">Stundenplan</a>
+        </div>
+        <a class="row" href="#/calendar">
+          <span class="row-main">
+            <strong>{lessonLabel($appState, upcoming.lesson)}</strong>
+            <span>
+              {WEEKDAYS.find((d) => d.value === upcoming.lesson.dayOfWeek)?.label},
+              {formatTimeRange(upcoming.lesson.start, upcoming.lesson.end)}{#if upcoming.lesson.room}, {upcoming.lesson.room}{/if}
             </span>
-            <span class="lesson-date" title={formatDate(upcoming.date, 'long')}>{lessonWhen ? lessonWhen.charAt(0).toUpperCase() + lessonWhen.slice(1) : formatDate(upcoming.date, 'short')}</span>
-          </a>
-        </section>
-      {/if}
+          </span>
+          <span class="row-end">{lessonWhen ? lessonWhen.charAt(0).toUpperCase() + lessonWhen.slice(1) : formatDate(upcoming.date, 'short')}</span>
+        </a>
+      </section>
+    {/if}
 
-      {#if !focusOnly}
-        <section class="block" aria-labelledby="links-title">
-          <div class="section-title">
-            <h2 id="links-title">Links</h2>
-            <a href="#/links" class="quiet-link">Alle Links</a>
-          </div>
-          {#if shortcuts.length}
-            <div class="link-list">
-              {#each shortcuts as link (link.id)}
-                <a class="link-row" href={link.url} target="_blank" rel="noopener noreferrer" style={`--link-color: ${link.color || defaultLinkColor(link.kind)}`}>
-                  <span class="link-icon"><Icon name={LINK_ICONS[link.kind] || 'links'} size={15} /></span>
-                  <span class="link-label">{link.label}</span>
-                </a>
-              {/each}
-            </div>
-          {:else}
-            <p class="panel muted small">Noch keine Links. <a class="quiet-link" href="#/links">Hinzufügen</a></p>
-          {/if}
-        </section>
+    <section class="section" aria-labelledby="notes-title">
+      <div class="section-head">
+        <h2 id="notes-title">Zuletzt bearbeitet</h2>
+        <a href="#/notes" class="aside link">Alle Notizen</a>
+      </div>
+      {#if recent.length}
+        <ul class="rows">
+          {#each recent as note (note.id)}
+            <li>
+              <a class="row" href="#{notePath(note.id)}">
+                <span class="row-main">
+                  <strong>{note.title || 'Ohne Titel'}</strong>
+                  {#if note.moduleId}<span>{moduleCode(note.moduleId)}</span>{/if}
+                </span>
+                <span class="row-end">{formatDate(dateKey(new Date(note.updatedAt || note.createdAt)), 'short')}</span>
+              </a>
+            </li>
+          {/each}
+        </ul>
+      {:else}
+        <p class="quiet">Noch keine Notizen. <button class="text-btn" type="button" on:click={() => openCapture('note')}>Notiz erfassen</button></p>
       {/if}
-    </aside>
-  </div>
+    </section>
+
+    {#if shortcuts.length}
+      <section class="section" aria-labelledby="links-title">
+        <div class="section-head">
+          <h2 id="links-title">Links</h2>
+          <a href="#/links" class="aside link">Alle Links</a>
+        </div>
+        <div class="links">
+          {#each shortcuts as link (link.id)}
+            <a class="link-item" href={link.url} target="_blank" rel="noopener noreferrer" style={`--link-color: ${link.color || defaultLinkColor(link.kind)}`}>
+              <Icon name={LINK_ICONS[link.kind] || 'links'} size={15} />
+              <span>{link.label}</span>
+            </a>
+          {/each}
+        </div>
+      </section>
+    {/if}
+  {/if}
 </div>
 
 <QuickCapture open={captureOpen} initialMode={captureMode} on:close={() => (captureOpen = false)} />
 
 <style>
+  /* One calm reading column. Sections are separated by space, headings and
+     hairlines; only the next task sits in a card. */
   .today {
-    container-type: inline-size;
     display: flex;
     flex-direction: column;
-    gap: var(--space-5);
-    max-width: 1180px;
-    margin-inline: auto;
+    gap: 48px;
+    max-width: 720px;
+    margin: 8px auto 0;
   }
 
   /* ---------- header ---------- */
   .page-head {
     display: flex;
-    align-items: flex-end;
+    align-items: flex-start;
     justify-content: space-between;
     gap: var(--space-4);
   }
@@ -449,20 +443,22 @@
   }
   h1 {
     font-family: var(--font-display);
-    font-size: clamp(1.75rem, 3vw, 2.125rem);
+    font-size: 2rem;
     font-weight: 700;
     letter-spacing: -0.01em;
   }
   .summary {
-    margin-top: 4px;
+    margin-top: 6px;
     color: var(--ink-2);
-    font-size: var(--text-sm);
+    font-size: var(--text-base);
+    line-height: 1.5;
   }
   .head-actions {
     display: flex;
     align-items: center;
     gap: var(--space-2);
     flex: none;
+    padding-top: 6px;
   }
   .quick-add,
   .focus-pill {
@@ -470,32 +466,29 @@
     align-items: center;
     justify-content: center;
     gap: 6px;
-    min-height: 36px;
-    padding: 0 var(--space-3);
-    border: 0;
-    border-radius: 999px;
-    background: var(--surface-2);
+    min-height: 34px;
+    padding: 0 12px;
+    border: 1px solid var(--rule);
+    border-radius: 8px;
+    background: var(--surface);
     color: var(--ink);
     font-size: var(--text-sm);
-    font-weight: 600;
-    transition: background var(--motion-quick), color var(--motion-quick), transform 100ms var(--ease-out);
-  }
-  .quick-add {
-    background: var(--surface);
-    box-shadow: 0 0 0 1px var(--rule);
+    font-weight: 550;
+    transition: background var(--motion-quick);
   }
   .quick-add:hover,
   .focus-pill:hover {
-    background: var(--surface-tint);
+    background: var(--surface-2);
   }
   .focus-pill {
-    width: 36px;
+    width: 34px;
     padding: 0;
     color: var(--ink-2);
   }
   .focus-pill.active {
-    background: var(--accent);
-    color: var(--accent-ink);
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--accent-strong);
   }
 
   /* ---------- cloud reminder ---------- */
@@ -503,29 +496,26 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-1) var(--space-2);
-    padding: 10px var(--space-3);
-    border-radius: 12px;
+    gap: var(--space-1) var(--space-3);
+    margin-top: -24px;
+    padding: 12px 16px;
+    border-radius: 10px;
     background: var(--warn-soft);
-    color: var(--warn);
+    color: var(--ink);
     font-size: var(--text-sm);
     text-decoration: none;
   }
   .backup-note .dot {
     flex: none;
-    background: currentColor;
+    background: var(--warn);
   }
   .backup-text {
     flex: 1 1 240px;
     min-width: 0;
-    color: var(--ink);
   }
   .backup-action {
-    display: inline-flex;
-    align-items: center;
-    gap: 2px;
     margin-left: auto;
-    flex: none;
+    color: var(--warn);
     font-weight: 600;
   }
   .backup-note:hover .backup-action {
@@ -533,29 +523,28 @@
     text-underline-offset: 3px;
   }
 
-  /* ---------- week strip ---------- */
+  /* ---------- week ---------- */
   .week {
     display: grid;
     grid-template-columns: repeat(7, minmax(0, 1fr));
-    gap: 2px;
-    padding: 6px;
-    border-radius: 12px;
-    background: var(--surface-soft);
+    margin-top: -16px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--rule);
   }
   .week-day {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 3px;
+    gap: 4px;
     min-width: 0;
-    padding: 6px 2px;
-    border-radius: 8px;
+    padding: 6px 0;
+    border-radius: 10px;
     color: var(--ink);
     text-decoration: none;
     transition: background var(--motion-quick);
   }
   .week-day:hover {
-    background: var(--surface-tint);
+    background: var(--surface-2);
     color: var(--ink);
   }
   .wd {
@@ -566,21 +555,30 @@
   .dn {
     display: grid;
     place-items: center;
-    width: 30px;
-    height: 30px;
+    width: 32px;
+    height: 32px;
     border-radius: 50%;
     font-size: 0.9375rem;
-    font-weight: 600;
+    font-weight: 550;
     font-variant-numeric: tabular-nums;
+  }
+  .week-day.is-today .wd {
+    color: var(--accent-strong);
+    font-weight: 600;
+  }
+  .week-day.is-today .dn {
+    background: var(--accent);
+    color: var(--accent-ink);
+    font-weight: 650;
   }
   .marks {
     display: flex;
     gap: 3px;
-    height: 6px;
+    height: 5px;
   }
   .marks i {
-    width: 6px;
-    height: 6px;
+    width: 5px;
+    height: 5px;
     border-radius: 50%;
   }
   .marks .hw {
@@ -589,18 +587,42 @@
   .marks .exam {
     background: var(--sys-red);
   }
-  .week-day.is-today {
-    color: var(--ink);
-  }
-  .week-day.is-today .wd {
-    color: var(--accent-strong);
-    font-weight: 600;
-  }
 
-
+  /* ---------- next task ---------- */
+  .next {
+    display: flex;
+    flex-direction: column;
+    border-radius: 14px;
+    background: var(--surface);
+    box-shadow: 0 0 0 1px var(--rule);
+    overflow: hidden;
+  }
+  .hero {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 28px 28px 24px;
+  }
+  .hero h2 {
+    font-family: var(--font-display);
+    font-size: 1.5rem;
+    font-weight: 650;
+    line-height: 1.25;
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+  }
+  .hero-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 10px;
+    color: var(--ink-2);
+    font-size: var(--text-sm);
+  }
   .hero-meta > * + *::before {
     content: '·';
-    margin-right: var(--space-2);
+    margin-right: 10px;
     color: var(--ink-3);
   }
   .mod {
@@ -619,100 +641,17 @@
     color: var(--warn);
     font-weight: 600;
   }
-  .week-day.is-today .dn {
-    background: var(--accent);
-    color: var(--accent-ink);
-  }
-
-  /* ---------- two columns ---------- */
-  .layout {
-    display: grid;
-    gap: var(--space-5);
-  }
-  .col-main,
-  .col-side {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-5);
-    min-width: 0;
-  }
-  .block {
-    min-width: 0;
-  }
-  .section-title h2 {
-    font-size: 1.0625rem;
-    font-weight: 650;
-    letter-spacing: -0.015em;
-  }
-  .count {
-    font-size: 0.8125rem;
-    color: var(--ink-2);
-    font-variant-numeric: tabular-nums;
-  }
-  .quiet-link {
-    font-size: 0.8125rem;
-    color: var(--ink-2);
-    text-decoration: none;
-  }
-  .quiet-link:hover,
-  .quiet-link:focus-visible {
-    color: var(--accent-strong);
-    text-decoration: underline;
-    text-underline-offset: 3px;
-  }
-  .panel {
-    padding: var(--space-3);
-    border-radius: var(--radius-soft);
-    background: var(--surface-soft);
-  }
-  .small {
-    font-size: 0.8125rem;
-  }
-
-  /* ---------- hero ---------- */
-  .hero-stack {
-    display: flex;
-    flex-direction: column;
-    border-radius: 14px;
-    background: var(--surface);
-    box-shadow: 0 0 0 1px var(--rule);
-    overflow: hidden;
-  }
-  .hero {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
-    padding: var(--space-5);
-  }
-  .hero h2 {
-    font-family: var(--font-display);
-    font-size: clamp(1.375rem, 2.4vw, 1.75rem);
-    font-weight: 650;
-    letter-spacing: -0.01em;
-    line-height: 1.2;
-    text-wrap: balance;
-    overflow-wrap: anywhere;
-  }
-  .hero-meta {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0 var(--space-2);
-    color: var(--ink-2);
-    font-size: var(--text-sm);
-  }
   .hero-actions {
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-2);
-    margin-top: var(--space-2);
+    margin-top: 10px;
   }
-
   .exam-line {
     display: flex;
     align-items: center;
     gap: var(--space-3);
-    padding: var(--space-3) var(--space-5);
+    padding: 16px 28px;
     border-top: 1px solid var(--rule);
     color: var(--ink);
     text-decoration: none;
@@ -730,103 +669,109 @@
     display: flex;
     flex: 1;
     flex-direction: column;
+    gap: 2px;
     min-width: 0;
   }
   .exam-kind {
     color: var(--ink-2);
-    font-size: 0.75rem;
-    font-weight: 600;
+    font-size: 0.8125rem;
   }
   .exam-main strong {
     overflow: hidden;
-    font-size: var(--text-sm);
-    font-weight: 650;
+    font-weight: 600;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
   .exam-when {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
     flex: none;
-    font-size: 0.75rem;
     color: var(--ink-2);
-  }
-  .exam-when strong {
-    color: var(--ink);
     font-size: var(--text-sm);
-    font-weight: 650;
   }
-
   .all-clear {
-    padding: var(--space-4) var(--space-5);
-    border-radius: 14px;
-    box-shadow: 0 0 0 1px var(--rule);
-  }
-  .all-clear h2 {
-    font-size: var(--text-lg);
-    font-weight: 650;
-  }
-  .all-clear p {
     color: var(--ink-2);
-    font-size: var(--text-sm);
+    font-size: var(--text-base);
+  }
+  .all-clear strong {
+    color: var(--ink);
+    font-weight: 600;
   }
 
-  /* ---------- focus card ---------- */
-  .focus-card {
-    position: relative;
+  /* ---------- sections ---------- */
+  .section {
     display: flex;
     flex-direction: column;
-    gap: var(--space-3);
-    padding: var(--space-4);
-    border-radius: 14px;
-    background: var(--surface-soft);
-    overflow: hidden;
-  }
-  .focus-card.running {
-    background: var(--accent-soft);
-  }
-  .focus-top {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-  }
-  .focus-copy {
-    display: flex;
-    flex-direction: column;
+    gap: 12px;
     min-width: 0;
   }
-  .focus-copy strong {
-    font-size: var(--text-sm);
-    font-weight: 650;
-  }
-  .focus-copy span {
-    color: var(--ink-2);
-    font-size: 0.75rem;
-  }
-  .focus-bottom {
+  .section-head {
     display: flex;
-    align-items: center;
+    align-items: baseline;
     justify-content: space-between;
     gap: var(--space-3);
   }
+  .section-head h2 {
+    font-size: 1.0625rem;
+    font-weight: 650;
+    letter-spacing: -0.005em;
+  }
+  .aside {
+    color: var(--ink-2);
+    font-size: var(--text-sm);
+    font-variant-numeric: tabular-nums;
+  }
+  .link {
+    text-decoration: none;
+  }
+  .link:hover {
+    color: var(--accent-strong);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  /* ---------- focus ---------- */
+  .focus-row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    padding: 4px 0 12px;
+  }
   .focus-clock {
+    flex: none;
     font-family: var(--font-display);
     font-size: 2rem;
     font-weight: 400;
     font-variant-numeric: tabular-nums;
     line-height: 1;
   }
-  .focus-card.running .focus-clock {
+  .focus-row.running .focus-clock {
     color: var(--accent-strong);
+  }
+  .focus-copy {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    font-size: var(--text-sm);
+  }
+  .focus-copy strong {
+    font-weight: 600;
+  }
+  .focus-copy span {
+    color: var(--ink-2);
+  }
+  .focus-action {
+    flex: none;
   }
   .focus-track {
     position: absolute;
     right: 0;
     bottom: 0;
     left: 0;
-    height: 3px;
-    background: color-mix(in srgb, var(--accent) 14%, transparent);
+    height: 2px;
+    border-radius: 2px;
+    background: var(--rule);
+    overflow: hidden;
   }
   .focus-track span {
     display: block;
@@ -836,165 +781,120 @@
     transition: transform 900ms linear;
   }
 
-  /* ---------- lesson, notes, links ---------- */
-  .lesson-card {
+  /* ---------- rows: lesson, notes ---------- */
+  .rows {
+    display: flex;
+    flex-direction: column;
+  }
+  .rows li + li .row {
+    border-top: 1px solid var(--rule);
+  }
+  .row {
     display: flex;
     align-items: center;
-    gap: var(--space-3);
-    padding: var(--space-3);
-    border-radius: var(--radius-soft);
-    background: var(--surface-soft);
+    gap: var(--space-4);
+    padding: 12px 4px;
     color: var(--ink);
     text-decoration: none;
-    transition: background var(--motion-quick);
+    transition: color var(--motion-quick);
   }
-  .lesson-card:hover {
-    background: var(--surface-tint);
-    color: var(--ink);
+  .row:hover {
+    color: var(--accent-strong);
   }
-  .lesson-day {
-    display: grid;
-    place-items: center;
-    width: 36px;
-    height: 36px;
-    flex: none;
-    border-radius: 8px;
-    background: var(--surface);
-    box-shadow: 0 0 0 1px var(--rule);
-    color: var(--ink);
-    font-size: 0.8125rem;
-    font-weight: 600;
-  }
-  .lesson-main {
+  .row-main {
     display: flex;
     flex: 1;
     flex-direction: column;
+    gap: 2px;
     min-width: 0;
-    font-size: var(--text-sm);
   }
-  .lesson-main strong {
+  .row-main strong {
     overflow: hidden;
+    font-weight: 550;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .lesson-date {
+  .row-main span {
+    color: var(--ink-2);
+    font-size: var(--text-sm);
+  }
+  .row-end {
     flex: none;
     color: var(--ink-2);
-    font-size: 0.8125rem;
+    font-size: var(--text-sm);
+  }
+  .quiet {
+    color: var(--ink-2);
+    font-size: var(--text-sm);
+  }
+  .text-btn {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--accent-strong);
+    font: inherit;
     font-weight: 600;
+    cursor: pointer;
   }
-  .notes-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-    gap: var(--space-3);
+  .text-btn:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
-  .link-list {
+
+  /* ---------- links ---------- */
+  .links {
     display: flex;
-    flex-direction: column;
-    gap: 2px;
-    padding: 4px;
-    border-radius: var(--radius-soft);
-    background: var(--surface-soft);
+    flex-wrap: wrap;
+    gap: 8px 24px;
   }
-  .link-row {
-    display: flex;
+  .link-item {
+    display: inline-flex;
     align-items: center;
-    gap: var(--space-3);
-    min-height: 40px;
-    padding: 0 var(--space-3);
-    border-radius: 10px;
+    gap: 8px;
+    padding: 4px 0;
     color: var(--ink);
     font-size: var(--text-sm);
     font-weight: 550;
     text-decoration: none;
-    transition: background var(--motion-quick);
   }
-  .link-row:hover {
-    background: var(--surface);
-    color: var(--ink);
-  }
-  .link-icon {
-    display: inline-flex;
-    flex: none;
+  .link-item :global(svg) {
     color: var(--link-color, var(--ink-2));
   }
-  .link-label {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+  .link-item:hover {
+    color: var(--accent-strong);
   }
 
-  /* ---------- responsive ---------- */
-  @container (min-width: 860px) {
-    .layout {
-      grid-template-columns: minmax(0, 1.65fr) minmax(260px, 1fr);
-      align-items: start;
-    }
-    .col-side {
-      position: sticky;
-      top: var(--space-4);
-    }
-    .today.focus-only .layout {
-      grid-template-columns: minmax(0, 1.65fr) minmax(260px, 1fr);
-    }
-  }
+  /* ---------- small screens ---------- */
   @media (max-width: 600px) {
-    .page-head {
-      align-items: flex-start;
+    .today {
+      gap: 36px;
+      margin-top: 0;
     }
-    .quick-add span,
-    .all-tasks {
+    h1 {
+      font-size: 1.75rem;
+    }
+    .summary {
+      font-size: var(--text-sm);
+    }
+    .quick-add span {
       display: none;
     }
     .quick-add {
-        background: var(--surface);
-        box-shadow: 0 0 0 1px var(--rule);
+      width: 34px;
+      padding: 0;
     }
     .hero {
-        display: flex;
-        flex-direction: column;
-        gap: var(--space-2);
-        padding: var(--space-5);
+      padding: 22px 20px 20px;
     }
     .exam-line {
-        display: flex;
-        align-items: center;
-        gap: var(--space-3);
-        padding: var(--space-3) var(--space-5);
-        border-top: 1px solid var(--rule);
-        color: var(--ink);
-        text-decoration: none;
-        transition: background var(--motion-quick);
+      padding: 14px 20px;
     }
-    .week {
-        display: grid;
-        grid-template-columns: repeat(7, minmax(0, 1fr));
-        gap: 2px;
-        padding: 6px;
-        border-radius: 12px;
-        background: var(--surface-soft);
+    .focus-row {
+      flex-wrap: wrap;
+      gap: 12px 16px;
     }
-    .week-day {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 3px;
-        min-width: 0;
-        padding: 6px 2px;
-        border-radius: 8px;
-        color: var(--ink);
-        text-decoration: none;
-        transition: background var(--motion-quick);
-    }
-    .dn {
-        display: grid;
-        place-items: center;
-        width: 30px;
-        height: 30px;
-        border-radius: 50%;
-        font-size: 0.9375rem;
-        font-weight: 600;
-        font-variant-numeric: tabular-nums;
+    .focus-clock {
+      font-size: 1.75rem;
     }
   }
 </style>

@@ -685,8 +685,9 @@
       box-shadow: var(--frame-shadow);
       transition: left var(--motion-smooth);
     }
+    /* Zen collapsed: the sidebar floats in on demand, the page takes the room. */
     .app.collapsed .main-wrap {
-      left: var(--sidebar-w-collapsed);
+      left: var(--frame-gap);
     }
     /* Classic: the page sits directly on the canvas beside a solid sidebar. */
     :global(:root[data-layout='classic'] body) {

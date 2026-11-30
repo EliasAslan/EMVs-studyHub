@@ -37,8 +37,8 @@
      page floats on it as one rounded frame. --space is the current programme
      colour; Shell sets it so every programme gets its own gentle tint. */
   --space: #6b7280;
-  --chrome: #e8e8ec;
-  --chrome-tint: color-mix(in srgb, var(--space) 9%, var(--chrome));
+  --chrome: #ededf0;
+  --chrome-tint: var(--chrome);
   --chrome-hover: rgb(0 0 0 / 0.055);
   --chrome-active: rgb(0 0 0 / 0.085);
   --chrome-ink: #3a3a40;
@@ -154,7 +154,7 @@
   --overlay: rgb(0 0 0 / 55%);
 
   --chrome: #141416;
-  --chrome-tint: color-mix(in srgb, var(--space) 12%, var(--chrome));
+  --chrome-tint: var(--chrome);
   --chrome-hover: rgb(255 255 255 / 0.06);
   --chrome-active: rgb(255 255 255 / 0.1);
   --chrome-ink: #d1d1d6;
@@ -395,19 +395,6 @@ ol {
   scrollbar-color: color-mix(in srgb, var(--ink) 22%, transparent) transparent;
 }
 
-/* ---------- page transitions ---------- */
-
-@keyframes view-in {
-  from {
-    opacity: 0.4;
-  }
-}
-
-/* Only the entering state is animated (fill: backwards), so nothing keeps a
-   transform afterwards — fixed overlays like focus mode stay viewport-bound. */
-.view-enter {
-  animation: view-in 140ms ease-out backwards;
-}
 
 /* ---------- utilities ---------- */
 

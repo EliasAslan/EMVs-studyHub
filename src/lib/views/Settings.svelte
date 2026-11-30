@@ -2666,6 +2666,17 @@
   .section-toggle.open :global(svg) {
     transform: rotate(180deg);
   }
+  button.section-toggle {
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    cursor: pointer;
+  }
+  button.section-toggle:hover {
+    background: var(--surface-2);
+    color: var(--ink);
+  }
   .section-title.clickable:hover .section-toggle {
     color: var(--accent-strong);
   }

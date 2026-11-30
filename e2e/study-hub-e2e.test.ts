@@ -147,13 +147,36 @@ test.describe('Study Hub v2 — Core Flows', () => {
     });
   });
 
-  test('Collapsing the sidebar to the rail keeps Settings available', async ({ page }) => {
+  test('Zen: a collapsed sidebar floats in from the left edge', async ({ page }) => {
     await page.goto(BASE_URL);
     const sidebar = page.locator('#app-sidebar');
 
     await sidebar.getByRole('button', { name: 'Sidebar einklappen' }).click();
-    await expect(sidebar.getByRole('button', { name: 'Sidebar ausklappen' })).toBeVisible();
+    await expect(sidebar).toHaveClass(/hidden/);
+    await expect(sidebar).not.toHaveClass(/peek/);
 
+    // Pointer at the left edge reveals it; Settings stay one click away.
+    await page.mouse.move(2, 400);
+    await expect(sidebar).toHaveClass(/peek/);
+    const settings = sidebar.getByRole('link', { name: 'Einstellungen' });
+    await expect(settings).toBeInViewport();
+    await settings.click();
+    await expect(page).toHaveURL(/#\/settings$/);
+
+    // Pinning it again restores the docked sidebar.
+    await page.mouse.move(2, 400);
+    await sidebar.getByRole('button', { name: 'Sidebar anheften' }).click();
+    await expect(sidebar).not.toHaveClass(/hidden/);
+  });
+
+  test('Klassisch: collapsing keeps an icon rail with Settings', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('studyhub_layout', JSON.stringify({ mode: 'classic' })));
+    await page.goto(BASE_URL);
+    const sidebar = page.locator('#app-sidebar');
+    await expect(sidebar.locator('.tiles')).toHaveCount(0);
+
+    await sidebar.getByRole('button', { name: 'Sidebar einklappen' }).click();
+    await expect(sidebar).toHaveClass(/collapsed/);
     const settings = sidebar.getByRole('link', { name: 'Einstellungen' });
     await expect(settings).toBeVisible();
     await settings.click();

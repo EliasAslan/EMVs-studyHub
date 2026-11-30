@@ -17,23 +17,27 @@ see [Upgrading](#upgrading-from-v20).
 ## What is new in v2.2
 
 - **Two layouts** — *Einstellungen → Darstellung → Layout*, per device:
-  - **Zen** (default): the sidebar sits on a canvas tinted by the current programme's colour
-    (like Zen browser spaces) and the page floats beside it as one rounded frame that scrolls
-    on its own.
+  - **Zen** (default): a neutral grey sidebar, with the page floating beside it as one
+    rounded frame that scrolls on its own.
   - **Klassisch**: a white sidebar with a divider and the page directly on the canvas, without
     a frame.
-- **Navigation** — search field at the top of the sidebar (`Alt K` / `⌥K`), then Heute,
-  Hausaufgaben, Prüfungen and Notizen as plain rows (counts only where something is due or
-  open), the collapsible module list, tools, and programme switcher plus settings at the
-  bottom. The selection slides to the active row; the sidebar folds into an icon rail. Phones
-  get a docked tab bar.
-- **Heute** — date and a one-line summary, a seven-day row with homework/exam dots, the next
-  task with module, due date, **Erledigen** (with undo) and **Auf morgen**, the focus timer,
-  next lesson and links in a side column on wide screens, and an "Alles erledigt" note when
-  nothing is due.
+- **Navigation** — search field at the top of the sidebar (`Alt K` / `⌥K`), four
+  Reminders-style tiles with counts (Heute, Hausaufgaben, Prüfungen, Notizen), the collapsible
+  module list, tools, and programme switcher plus settings at the bottom. The selection slides
+  to the active row. Collapsing works per layout: in **Zen** the sidebar hides completely and
+  floats in over the page when the pointer reaches the left edge (like Zen browser's compact
+  mode; the panel button pins it again); in **Klassisch** it folds into an icon rail, and the
+  four places are plain rows instead of tiles. Phones get a docked tab bar.
+- **Heute** — one calm reading column (max. 720 px) with generous spacing: date and a one-line
+  summary, a seven-day row with homework/exam dots, the next task as the only card
+  (**Erledigen** with undo, **Auf morgen**), then the checklist, focus timer, next lesson,
+  recently edited notes and links as plain lists, and an "Alles erledigt" note when nothing
+  is due.
+- **Colour** — neutral greys everywhere and one accent for what is active; programme colours
+  only appear as small dots.
 - **Visual restraint** — surfaces use either a hairline or a shadow, never both; no gradients,
   glows, glass, accent stripes, uppercase eyebrow labels or badge pills; times and dates use
-  tabular figures instead of a code font; motion is limited to short fades and the sliding
+  tabular figures instead of a code font; motion is limited to short menu fades and the sliding
   selection, and respects reduced motion.
 - **Date picker** (`src/lib/components/DatePicker.svelte`) — type `30.11.2026`, `3.12.`,
   `2026-12-03`, `heute` or `morgen`, or pick from a calendar popover with Heute / Morgen /
