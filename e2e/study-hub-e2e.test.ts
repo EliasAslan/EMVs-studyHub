@@ -240,6 +240,30 @@ test.describe('Study Hub v2 — Core Flows', () => {
     await expect(section).toContainText('Mathe');
   });
 
+  test('Desktop widget: guide, preview and copied data', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await page.goto(`${BASE_URL}/#/settings/widget`);
+    await expect(page.getByRole('heading', { name: 'Desktop-Widget', level: 1 })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Website von Seelen UI' })).toHaveAttribute('href', 'https://seelen.io');
+
+    const preview = page.frameLocator('iframe[title="Vorschau des Study-Hub-Widgets"]');
+    await expect(preview.locator('#panel')).toBeVisible();
+
+    await page.getByRole('button', { name: 'Daten kopieren' }).click();
+    const copied = JSON.parse(await page.evaluate(() => navigator.clipboard.readText()));
+    expect(copied.version).toBe(1);
+    expect(copied.display.accent).toBe('#6366f1');
+  });
+
+  test('Settings: design reset restores defaults and can be undone', async ({ page }) => {
+    await page.goto(`${BASE_URL}/#/settings`);
+    await page.getByRole('button', { name: 'Dunkel', exact: true }).click();
+    await page.locator('.reset-row').getByRole('button', { name: 'Zurücksetzen' }).click();
+    await expect(page.getByRole('button', { name: 'Hell', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await page.getByRole('button', { name: 'Rückgängig' }).click();
+    await expect(page.getByRole('button', { name: 'Dunkel', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  });
+
   test('Settings: cloud section renders', async ({ page }) => {
     await page.addInitScript(() => {
       localStorage.setItem(

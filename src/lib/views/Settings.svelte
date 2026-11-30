@@ -17,7 +17,9 @@
     downloadWidgetSnapshotText,
   } from '../services/widgetSnapshot.js';
   import { formatDate, dateKey, WEEKDAYS } from '../data/dates.js';
-  import { COLOR_PRESETS } from '../data/entities.js';
+  import { COLOR_PRESETS, defaultSettings } from '../data/entities.js';
+
+  const DESIGN_DEFAULTS = defaultSettings();
   import {
     sortedLessons,
     lessonLabel as lessonTitle,
@@ -69,6 +71,36 @@
     ['settings-cloud', 'Cloud'],
   ];
   const sectionIds = sectionLinks.map(([id]) => id);
+
+  // Design back to how a new install looks; data stays untouched.
+  $: designIsDefault =
+    settings.theme === DESIGN_DEFAULTS.theme &&
+    (settings.accent || 'blue') === DESIGN_DEFAULTS.accent &&
+    !settings.focusOnly &&
+    !settings.navCollapsed &&
+    $layoutPref.mode === 'zen' &&
+    $calendarPrefs.agenda === 'list';
+
+  function resetDesign() {
+    const before = {
+      settings: { theme: settings.theme, accent: settings.accent, focusOnly: settings.focusOnly, navCollapsed: settings.navCollapsed },
+      layout: $layoutPref,
+      calendar: $calendarPrefs,
+    };
+    updateSettings({ theme: DESIGN_DEFAULTS.theme, accent: DESIGN_DEFAULTS.accent, focusOnly: false, navCollapsed: false });
+    layoutPref.set({ mode: 'zen' });
+    calendarPrefs.set({ ...$calendarPrefs, agenda: 'list' });
+    toast('Design zurückgesetzt', {
+      action: {
+        label: 'Rückgängig',
+        fn: () => {
+          updateSettings(before.settings);
+          layoutPref.set(before.layout);
+          calendarPrefs.set(before.calendar);
+        },
+      },
+    });
+  }
 
   // macOS-style accent swatches; values match the palettes in app.css.
   const accentOptions = [
@@ -668,6 +700,14 @@
         {/each}
       </div>
     </div>
+
+    <div class="reset-row">
+      <span>
+        <strong>Design zurücksetzen</strong>
+        <span class="reset-hint">Hell, Blau, Zen-Layout. Deine Daten bleiben.</span>
+      </span>
+      <button class="btn btn-sm" type="button" on:click={resetDesign} disabled={designIsDefault}>Zurücksetzen</button>
+    </div>
   </section>
 
   <section class="card section" id="settings-ai" aria-labelledby="ai-title">
@@ -938,14 +978,21 @@
   <section class="card section" id="settings-desktop-widgets" aria-labelledby="desktop-widgets-title">
     <div class="section-title clickable" role="button" tabindex="0" aria-expanded={widgetsOpen} aria-controls="settings-widgets-body" on:click={() => (widgetsOpen = !widgetsOpen)} on:keydown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); widgetsOpen = !widgetsOpen; } }}>
       <h2 id="desktop-widgets-title">Desktop-Widget</h2>
-      <span class="hint">Rainmeter · Windows</span>
+      <span class="hint">Seelen UI · Rainmeter</span>
       <span class="section-toggle" class:open={widgetsOpen} aria-hidden="true">
         <Icon name="chevronDown" size={15} />
       </span>
     </div>
     {#if widgetsOpen}
       <div id="settings-widgets-body" class="section-body">
-        <p class="muted small">Lesbarer Snapshot ohne Notiztexte, Noten oder E-Mails.</p>
+        <a class="widget-link" href="#/settings/widget">
+          <span>
+            <strong>Seelen-UI-Widget einrichten</strong>
+            <span>Installieren, Daten übertragen, Bereiche und Farbe wählen</span>
+          </span>
+          <Icon name="chevronRight" size={16} />
+        </a>
+        <p class="muted small">Für Rainmeter: lesbarer Snapshot ohne Notiztexte, Noten oder E-Mails.</p>
         <div class="button-row">
           <button class="btn btn-primary" type="button" on:click={downloadWidgetJson} disabled={widgetBusy}>
             <Icon name="file" size={15} /> JSON
@@ -2540,6 +2587,51 @@
   }
 
   /* Quieter utility sections */
+  .reset-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    margin-top: var(--space-3);
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--rule);
+    font-size: var(--text-sm);
+  }
+  .reset-hint {
+    color: var(--ink-3);
+    font-size: var(--text-xs);
+  }
+  .reset-row > span {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .widget-link {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: 12px 14px;
+    border: 1px solid var(--rule);
+    border-radius: var(--radius-2);
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .widget-link:hover {
+    background: var(--surface-2);
+  }
+  .widget-link > span {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .widget-link > span span {
+    color: var(--ink-2);
+    font-size: var(--text-xs);
+  }
+  .widget-link :global(svg) {
+    color: var(--ink-3);
+  }
   #settings-desktop-widgets {
     gap: 10px;
     padding: 14px 16px;

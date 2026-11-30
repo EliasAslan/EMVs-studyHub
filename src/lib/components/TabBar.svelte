@@ -9,7 +9,7 @@
 
   $: isMore =
     expanded ||
-    ['links', 'settings', 'calendar', 'modules', 'module', 'tokens', 'assistant', 'notes', 'note'].includes($route.name);
+    ['links', 'settings', 'widget', 'calendar', 'modules', 'module', 'tokens', 'assistant', 'notes', 'note'].includes($route.name);
   $: index = expanded ? 4 : MAIN.includes($route.name) ? MAIN.indexOf($route.name) : 4;
 </script>
 

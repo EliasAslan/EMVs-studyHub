@@ -14,13 +14,48 @@
  *     startHere: {kind, title, date, days, overdue} | null,
  *     deadlines: [{kind, title, date, days, overdue}],   // max 3
  *     openHomeworkCount: number,
- *     nextExam: {title, date, days, overdue} | null
+ *     nextExam: {title, date, days, overdue} | null,
+ *     // Optional, added for the Seelen UI widget (older readers ignore them):
+ *     today: [{kind, title, date, days, overdue}],          // due today or overdue, max 5
+ *     checklist: {done, total},                             // today's checklist
+ *     focus: {phase, status, endsAt, remainingMs, durationMs, minutesToday, task} | null,
+ *     display: {sections, accent, refreshMinutes, staleHours} // widget look, chosen in Study Hub
  *   }
  */
 
 import { pickStartHere, openHomework } from './startHere.js';
 import { upcomingDeadlines } from './deadlines.js';
 import { todayKey, daysUntil } from './dates.js';
+import { checklistForDay } from './checklist.js';
+
+/** Sections the Seelen widget can show, in display order. */
+export const WIDGET_SECTIONS = ['today', 'deadlines', 'checklist', 'focus', 'exam'];
+
+export const WIDGET_DISPLAY_DEFAULTS = Object.freeze({
+  sections: Object.freeze({ today: true, deadlines: true, checklist: true, focus: true, exam: true }),
+  accent: '#6366f1',
+  refreshMinutes: 1,
+  staleHours: 24,
+});
+
+/** Clamp display preferences to known values so the widget never gets junk. */
+export function normalizeWidgetDisplay(raw = {}) {
+  const src = raw && typeof raw === 'object' ? raw : {};
+  const sections = {};
+  for (const key of WIDGET_SECTIONS) {
+    const value = src.sections?.[key];
+    sections[key] = typeof value === 'boolean' ? value : WIDGET_DISPLAY_DEFAULTS.sections[key];
+  }
+  const accent = typeof src.accent === 'string' && /^#[0-9a-f]{6}$/i.test(src.accent) ? src.accent.toLowerCase() : WIDGET_DISPLAY_DEFAULTS.accent;
+  const refresh = Number(src.refreshMinutes);
+  const stale = Number(src.staleHours);
+  return {
+    sections,
+    accent,
+    refreshMinutes: [1, 5, 15].includes(refresh) ? refresh : WIDGET_DISPLAY_DEFAULTS.refreshMinutes,
+    staleHours: [6, 12, 24, 48].includes(stale) ? stale : WIDGET_DISPLAY_DEFAULTS.staleHours,
+  };
+}
 
 export const SNAPSHOT_VERSION = 1;
 
@@ -118,7 +153,63 @@ function nextExam(state, now) {
   };
 }
 
-export function buildSnapshot(state = {}, now = new Date()) {
+function todayEntries(state, now) {
+  const today = todayKey(now);
+  return openHomework(state)
+    .filter((h) => typeof h.dueDate === 'string' && h.dueDate && h.dueDate <= today)
+    .sort((a, b) => (a.dueDate < b.dueDate ? -1 : a.dueDate > b.dueDate ? 1 : (a.createdAt || 0) - (b.createdAt || 0)))
+    .slice(0, 5)
+    .map((h) => {
+      const days = daysUntil(h.dueDate, now);
+      return {
+        kind: 'homework',
+        title: cleanTitle(h.title),
+        date: h.dueDate,
+        days: typeof days === 'number' ? days : null,
+        overdue: typeof days === 'number' && days < 0,
+      };
+    });
+}
+
+function checklistProgress(state, now) {
+  try {
+    const items = checklistForDay({ ...state, checklistItems: objectItems(state.checklistItems) }, now).items;
+    return { done: items.filter((i) => i.checked).length, total: items.length };
+  } catch {
+    return { done: 0, total: 0 };
+  }
+}
+
+/**
+ * Focus timer as the widget needs it. Only times and counts, plus the title
+ * of the task picked in Focus (already shown on the desktop anyway).
+ */
+function focusEntry(focus) {
+  if (!focus || typeof focus !== 'object') return null;
+  const timer = focus.timer && typeof focus.timer === 'object' ? focus.timer : null;
+  const minutesToday = Math.max(0, Math.round(Number(focus.minutesToday) || 0));
+  const task = typeof focus.task === 'string' && focus.task.trim() ? cleanTitle(focus.task) : null;
+  if (!timer) return { phase: null, status: 'idle', endsAt: null, remainingMs: null, durationMs: null, minutesToday, task };
+  const running = timer.status === 'running';
+  const remaining = Math.max(0, Math.round(Number(timer.remainingMs) || 0));
+  return {
+    phase: timer.phase === 'work' ? 'work' : 'break',
+    status: ['running', 'paused', 'workDone', 'breakDone'].includes(timer.status) ? timer.status : 'idle',
+    endsAt: running && Number.isFinite(Number(timer.now)) ? Number(timer.now) + remaining : null,
+    remainingMs: remaining,
+    durationMs: Math.max(0, Math.round(Number(timer.durationMs) || 0)),
+    minutesToday,
+    task,
+  };
+}
+
+/**
+ * @param {object} state  app state
+ * @param {Date} now
+ * @param {{focus?: object, display?: object}} [extras]  browser-only data the
+ *   service layer adds (timer state, widget look); omitted in pure callers.
+ */
+export function buildSnapshot(state = {}, now = new Date(), extras = {}) {
   const reference = now instanceof Date ? now : new Date();
   const safe = sanitizedState(state);
   return {
@@ -128,6 +219,10 @@ export function buildSnapshot(state = {}, now = new Date()) {
     deadlines: deadlinesEntries(safe, reference),
     openHomeworkCount: openHomeworkCount(safe),
     nextExam: nextExam(safe, reference),
+    today: todayEntries(safe, reference),
+    checklist: checklistProgress(safe, reference),
+    focus: focusEntry(extras?.focus),
+    display: normalizeWidgetDisplay(extras?.display),
   };
 }
 

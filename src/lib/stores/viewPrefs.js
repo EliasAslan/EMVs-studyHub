@@ -1,4 +1,5 @@
 import { writable } from 'svelte/store';
+import { WIDGET_DISPLAY_DEFAULTS, normalizeWidgetDisplay } from '../data/widgetSnapshot.js';
 
 /** Device-level view preference (filters, layout) persisted in localStorage. */
 export function persistedStore(key, initial) {
@@ -46,3 +47,9 @@ export const focusTask = persistedStore('studyhub_focus_task', null);
 export function focusPath(kind, id) {
   return `/focus?${kind === 'exam' ? 'exam' : 'hw'}=${encodeURIComponent(id)}`;
 }
+
+/**
+ * Look of the Seelen UI desktop widget (sections, accent, refresh). Chosen in
+ * Settings and carried to the widget inside every snapshot. Device-local.
+ */
+export const widgetPrefs = persistedStore('studyhub_widget_prefs', normalizeWidgetDisplay(WIDGET_DISPLAY_DEFAULTS));

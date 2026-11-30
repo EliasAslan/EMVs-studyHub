@@ -1,69 +1,74 @@
-# StudyHub — Seelen UI widget
+# Study Hub widget for Seelen UI
 
-A compact desktop sidebar for StudyHub. The collapsed view keeps your next task, exam countdown and focus timer visible. Expand it for the current priority, a short deadline list and Pomodoro controls.
+A compact dark dashboard on the Windows desktop: what is next, what is due today,
+the next deadlines, today's checklist progress, the next exam and a focus timer.
+Users set it up from inside Study Hub (**Einstellungen › Desktop-Widget**), which
+offers the install file, a live preview and a step-by-step guide.
 
-## What it shows
+## How data gets in
 
-- **Collapsed:** next task, next exam countdown and timer.
-- **Expanded:** Start Here, open homework count, next exam, up to three deadlines and the focus timer.
-- **Timer:** independent 25-minute focus / 5-minute break timer. Its state is saved locally and a running session resumes after the widget restarts.
-- **Pin:** keeps the panel expanded when Escape is pressed. The close button always closes and unpins it.
+Seelen widgets run in their own webview and cannot read Study Hub's browser
+storage. Study Hub therefore hands over a small JSON snapshot (version 1, see
+`src/lib/data/widgetSnapshot.js`):
 
-The widget is read-only. Completing tasks still happens in the main StudyHub app.
+1. In Study Hub: **Daten kopieren** (clipboard).
+2. In the widget: click it, press **Ctrl+V** (or **Einfügen** / **Datei**).
 
-## Data connection
+The snapshot holds titles, dates and counts only: no note bodies, grades, ids or
+email. Optional fields beyond the original v1 shape (`today`, `checklist`,
+`focus`, `display`) are ignored by older readers such as the Rainmeter skin.
+`display` carries the sections, accent and refresh interval chosen in Study Hub.
 
-The widget imports the version 1 JSON snapshot exported by StudyHub. It deliberately does not connect directly to Neon or read the app's private database. The snapshot is intended to contain only the sanitized desktop view.
+The widget stores the last snapshot, its timer and its open/pinned state in its
+own `localStorage`, so all of it survives restarts and updates. Day labels
+("heute", "morgen") are recomputed from dates on every refresh.
 
-1. Open StudyHub.
-2. Go to **Einstellungen → Widgets**.
-3. Choose **Export JSON für Desktop-Widget**.
-4. Expand the Seelen widget, choose **Import JSON**, and select the exported file.
-
-The snapshot is stored in the widget's own local storage and checked periodically using the configured refresh interval. To see newer StudyHub data, export and import a fresh snapshot. Automatic cross-window sync is not implemented: Seelen widgets run in an isolated webview and cannot read the app's local storage directly.
-
-## Install and build locally
-
-1. Install Seelen UI and make sure it is running.
-2. Install the Seelen CLI (`slu`) as described in the Seelen UI documentation.
-3. From the repository root, run:
-
-   ```powershell
-   cd .\desktop\Seelen-StudyHub
-   npm install
-   npm run build
-   cd ..\..
-   slu resource load widget .\desktop\Seelen-StudyHub
-   ```
-
-4. Open Seelen UI settings and enable **StudyHub Card**.
-5. Place the widget where you want it on the desktop. Seelen's Desktop preset saves its position; the widget also resizes its window when switching between compact and expanded states.
-
-To unload during development:
+## Build and bundle
 
 ```powershell
-slu resource unload widget .\desktop\Seelen-StudyHub
+cd desktop\Seelen-StudyHub
+npm install
+npm run bundle
 ```
 
-## Controls
+`npm run bundle` builds with Vite and writes to `public/seelen/`:
 
-- Click the task row to expand or collapse the panel.
-- Press **Escape** to collapse an unpinned panel.
-- Use **Pin** to keep the panel expanded while working elsewhere.
-- Use **Close** to collapse and unpin.
-- Use **Tab**, **Enter** and **Space** to navigate and activate controls.
+- `studyhub-widget.yml`: the installable file. It is `metadata.yml` with each
+  `!include` replaced by the file content as a YAML block, which is how Seelen
+  stores `html`, `js` and `css` (plain strings). The script parses the result
+  again and fails if any part does not round-trip.
+- `widget.js`, `widget.css`, `preview.html`: the same widget for the preview in
+  Study Hub (outside Seelen it skips the Seelen API and takes data via
+  `postMessage` from the same origin).
+- `version.json`: version and a hash of the sources. A unit test fails when the
+  bundle is older than the sources, so commit the regenerated files.
 
-## Settings
+Bump `version` in `package.json` for every release; the widget shows it in its
+footer tooltip and Study Hub shows it on the download step.
 
-- **StudyHub app URL:** target opened by Open StudyHub.
-- **Accent colour:** used sparingly for highlights and primary actions.
-- **Show upcoming deadlines:** toggles the deadline list.
-- **Refresh interval:** how often the widget checks its locally imported snapshot.
+## Install, update, remove (what users do)
 
-## Notes and limitations
+- **Install:** download `studyhub-widget.yml` from Study Hub, copy it into
+  `%APPDATA%\com.seelen.seelen-ui\widgets\` (Study Hub offers a PowerShell
+  command), restart Seelen UI, enable **Study Hub** under Settings › Widgets.
+- **Update:** the same steps; the file is overwritten, widget data stays.
+- **Remove:** disable it in Seelen, delete the file.
 
-- The Pomodoro timer is independent from StudyHub's in-app focus timer.
-- The widget does not automatically appear based on the active Windows application.
-- Click-outside dismissal and global keyboard shortcuts are not implemented.
-- Windows may hide desktop widgets when using **Win + D**, depending on Seelen UI's desktop handling.
-- The widget uses Seelen's `@seelen-ui/lib` lifecycle and Tauri window sizing APIs.
+A browser cannot write into that folder, so copying and restarting Seelen stay
+manual. For development, `slu resource load widget .\desktop\Seelen-StudyHub`
+loads the folder for the current Seelen session only.
+
+## Seelen settings
+
+Only **Adresse von Study Hub** (`app-url`), used by **Öffnen**. Everything
+else is set in Study Hub.
+
+## Known limits
+
+- The widget's own timer is separate from Study Hub's. While Study Hub's timer
+  was running at the moment of copying, the widget counts that one down instead.
+- New homework reaches the widget only with the next copy and paste.
+- Opening the app uses Seelen's `open_file` command and falls back to
+  `window.open`.
+- Not tested inside a real Seelen UI install yet; tested in a browser with the
+  same build (preview mode).

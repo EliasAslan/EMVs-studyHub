@@ -145,6 +145,9 @@ available on the tag if one of them is needed later.
 | `studyhub_layout` | `zen` or `classic` window layout; never synced |
 | `studyhub_sidebar_modules` | whether the sidebar module list is collapsed |
 | `studyhub_calendar_prefs` | calendar agenda layout |
+| `studyhub_focus_task` | homework or exam picked in Focus |
+| `studyhub_widget_prefs` | Seelen widget sections, accent and refresh; sent with the widget data |
+| `studyhub_widget_setup` | which widget install steps were ticked off |
 
 The old `emvs_data_v1` key is intentionally ignored. There is no importer: the vanilla app and
 the rebuild do not share data, and both start empty. Attachments are limited to PDF/image,
@@ -337,6 +340,16 @@ Requires a Resend account and Supabase Edge Function. The app works fully withou
 
 RLS: every table has `own_rows` (`auth.uid() = user_id`) and grants only to `authenticated`.
 Attachments are metadata-only JSONB; blobs are never uploaded.
+
+## Desktop widget (Seelen UI)
+
+Einstellungen › Desktop-Widget walks through installing the Study Hub widget for
+[Seelen UI](https://seelen.io) on Windows: download one file, copy it into Seelen's widget
+folder with the shown PowerShell command, restart Seelen, then **Daten kopieren** in Study Hub and
+Ctrl+V in the widget. Sections, accent and refresh are chosen there, with a live preview. Copying
+the file and restarting Seelen stay manual because a browser cannot write into Windows folders.
+Source, build and bundle format: [desktop/Seelen-StudyHub/README.md](desktop/Seelen-StudyHub/README.md).
+The older Rainmeter skin and its TXT export remain in the same settings section.
 
 ## PWA
 

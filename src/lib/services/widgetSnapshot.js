@@ -8,7 +8,51 @@
  */
 
 import { buildSnapshot, snapshotToJson, snapshotToText, widgetSnapshotFilename } from '../data/widgetSnapshot.js';
+import { get } from 'svelte/store';
 import { getState } from '../stores/app.js';
+import { widgetPrefs, focusTask } from '../stores/viewPrefs.js';
+import { getPomodoro, remainingMs } from './pomodoroEngine.js';
+import { loadPomodoroHistoryState, getTodaySessions, summarizeSessions } from './store.js';
+
+/** Timer, today's focus minutes and the picked task, for the widget. */
+function focusExtras(state) {
+  const now = Date.now();
+  let timer = null;
+  try {
+    const current = getPomodoro();
+    if (current) {
+      timer = { phase: current.phase, status: current.status, durationMs: current.durationMs, remainingMs: remainingMs(current, now), now };
+    }
+  } catch {
+    timer = null;
+  }
+  let minutesToday = 0;
+  try {
+    minutesToday = summarizeSessions(getTodaySessions(loadPomodoroHistoryState())).focusMinutes;
+  } catch {
+    minutesToday = 0;
+  }
+  const ref = get(focusTask);
+  const list = ref?.kind === 'exam' ? state.exams || [] : state.homework || [];
+  const task = ref?.id ? list.find((x) => x.id === ref.id)?.title || null : null;
+  return { timer, minutesToday, task };
+}
+
+/** The snapshot every export path uses, including the widget look. */
+export function currentWidgetSnapshot(now = new Date()) {
+  const state = getState();
+  return buildSnapshot(state, now, { focus: focusExtras(state), display: get(widgetPrefs) });
+}
+
+/**
+ * Copy the snapshot as JSON. The Seelen widget takes it with Ctrl+V, so no
+ * file has to be saved and picked.
+ */
+export async function copyWidgetSnapshot() {
+  const snapshot = currentWidgetSnapshot();
+  await navigator.clipboard.writeText(snapshotToJson(snapshot));
+  return snapshot;
+}
 
 export { widgetSnapshotFilename };
 
@@ -25,14 +69,14 @@ function triggerDownload(content, fileName, mimeType) {
 }
 
 export function downloadWidgetSnapshotJson() {
-  const snapshot = buildSnapshot(getState());
+  const snapshot = currentWidgetSnapshot();
   const content = snapshotToJson(snapshot);
   triggerDownload(content, widgetSnapshotFilename('json'), 'application/json');
   return snapshot;
 }
 
 export function downloadWidgetSnapshotText() {
-  const snapshot = buildSnapshot(getState());
+  const snapshot = currentWidgetSnapshot();
   const content = snapshotToText(snapshot);
   triggerDownload(content, widgetSnapshotFilename('txt'), 'text/plain');
   return snapshot;
@@ -47,7 +91,7 @@ export function downloadWidgetSnapshotText() {
  * @returns {Promise<{snapshot: object, fileName: string, via: string}>}
  */
 export async function saveWidgetSnapshot({ suffix = 'txt', now = new Date() } = {}) {
-  const snapshot = buildSnapshot(getState());
+  const snapshot = currentWidgetSnapshot(now);
   const content = suffix === 'json' ? snapshotToJson(snapshot) : snapshotToText(snapshot);
   const fileName = widgetSnapshotFilename(suffix, now);
   const mimeType = suffix === 'json' ? 'application/json' : 'text/plain';

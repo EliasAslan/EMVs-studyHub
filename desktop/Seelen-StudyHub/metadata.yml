@@ -1,8 +1,8 @@
 id: "@eliasaslan/studyhub-card"
 
 metadata:
-  displayName: StudyHub Card
-  description: A compact desktop companion for your StudyHub deadlines and focus sessions.
+  displayName: Study Hub
+  description: Was heute ansteht, die nächsten Fristen, deine Checkliste und der Fokus-Timer aus Study Hub.
   tags:
     - study
     - productivity
@@ -18,24 +18,11 @@ html: !include index.html
 js: !include dist/index.js
 css: !include dist/index.css
 
+# Sections, accent and refresh are chosen in Study Hub (Einstellungen ›
+# Desktop-Widget) and travel with the data. Only the app address lives here.
 settings:
   - type: text
     key: app-url
-    label: StudyHub app URL
-    description: URL opened when you click the card.
+    label: Adresse von Study Hub
+    description: Wird mit «Öffnen» im Browser geöffnet.
     defaultValue: https://em-vs-study-hub.vercel.app
-  - type: color
-    key: accent
-    label: Accent colour
-    defaultValue: "#7770f5"
-  - type: switch
-    key: show-deadlines
-    label: Show upcoming deadlines
-    defaultValue: true
-  - type: number
-    key: refresh-seconds
-    label: Refresh interval (seconds)
-    defaultValue: 60
-    min: 15
-    max: 600
-    step: 15
