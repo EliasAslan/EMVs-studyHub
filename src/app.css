@@ -625,25 +625,29 @@ ol {
     padding-right: var(--space-2);
     background-image: none;
   }
-  /* Up/down chevrons, like a macOS pop-up button. */
+  /* A single quiet chevron that turns when the menu opens. */
   .select::picker-icon {
     content: '';
-    width: 16px;
-    height: 16px;
+    width: 14px;
+    height: 14px;
     margin-left: auto;
+    margin-right: 4px;
     flex: none;
-    border-radius: 5px;
-    background: var(--surface-2)
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364646c' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m8 10 4-4 4 4M8 14l4 4 4-4'/%3E%3C/svg%3E")
-      center / 12px no-repeat;
-    transition: background-color var(--motion-quick);
+    background: currentColor;
+    color: var(--ink-3);
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat;
+    transition: transform 200ms var(--ease-out), color var(--motion-quick);
   }
-  [data-theme='dark'] .select::picker-icon {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23bdbdc4' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m8 10 4-4 4 4M8 14l4 4 4-4'/%3E%3C/svg%3E");
+  .select:hover::picker-icon {
+    color: var(--ink-2);
   }
-  .select:hover::picker-icon,
   .select:open::picker-icon {
-    background-color: var(--accent-soft);
+    color: var(--accent-strong);
+    transform: rotate(180deg);
+  }
+  .select:hover:not(:focus):not(:open) {
+    border-color: color-mix(in srgb, var(--ink-3) 55%, var(--rule-strong));
   }
   .select:open {
     border-color: var(--accent);
@@ -656,10 +660,10 @@ ol {
     max-height: min(320px, 60vh);
     margin-block: 6px;
     padding: 5px;
-    border: 0;
-    border-radius: 10px;
+    border: 1px solid var(--rule-strong);
+    border-radius: 12px;
     background: var(--surface);
-    box-shadow: 0 0 0 1px rgb(0 0 0 / 0.06), 0 8px 24px rgb(0 0 0 / 0.14);
+    box-shadow: 0 12px 32px rgb(0 0 0 / 0.18), 0 2px 6px rgb(0 0 0 / 0.08);
     color: var(--ink);
     overflow-y: auto;
     opacity: 1;
@@ -670,6 +674,10 @@ ol {
       transform 220ms var(--ease-spring),
       display 220ms allow-discrete,
       overlay 220ms allow-discrete;
+  }
+  [data-theme='dark'] .select::picker(select) {
+    background: var(--surface-2);
+    box-shadow: 0 16px 40px rgb(0 0 0 / 0.5), 0 2px 6px rgb(0 0 0 / 0.3);
   }
   .select:not(:open)::picker(select) {
     opacity: 0;

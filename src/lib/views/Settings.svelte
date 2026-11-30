@@ -343,8 +343,28 @@
     return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
   }
 
+  const DURATION_PRESETS = [45, 60, 90];
+  $: lessonMinutes = lessonDuration({ start: lessonStart, end: lessonEnd });
+
   function setLessonDuration(minutes) {
     lessonEnd = shiftTime(lessonStart, minutes);
+    formTouched = true;
+  }
+
+  function pickLessonDay(day) {
+    lessonDay = day;
+    formTouched = true;
+  }
+
+  // Arrow keys move through the days like a native radio group.
+  function dayKeydown(event) {
+    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
+    const edge = { Home: 1, End: 7 }[event.key];
+    if (!step && !edge) return;
+    event.preventDefault();
+    const next = edge || ((((Number(lessonDay) - 1 + step) % 7) + 7) % 7) + 1;
+    pickLessonDay(next);
+    event.currentTarget.parentElement?.querySelectorAll('button')[next - 1]?.focus();
   }
 
   async function revealForm() {
@@ -558,10 +578,6 @@
         },
       },
     });
-  }
-
-  function dayLabel(value) {
-    return WEEKDAYS.find((d) => d.value === value)?.label || '';
   }
 
   async function doSignOut() {
@@ -875,56 +891,81 @@
       on:submit|preventDefault={saveLesson}
       on:input={() => (formTouched = true)}
     >
-      <p class="form-title">{lessonEditing ? 'Lektion bearbeiten' : 'Neue Lektion'} · {dayLabel(lessonDay)}</p>
-      <div class="form-grid">
-        <label class="field">
-          <span>Tag</span>
-          <select class="select" bind:value={lessonDay}>
-            {#each WEEKDAYS as day (day.value)}<option value={day.value}>{day.label}</option>{/each}
-          </select>
-        </label>
-        <div class="time-group">
-          <span class="group-caption">Zeit</span>
-          <div class="time-row">
-            <label class="field">
-              <span>Start</span>
-              <input class="input" type="time" bind:value={lessonStart} />
-            </label>
-            <label class="field">
-              <span>Ende</span>
-              <input class="input" type="time" bind:value={lessonEnd} />
-            </label>
-          </div>
-          <div class="duration-presets" role="group" aria-label="Dauer wählen">
-            {#each [45, 60, 90] as mins (mins)}
-              <button class="chip" type="button" on:click={() => setLessonDuration(mins)}>{mins} Min</button>
+      <p class="form-title">{lessonEditing ? 'Lektion bearbeiten' : 'Neue Lektion'}</p>
+      <div class="lesson-fields">
+        <div class="lesson-row">
+          <span class="row-label" id="lesson-day-label">Tag</span>
+          <div class="day-picker" role="radiogroup" aria-labelledby="lesson-day-label">
+            {#each WEEKDAYS as day (day.value)}
+              <button
+                class="day-option"
+                class:is-weekend={day.value >= 6}
+                type="button"
+                role="radio"
+                aria-checked={Number(lessonDay) === day.value}
+                aria-label={day.label}
+                title={day.label}
+                tabindex={Number(lessonDay) === day.value ? 0 : -1}
+                on:click={() => pickLessonDay(day.value)}
+                on:keydown={dayKeydown}
+              >{day.short}</button>
             {/each}
           </div>
         </div>
-        <label class="field">
-          <span>Modul</span>
-          <select class="select" bind:value={lessonModule}>
-            <option value="">Kein Modul</option>
-            {#each modules as m (m.id)}<option value={m.id}>{m.code ? `${m.code} · ` : ''}{m.title}</option>{/each}
-          </select>
-          {#if lessonModule}
-            {@const selectedModule = modules.find((m) => m.id === lessonModule)}
-            {#if selectedModule}
-              <span class="module-preview">
-                <span class="mod-dot" style:--dot={selectedModule.accent} aria-hidden="true"></span>
-                {selectedModule.code || selectedModule.title}
-              </span>
+        <div class="lesson-row">
+          <span class="row-label" id="lesson-time-label">Zeit</span>
+          <div class="time-control" role="group" aria-labelledby="lesson-time-label">
+            <div class="time-range" class:is-invalid={!lessonMinutes}>
+              <label class="time-field">
+                <span class="sr-only">Start</span>
+                <input class="input" type="time" bind:value={lessonStart} />
+              </label>
+              <span class="time-dash" aria-hidden="true">–</span>
+              <label class="time-field">
+                <span class="sr-only">Ende</span>
+                <input class="input" type="time" bind:value={lessonEnd} />
+              </label>
+            </div>
+            <div class="duration-presets" role="group" aria-label="Dauer wählen">
+              {#each DURATION_PRESETS as mins (mins)}
+                <button class="chip" type="button" aria-pressed={lessonMinutes === mins} on:click={() => setLessonDuration(mins)}>{mins} Min</button>
+              {/each}
+            </div>
+            {#if !lessonMinutes}
+              <span class="duration-note is-warn" role="status">Ende vor Start</span>
+            {:else if !DURATION_PRESETS.includes(lessonMinutes)}
+              <span class="duration-note">{lessonMinutes} Min</span>
             {/if}
-          {/if}
-        </label>
-        <label class="field">
-          <span>Bezeichnung</span>
-          <input class="input" bind:value={lessonLabel} placeholder="optional" />
-        </label>
-        <label class="field">
-          <span>Raum</span>
-          <input class="input" bind:value={lessonRoom} placeholder="optional" />
-        </label>
+          </div>
+        </div>
+        <div class="lesson-row">
+          <label class="row-label" for="lesson-module">Modul</label>
+          <div class="module-control">
+            <select id="lesson-module" class="select" bind:value={lessonModule}>
+              <option value="">Kein Modul</option>
+              {#each modules as m (m.id)}<option value={m.id}>{m.code ? `${m.code} · ` : ''}{m.title}</option>{/each}
+            </select>
+            {#if lessonModule}
+              {@const selectedModule = modules.find((m) => m.id === lessonModule)}
+              {#if selectedModule}
+                <span class="mod-dot" style:--dot={selectedModule.accent} aria-hidden="true"></span>
+              {/if}
+            {/if}
+          </div>
+        </div>
+        <div class="lesson-row">
+          <label class="row-label" for="lesson-label">Details</label>
+          <div class="detail-control">
+            <input
+              id="lesson-label"
+              class="input"
+              bind:value={lessonLabel}
+              placeholder={lessonModule ? 'Bezeichnung' : 'Name, z. B. Sport'}
+              aria-label="Bezeichnung"
+            />
+            <input class="input room-input" bind:value={lessonRoom} placeholder="Raum" aria-label="Raum" />
+          </div>
+        </div>
       </div>
       {#if formActive && formConflicts.length}
         <p class="conflict" role="status">
@@ -1909,14 +1950,9 @@
     border-top: 1px solid var(--rule);
   }
   .form-title {
-    font-size: 0.75rem;
-    font-weight: 600;
-    color: var(--ink-2);
-  }
-  .form-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: var(--space-2);
+    font-size: var(--text-sm);
+    font-weight: 650;
+    color: var(--ink);
   }
   .form-actions {
     display: flex;
@@ -2010,11 +2046,6 @@
     }
     .day-block {
       min-height: 0;
-    }
-  }
-  @media (min-width: 700px) {
-    .form-grid {
-      grid-template-columns: repeat(3, 1fr);
     }
   }
 
@@ -2148,8 +2179,7 @@
     border-radius: 11px;
     background: color-mix(in srgb, var(--surface) 80%, transparent);
   }
-  .ai-grid,
-  .form-grid {
+  .ai-grid {
     gap: 14px;
   }
   .input,
@@ -2814,43 +2844,130 @@
     border-color: var(--accent);
     color: var(--accent-strong);
   }
-  .time-group {
+  /* Lesson editor: one row per question, label on the left like a macOS form. */
+  .lesson-fields {
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    padding: 10px;
-    border: 1px solid var(--rule);
-    border-radius: 11px;
-    background: color-mix(in srgb, var(--surface) 80%, transparent);
+    gap: 12px;
+    max-width: 600px;
   }
-  .group-caption {
-    color: var(--ink-3);
-    font-size: 10px;
-    font-weight: 600;
-    letter-spacing: 0.04em;
-  }
-  .time-row {
+  .lesson-row {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: var(--space-2);
+    grid-template-columns: 72px minmax(0, 1fr);
+    align-items: center;
+    gap: 6px 16px;
   }
-  .duration-presets {
+  .row-label {
+    color: var(--ink-2);
+    font-size: var(--text-sm);
+    font-weight: 600;
+  }
+  .day-picker {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 2px;
+    padding: 3px;
+    border-radius: 11px;
+    background: var(--surface-2);
+  }
+  .day-option {
+    min-height: 32px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--ink-2);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color var(--motion-quick), color var(--motion-quick), box-shadow var(--motion-quick);
+  }
+  .day-option.is-weekend {
+    color: var(--ink-3);
+  }
+  .day-option:hover {
+    color: var(--ink);
+    background: color-mix(in srgb, var(--surface) 55%, transparent);
+  }
+  .day-option[aria-checked='true'] {
+    background: var(--surface);
+    color: var(--accent-strong);
+    box-shadow: 0 0 0 1px var(--rule-strong), 0 1px 2px rgb(0 0 0 / 0.12);
+  }
+  .day-option:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+  .time-control {
     display: flex;
     flex-wrap: wrap;
-    gap: 4px;
+    align-items: center;
+    gap: 8px 12px;
   }
-  .module-preview {
+  .time-range {
     display: inline-flex;
     align-items: center;
     gap: 6px;
+  }
+  .time-field .input {
+    width: 112px;
+    font-variant-numeric: tabular-nums;
+  }
+  .time-range.is-invalid .input {
+    border-color: var(--warn);
+  }
+  .time-dash {
+    color: var(--ink-3);
+  }
+  .duration-presets {
+    display: inline-flex;
+    gap: 4px;
+  }
+  .duration-presets .chip {
+    min-height: 30px;
+    font-variant-numeric: tabular-nums;
+  }
+  .duration-note {
     color: var(--ink-3);
     font-size: var(--text-xs);
+    font-weight: 500;
   }
-  .module-preview .mod-dot {
-    width: 7px;
-    height: 7px;
+  .duration-note.is-warn {
+    color: var(--warn);
+  }
+  .module-control {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+  .module-control .mod-dot {
+    position: absolute;
+    right: 40px;
+    width: 8px;
+    height: 8px;
     border-radius: 50%;
     background: var(--dot, var(--accent));
+    pointer-events: none;
+  }
+  .detail-control {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 140px;
+    gap: 8px;
+  }
+  @media (max-width: 640px) {
+    .lesson-row {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .time-field .input {
+      width: 100%;
+    }
+    .time-range {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      width: 100%;
+    }
+    .detail-control {
+      grid-template-columns: minmax(0, 1fr) 110px;
+    }
   }
   .reminder-banner {
     display: flex;
