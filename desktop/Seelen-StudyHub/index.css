@@ -5,15 +5,28 @@
  * shrinks back to the edge.
  *
  * Sizes come from index.js as --island-w / --island-h; CSS animates them.
+ * Settings from Seelen arrive as data-shadow / data-motion on <html>.
  */
 :root {
   --accent: #3987f6;
   --accent-soft: color-mix(in srgb, var(--accent) 18%, transparent);
   --island: #121214;
   --surface: #1c1c1f;
-  --surface-2: #26262a;
+  --surface-2: #242428;
   --line: rgb(255 255 255 / 0.07);
   --line-strong: rgb(255 255 255 / 0.12);
+  --highlight: inset 0 1px 0 rgb(255 255 255 / 0.06);
+  /* Depth: a contact shadow, a soft cast shadow, and a dark hairline ring
+     that separates the island from light wallpapers. The window leaves
+     room for it (marginsFor in src/placement.js). */
+  --shadow:
+    0 0 0 1px rgb(0 0 0 / 0.55),
+    0 1px 2px rgb(0 0 0 / 0.4),
+    0 12px 28px -6px rgb(0 0 0 / 0.45);
+  --shadow-hover:
+    0 0 0 1px rgb(0 0 0 / 0.6),
+    0 1px 2px rgb(0 0 0 / 0.45),
+    0 14px 30px -6px rgb(0 0 0 / 0.55);
   --ink: #f2f2f4;
   --ink-2: #a1a1aa;
   --ink-3: #71717a;
@@ -28,6 +41,19 @@
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
   --scroll-max: 300px;
   color-scheme: dark;
+}
+
+:root[data-shadow="strong"] {
+  --shadow:
+    0 0 0 1px rgb(0 0 0 / 0.65),
+    0 2px 4px rgb(0 0 0 / 0.45),
+    0 16px 32px -6px rgb(0 0 0 / 0.7);
+  --shadow-hover: var(--shadow);
+}
+
+:root[data-shadow="none"] {
+  --shadow: 0 0 0 1px rgb(0 0 0 / 0.5);
+  --shadow-hover: var(--shadow);
 }
 
 * {
@@ -95,7 +121,7 @@ svg {
   display: flex;
   justify-content: center;
   align-items: flex-start;
-  padding: 8px;
+  padding: 8px; /* replaced by marginsFor() from index.js */
 }
 
 .sh[data-grow="up"] {
@@ -123,9 +149,7 @@ svg {
   border: 1px solid var(--line);
   border-radius: calc(var(--pill-h) / 2);
   background: var(--island);
-  box-shadow:
-    0 10px 28px rgb(0 0 0 / 0.32),
-    0 1px 3px rgb(0 0 0 / 0.3);
+  box-shadow: var(--highlight), var(--shadow);
   overflow: hidden;
   transition:
     width var(--motion) var(--ease),
@@ -144,7 +168,8 @@ svg {
 
 .sh[data-state="compact"] .island:hover {
   border-color: var(--line-strong);
-  background: #17171a;
+  background: #18181b;
+  box-shadow: var(--highlight), var(--shadow-hover);
 }
 
 /* press feedback: the whole island gives a little */
@@ -167,17 +192,49 @@ svg {
   border-radius: 16px;
 }
 
-/* Hidden: the island shrinks to a thin handle; the whole small window
-   catches the mouse (see .handle). */
-.sh[data-state="hidden"] .island {
+/* Docked: the island rests as a short bar in the status colour; a running
+   round fills it. The whole small window catches the mouse (see .handle). */
+.sh[data-state="docked"] .island {
   border-color: transparent;
   border-radius: 99px;
-  background: rgb(255 255 255 / 0.3);
-  box-shadow: 0 1px 4px rgb(0 0 0 / 0.4);
+  background: color-mix(in srgb, var(--ink-3) 70%, transparent);
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.45), 0 1px 3px rgb(0 0 0 / 0.4);
 }
 
-.sh[data-state="hidden"] .island > * {
+.sh[data-state="docked"][data-tone="warn"] .island {
+  background: var(--warn);
+}
+
+.sh[data-state="docked"][data-tone="soon"] .island {
+  background: var(--soon);
+}
+
+.sh[data-state="docked"][data-tone="live"] .island {
+  background: color-mix(in srgb, var(--accent) 35%, #2a2a30);
+}
+
+.sh[data-state="docked"] .island::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: var(--progress, 0%);
+  background: var(--accent);
+  transition: width 1s linear;
+}
+
+.sh[data-edge="left"][data-state="docked"] .island::after,
+.sh[data-edge="right"][data-state="docked"] .island::after {
+  width: 100%;
+  height: var(--progress, 0%);
+  inset: auto 0 0 0;
+}
+
+.sh[data-state="docked"] .island > * {
   opacity: 0;
+}
+
+.sh[data-state="docked"]:hover .island {
+  filter: brightness(1.25);
 }
 
 .handle {
@@ -189,7 +246,7 @@ svg {
   pointer-events: none;
 }
 
-.sh[data-state="hidden"] .handle {
+.sh[data-state="docked"] .handle {
   pointer-events: auto;
 }
 
@@ -537,6 +594,7 @@ svg {
   padding: 8px 8px 8px 14px;
   border-radius: 14px;
   background: var(--surface);
+  box-shadow: var(--highlight);
 }
 
 .clock {
@@ -606,6 +664,12 @@ svg {
 
 .round-btn:hover {
   filter: brightness(1.1);
+}
+
+.round-btn:focus-visible,
+.icon-btn:focus-visible,
+.action:focus-visible {
+  outline-offset: 1px;
 }
 
 .round-btn:active,
@@ -967,13 +1031,24 @@ svg {
   font-weight: 600;
 }
 
-.keys {
+.foot-link {
   flex: none;
-  letter-spacing: 0.04em;
+  padding: 2px 6px;
+  border-radius: 6px;
+  color: var(--ink-3);
+  cursor: pointer;
+  transition: color 140ms ease, background-color 140ms ease;
 }
 
-/* ---------- reduced motion: state changes stay visible, without travel ---------- */
-@media (prefers-reduced-motion: reduce) {
+.foot-link:hover {
+  background: var(--surface);
+  color: var(--ink);
+}
+
+/* ---------- reduced motion: state changes stay visible, without travel ----------
+   Set by index.js from the Seelen setting, the system preference and
+   Seelen's "Extreme" performance mode. */
+:root[data-motion="reduced"] {
   .island,
   .pill,
   .layer,
@@ -1007,7 +1082,16 @@ svg {
   .icon-btn,
   .action,
   .box,
-  .box svg {
+  .box svg,
+  .sh[data-state="docked"] .island::after {
     transition: none;
+  }
+}
+
+/* Without the script (first paint), follow the system. */
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion]) .island,
+  :root:not([data-motion]) .layer {
+    transition: opacity 80ms ease;
   }
 }

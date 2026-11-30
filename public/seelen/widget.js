@@ -111,16 +111,16 @@ var te = class {
 	}
 };
 // node_modules/@seelen-ui/lib/esm/src/utils/State.js
-async function g(e, t, n) {
+async function ne(e, t, n) {
 	return new e(await a(t, n));
 }
-function ne(e, t, n, r) {
+function re(e, t, n, r) {
 	return l(n, (n) => {
 		e(new t(n.payload));
 	}, r);
 }
-var re = ie(globalThis, {});
-function ie(e, t) {
+var ie = ae(globalThis, {});
+function ae(e, t) {
 	return new Proxy(e, {
 		get(n, r, i) {
 			return r in t ? t[r] : e[r];
@@ -148,301 +148,301 @@ function ie(e, t) {
 	});
 }
 // node_modules/@seelen-ui/lib/esm/gen/types/UpdateChannel.js
-var ae;
-(function(e) {
-	e.Release = "Release", e.Beta = "Beta", e.Nightly = "Nightly";
-})(ae ||= {});
-// node_modules/@seelen-ui/lib/esm/gen/types/SeelenWegMode.js
 var oe;
 (function(e) {
-	e.FullWidth = "FullWidth", e.MinContent = "MinContent";
+	e.Release = "Release", e.Beta = "Beta", e.Nightly = "Nightly";
 })(oe ||= {});
-// node_modules/@seelen-ui/lib/esm/gen/types/FancyToolbarSide.js
+// node_modules/@seelen-ui/lib/esm/gen/types/SeelenWegMode.js
 var se;
 (function(e) {
-	e.Top = "Top", e.Bottom = "Bottom";
+	e.FullWidth = "FullWidth", e.MinContent = "MinContent";
 })(se ||= {});
-// node_modules/@seelen-ui/lib/esm/gen/types/ResourceAttribute.js
+// node_modules/@seelen-ui/lib/esm/gen/types/FancyToolbarSide.js
 var ce;
 (function(e) {
-	e.NotWorking = "NotWorking", e.StaffLiked = "StaffLiked", e.Promoted = "Promoted";
+	e.Top = "Top", e.Bottom = "Bottom";
 })(ce ||= {});
-// node_modules/@seelen-ui/lib/esm/gen/types/ToastTemplateType.js
+// node_modules/@seelen-ui/lib/esm/gen/types/ResourceAttribute.js
 var le;
 (function(e) {
-	e.ToastImageAndText01 = "ToastImageAndText01", e.ToastImageAndText02 = "ToastImageAndText02", e.ToastImageAndText03 = "ToastImageAndText03", e.ToastImageAndText04 = "ToastImageAndText04", e.ToastText01 = "ToastText01", e.ToastText02 = "ToastText02", e.ToastText03 = "ToastText03", e.ToastText04 = "ToastText04", e.ToastGeneric = "ToastGeneric", e.Unknown = "Unknown";
+	e.NotWorking = "NotWorking", e.StaffLiked = "StaffLiked", e.Promoted = "Promoted";
 })(le ||= {});
-// node_modules/@seelen-ui/lib/esm/gen/types/AppBarEdge.js
+// node_modules/@seelen-ui/lib/esm/gen/types/ToastTemplateType.js
 var ue;
 (function(e) {
-	e.Top = "Top", e.Left = "Left", e.Bottom = "Bottom", e.Right = "Right";
+	e.ToastImageAndText01 = "ToastImageAndText01", e.ToastImageAndText02 = "ToastImageAndText02", e.ToastImageAndText03 = "ToastImageAndText03", e.ToastImageAndText04 = "ToastImageAndText04", e.ToastText01 = "ToastText01", e.ToastText02 = "ToastText02", e.ToastText03 = "ToastText03", e.ToastText04 = "ToastText04", e.ToastGeneric = "ToastGeneric", e.Unknown = "Unknown";
 })(ue ||= {});
-// node_modules/@seelen-ui/lib/esm/gen/types/WegMiddleClickAction.js
+// node_modules/@seelen-ui/lib/esm/gen/types/AppBarEdge.js
 var de;
 (function(e) {
-	e.CloseApp = "CloseApp", e.OpenNewInstance = "OpenNewInstance";
+	e.Top = "Top", e.Left = "Left", e.Bottom = "Bottom", e.Right = "Right";
 })(de ||= {});
-// node_modules/@seelen-ui/lib/esm/gen/types/ResourceStatus.js
+// node_modules/@seelen-ui/lib/esm/gen/types/WegMiddleClickAction.js
 var fe;
 (function(e) {
-	e.Draft = "Draft", e.Reviewing = "Reviewing", e.Rejected = "Rejected", e.Published = "Published", e.Deleted = "Deleted";
+	e.CloseApp = "CloseApp", e.OpenNewInstance = "OpenNewInstance";
 })(fe ||= {});
-// node_modules/@seelen-ui/lib/esm/gen/types/MatchingStrategy.js
+// node_modules/@seelen-ui/lib/esm/gen/types/ResourceStatus.js
 var pe;
 (function(e) {
-	e.Equals = "Equals", e.StartsWith = "StartsWith", e.EndsWith = "EndsWith", e.Contains = "Contains", e.Regex = "Regex";
+	e.Draft = "Draft", e.Reviewing = "Reviewing", e.Rejected = "Rejected", e.Published = "Published", e.Deleted = "Deleted";
 })(pe ||= {});
-// node_modules/@seelen-ui/lib/esm/gen/types/ToastImageCropType.js
+// node_modules/@seelen-ui/lib/esm/gen/types/MatchingStrategy.js
 var me;
 (function(e) {
-	e.Circle = "Circle", e.Unknown = "Unknown";
+	e.Equals = "Equals", e.StartsWith = "StartsWith", e.EndsWith = "EndsWith", e.Contains = "Contains", e.Regex = "Regex";
 })(me ||= {});
-// node_modules/@seelen-ui/lib/esm/gen/types/ToastActionAfterActivationBehavior.js
+// node_modules/@seelen-ui/lib/esm/gen/types/ToastImageCropType.js
 var he;
 (function(e) {
-	e.Default = "Default", e.PendingUpdate = "PendingUpdate", e.Unknown = "Unknown";
+	e.Circle = "Circle", e.Unknown = "Unknown";
 })(he ||= {});
-// node_modules/@seelen-ui/lib/esm/gen/types/WidgetInstanceMode.js
+// node_modules/@seelen-ui/lib/esm/gen/types/ToastActionAfterActivationBehavior.js
 var ge;
 (function(e) {
-	e.Single = "Single", e.Multiple = "Multiple", e.ReplicaByMonitor = "ReplicaByMonitor";
+	e.Default = "Default", e.PendingUpdate = "PendingUpdate", e.Unknown = "Unknown";
 })(ge ||= {});
-// node_modules/@seelen-ui/lib/esm/gen/types/TwmNodeKind.js
+// node_modules/@seelen-ui/lib/esm/gen/types/WidgetInstanceMode.js
 var _e;
 (function(e) {
-	e.Leaf = "Leaf", e.Stack = "Stack", e.Vertical = "Vertical", e.Horizontal = "Horizontal";
+	e.Single = "Single", e.Multiple = "Multiple", e.ReplicaByMonitor = "ReplicaByMonitor";
 })(_e ||= {});
-// node_modules/@seelen-ui/lib/esm/gen/types/AppExtraFlag.js
+// node_modules/@seelen-ui/lib/esm/gen/types/TwmNodeKind.js
 var ve;
 (function(e) {
-	e.NoInteractive = "NoInteractive", e.WmFloat = "WmFloat", e.WmForce = "WmForce", e.WmUnmanage = "WmUnmanage", e.VdPinned = "VdPinned", e.Unknown = "Unknown";
+	e.Leaf = "Leaf", e.Stack = "Stack", e.Vertical = "Vertical", e.Horizontal = "Horizontal";
 })(ve ||= {});
-// node_modules/@seelen-ui/lib/esm/gen/types/PlaybackSpeed.js
+// node_modules/@seelen-ui/lib/esm/gen/types/AppExtraFlag.js
 var ye;
 (function(e) {
-	e.xDot25 = "xDot25", e.xDot5 = "xDot5", e.xDot75 = "xDot75", e.x1 = "x1", e.x1Dot25 = "x1Dot25", e.x1Dot5 = "x1Dot5", e.x1Dot75 = "x1Dot75", e.x2 = "x2";
+	e.NoInteractive = "NoInteractive", e.WmFloat = "WmFloat", e.WmForce = "WmForce", e.WmUnmanage = "WmUnmanage", e.VdPinned = "VdPinned", e.Unknown = "Unknown";
 })(ye ||= {});
-// node_modules/@seelen-ui/lib/esm/gen/types/MixBlendMode.js
+// node_modules/@seelen-ui/lib/esm/gen/types/PlaybackSpeed.js
 var be;
 (function(e) {
-	e.normal = "normal", e.multiply = "multiply", e.screen = "screen", e.overlay = "overlay", e.darken = "darken", e.lighten = "lighten", e["color-dodge"] = "color-dodge", e["color-burn"] = "color-burn", e["hard-light"] = "hard-light", e["soft-light"] = "soft-light", e.difference = "difference", e.exclusion = "exclusion", e.hue = "hue", e.saturation = "saturation", e.color = "color", e.luminosity = "luminosity", e["plus-darker"] = "plus-darker", e["plus-lighter"] = "plus-lighter";
+	e.xDot25 = "xDot25", e.xDot5 = "xDot5", e.xDot75 = "xDot75", e.x1 = "x1", e.x1Dot25 = "x1Dot25", e.x1Dot5 = "x1Dot5", e.x1Dot75 = "x1Dot75", e.x2 = "x2";
 })(be ||= {});
-// node_modules/@seelen-ui/lib/esm/gen/types/ZOrder.js
+// node_modules/@seelen-ui/lib/esm/gen/types/MixBlendMode.js
 var xe;
 (function(e) {
-	e.TopMost = "TopMost", e.NoTopMost = "NoTopMost", e.Top = "Top", e.Bottom = "Bottom";
+	e.normal = "normal", e.multiply = "multiply", e.screen = "screen", e.overlay = "overlay", e.darken = "darken", e.lighten = "lighten", e["color-dodge"] = "color-dodge", e["color-burn"] = "color-burn", e["hard-light"] = "hard-light", e["soft-light"] = "soft-light", e.difference = "difference", e.exclusion = "exclusion", e.hue = "hue", e.saturation = "saturation", e.color = "color", e.luminosity = "luminosity", e["plus-darker"] = "plus-darker", e["plus-lighter"] = "plus-lighter";
 })(xe ||= {});
-// node_modules/@seelen-ui/lib/esm/gen/types/Alignment.js
-var _;
-(function(e) {
-	e.Start = "Start", e.Center = "Center", e.End = "End";
-})(_ ||= {});
-// node_modules/@seelen-ui/lib/esm/gen/types/WidgetLoader.js
+// node_modules/@seelen-ui/lib/esm/gen/types/ZOrder.js
 var Se;
 (function(e) {
-	e.Legacy = "Legacy", e.InternalReact = "InternalReact", e.Internal = "Internal", e.ThirdParty = "ThirdParty";
+	e.TopMost = "TopMost", e.NoTopMost = "NoTopMost", e.Top = "Top", e.Bottom = "Bottom";
 })(Se ||= {});
-// node_modules/@seelen-ui/lib/esm/gen/types/CanvasSize.js
+// node_modules/@seelen-ui/lib/esm/gen/types/Alignment.js
+var g;
+(function(e) {
+	e.Start = "Start", e.Center = "Center", e.End = "End";
+})(g ||= {});
+// node_modules/@seelen-ui/lib/esm/gen/types/WidgetLoader.js
 var Ce;
 (function(e) {
-	e.Small = "Small", e.Medium = "Medium", e.Large = "Large";
+	e.Legacy = "Legacy", e.InternalReact = "InternalReact", e.Internal = "Internal", e.ThirdParty = "ThirdParty";
 })(Ce ||= {});
-// node_modules/@seelen-ui/lib/esm/gen/types/TwmReservation.js
+// node_modules/@seelen-ui/lib/esm/gen/types/CanvasSize.js
 var we;
 (function(e) {
-	e.Left = "Left", e.Right = "Right", e.Top = "Top", e.Bottom = "Bottom", e.Stack = "Stack", e.Float = "Float";
+	e.Small = "Small", e.Medium = "Medium", e.Large = "Large";
 })(we ||= {});
-// node_modules/@seelen-ui/lib/esm/gen/types/WidgetPreset.js
-var v;
-(function(e) {
-	e.None = "None", e.Desktop = "Desktop", e.Overlay = "Overlay", e.Popup = "Popup";
-})(v ||= {});
-// node_modules/@seelen-ui/lib/esm/gen/types/WmDragBehavior.js
+// node_modules/@seelen-ui/lib/esm/gen/types/TwmReservation.js
 var Te;
 (function(e) {
-	e.Sort = "Sort", e.Swap = "Swap";
+	e.Left = "Left", e.Right = "Right", e.Top = "Top", e.Bottom = "Bottom", e.Stack = "Stack", e.Float = "Float";
 })(Te ||= {});
-// node_modules/@seelen-ui/lib/esm/gen/types/HideMode.js
+// node_modules/@seelen-ui/lib/esm/gen/types/WidgetPreset.js
+var _;
+(function(e) {
+	e.None = "None", e.Desktop = "Desktop", e.Overlay = "Overlay", e.Popup = "Popup";
+})(_ ||= {});
+// node_modules/@seelen-ui/lib/esm/gen/types/WmDragBehavior.js
 var Ee;
 (function(e) {
-	e.Never = "Never", e.Always = "Always", e.OnOverlap = "OnOverlap";
+	e.Sort = "Sort", e.Swap = "Swap";
 })(Ee ||= {});
-// node_modules/@seelen-ui/lib/esm/gen/types/WallpaperKind.js
+// node_modules/@seelen-ui/lib/esm/gen/types/HideMode.js
 var De;
 (function(e) {
-	e.Image = "Image", e.Video = "Video", e.Layered = "Layered", e.MediaPlayer = "MediaPlayer", e.Unsupported = "Unsupported";
+	e.Never = "Never", e.Always = "Always", e.OnOverlap = "OnOverlap";
 })(De ||= {});
-// node_modules/@seelen-ui/lib/esm/gen/types/OldWegItemSubtype.js
+// node_modules/@seelen-ui/lib/esm/gen/types/WallpaperKind.js
 var Oe;
 (function(e) {
-	e.File = "File", e.Folder = "Folder", e.App = "App", e.UnknownV2_1_6 = "UnknownV2_1_6";
+	e.Image = "Image", e.Video = "Video", e.Layered = "Layered", e.MediaPlayer = "MediaPlayer", e.Unsupported = "Unsupported";
 })(Oe ||= {});
-// node_modules/@seelen-ui/lib/esm/gen/types/WegPinnedItemsVisibility.js
+// node_modules/@seelen-ui/lib/esm/gen/types/OldWegItemSubtype.js
 var ke;
 (function(e) {
-	e.Always = "Always", e.WhenPrimary = "WhenPrimary";
+	e.File = "File", e.Folder = "Folder", e.App = "App", e.UnknownV2_1_6 = "UnknownV2_1_6";
 })(ke ||= {});
-// node_modules/@seelen-ui/lib/esm/gen/types/ToastDuration.js
+// node_modules/@seelen-ui/lib/esm/gen/types/WegPinnedItemsVisibility.js
 var Ae;
 (function(e) {
-	e.Short = "Short", e.Long = "Long", e.Unknown = "Unknown";
+	e.Always = "Always", e.WhenPrimary = "WhenPrimary";
 })(Ae ||= {});
-// node_modules/@seelen-ui/lib/esm/gen/types/NotificationsMode.js
+// node_modules/@seelen-ui/lib/esm/gen/types/ToastDuration.js
 var je;
 (function(e) {
-	e.All = "All", e.PriorityOnly = "PriorityOnly", e.AlarmsOnly = "AlarmsOnly";
+	e.Short = "Short", e.Long = "Long", e.Unknown = "Unknown";
 })(je ||= {});
-// node_modules/@seelen-ui/lib/esm/gen/types/FolderType.js
+// node_modules/@seelen-ui/lib/esm/gen/types/NotificationsMode.js
 var Me;
 (function(e) {
-	e.Recent = "Recent", e.Desktop = "Desktop", e.Downloads = "Downloads", e.Documents = "Documents", e.Music = "Music", e.Pictures = "Pictures", e.Videos = "Videos";
+	e.All = "All", e.PriorityOnly = "PriorityOnly", e.AlarmsOnly = "AlarmsOnly";
 })(Me ||= {});
-// node_modules/@seelen-ui/lib/esm/gen/types/TwmStackPolicy.js
+// node_modules/@seelen-ui/lib/esm/gen/types/FolderType.js
 var Ne;
 (function(e) {
-	e.Manual = "Manual", e.AutoWhenOverflow = "AutoWhenOverflow", e.Auto = "Auto";
+	e.Recent = "Recent", e.Desktop = "Desktop", e.Downloads = "Downloads", e.Documents = "Documents", e.Music = "Music", e.Pictures = "Pictures", e.Videos = "Videos";
 })(Ne ||= {});
-// node_modules/@seelen-ui/lib/esm/gen/types/PowerMode.js
+// node_modules/@seelen-ui/lib/esm/gen/types/TwmStackPolicy.js
 var Pe;
 (function(e) {
-	e.BatterySaver = "BatterySaver", e.BetterBattery = "BetterBattery", e.Balanced = "Balanced", e.HighPerformance = "HighPerformance", e.MaxPerformance = "MaxPerformance", e.GameMode = "GameMode", e.MixedReality = "MixedReality", e.Unknown = "Unknown";
+	e.Manual = "Manual", e.AutoWhenOverflow = "AutoWhenOverflow", e.Auto = "Auto";
 })(Pe ||= {});
-// node_modules/@seelen-ui/lib/esm/gen/types/ToastInputType.js
+// node_modules/@seelen-ui/lib/esm/gen/types/PowerMode.js
 var Fe;
 (function(e) {
-	e.Text = "Text", e.Selection = "Selection", e.Unknown = "Unknown";
+	e.BatterySaver = "BatterySaver", e.BetterBattery = "BetterBattery", e.Balanced = "Balanced", e.HighPerformance = "HighPerformance", e.MaxPerformance = "MaxPerformance", e.GameMode = "GameMode", e.MixedReality = "MixedReality", e.Unknown = "Unknown";
 })(Fe ||= {});
-// node_modules/@seelen-ui/lib/esm/gen/types/MediaDeviceType.js
+// node_modules/@seelen-ui/lib/esm/gen/types/ToastInputType.js
 var Ie;
 (function(e) {
-	e.input = "input", e.output = "output";
+	e.Text = "Text", e.Selection = "Selection", e.Unknown = "Unknown";
 })(Ie ||= {});
-// node_modules/@seelen-ui/lib/esm/gen/types/RadioDeviceKind.js
+// node_modules/@seelen-ui/lib/esm/gen/types/MediaDeviceType.js
 var Le;
 (function(e) {
-	e.Other = "Other", e.WiFi = "WiFi", e.MobileBroadband = "MobileBroadband", e.Bluetooth = "Bluetooth", e.FM = "FM";
+	e.input = "input", e.output = "output";
 })(Le ||= {});
-// node_modules/@seelen-ui/lib/esm/gen/types/Operand.js
+// node_modules/@seelen-ui/lib/esm/gen/types/RadioDeviceKind.js
 var Re;
 (function(e) {
-	e["tiling-windows"] = "tiling-windows", e["is-reindexing"] = "is-reindexing";
+	e.Other = "Other", e.WiFi = "WiFi", e.MobileBroadband = "MobileBroadband", e.Bluetooth = "Bluetooth", e.FM = "FM";
 })(Re ||= {});
-// node_modules/@seelen-ui/lib/esm/gen/types/ToastActionActivationType.js
+// node_modules/@seelen-ui/lib/esm/gen/types/Operand.js
 var ze;
 (function(e) {
-	e.Foreground = "Foreground", e.Background = "Background", e.Protocol = "Protocol", e.System = "System", e.Unknown = "Unknown";
+	e["tiling-windows"] = "tiling-windows", e["is-reindexing"] = "is-reindexing";
 })(ze ||= {});
-// node_modules/@seelen-ui/lib/esm/gen/types/WidgetSelectSubtype.js
+// node_modules/@seelen-ui/lib/esm/gen/types/ToastActionActivationType.js
 var Be;
 (function(e) {
-	e.List = "List", e.Inline = "Inline";
+	e.Foreground = "Foreground", e.Background = "Background", e.Protocol = "Protocol", e.System = "System", e.Unknown = "Unknown";
 })(Be ||= {});
-// node_modules/@seelen-ui/lib/esm/gen/types/SystrayIconAction.js
+// node_modules/@seelen-ui/lib/esm/gen/types/WidgetSelectSubtype.js
 var Ve;
 (function(e) {
-	e.HoverEnter = "HoverEnter", e.HoverLeave = "HoverLeave", e.HoverMove = "HoverMove", e.LeftClick = "LeftClick", e.RightClick = "RightClick", e.MiddleClick = "MiddleClick", e.LeftDoubleClick = "LeftDoubleClick";
+	e.List = "List", e.Inline = "Inline";
 })(Ve ||= {});
-// node_modules/@seelen-ui/lib/esm/gen/types/ObjectPosition.js
+// node_modules/@seelen-ui/lib/esm/gen/types/SystrayIconAction.js
 var He;
 (function(e) {
-	e.top = "top", e.center = "center", e.bottom = "bottom", e.left = "left", e.right = "right";
+	e.HoverEnter = "HoverEnter", e.HoverLeave = "HoverLeave", e.HoverMove = "HoverMove", e.LeftClick = "LeftClick", e.RightClick = "RightClick", e.MiddleClick = "MiddleClick", e.LeftDoubleClick = "LeftDoubleClick";
 })(He ||= {});
-// node_modules/@seelen-ui/lib/esm/gen/types/StartOfWeek.js
+// node_modules/@seelen-ui/lib/esm/gen/types/ObjectPosition.js
 var Ue;
 (function(e) {
-	e.Monday = "Monday", e.Sunday = "Sunday", e.Saturday = "Saturday";
+	e.top = "top", e.center = "center", e.bottom = "bottom", e.left = "left", e.right = "right";
 })(Ue ||= {});
-// node_modules/@seelen-ui/lib/esm/gen/types/TwmNodeLifetime.js
+// node_modules/@seelen-ui/lib/esm/gen/types/StartOfWeek.js
 var We;
 (function(e) {
-	e.Temporal = "Temporal", e.Permanent = "Permanent";
+	e.Monday = "Monday", e.Sunday = "Sunday", e.Saturday = "Saturday";
 })(We ||= {});
-// node_modules/@seelen-ui/lib/esm/gen/types/WmStackBarVisibility.js
+// node_modules/@seelen-ui/lib/esm/gen/types/TwmNodeLifetime.js
 var Ge;
 (function(e) {
-	e.Always = "Always", e.AsNeeded = "AsNeeded";
+	e.Temporal = "Temporal", e.Permanent = "Permanent";
 })(Ge ||= {});
-// node_modules/@seelen-ui/lib/esm/gen/types/ToastActionPlacement.js
+// node_modules/@seelen-ui/lib/esm/gen/types/WmStackBarVisibility.js
 var Ke;
 (function(e) {
-	e.ContextMenu = "ContextMenu", e.Unknown = "Unknown";
+	e.Always = "Always", e.AsNeeded = "AsNeeded";
 })(Ke ||= {});
-// node_modules/@seelen-ui/lib/esm/gen/types/ToastActionButtonStyle.js
+// node_modules/@seelen-ui/lib/esm/gen/types/ToastActionPlacement.js
 var qe;
 (function(e) {
-	e.Sucess = "Sucess", e.Critical = "Critical", e.Unknown = "Unknown";
+	e.ContextMenu = "ContextMenu", e.Unknown = "Unknown";
 })(qe ||= {});
-// node_modules/@seelen-ui/lib/esm/gen/types/WidgetStatus.js
+// node_modules/@seelen-ui/lib/esm/gen/types/ToastActionButtonStyle.js
 var Je;
 (function(e) {
-	e.Pending = "Pending", e.Creating = "Creating", e.Mounting = "Mounting", e.Ready = "Ready", e.CrashedOnCreation = "CrashedOnCreation", e.Restarting = "Restarting";
+	e.Sucess = "Sucess", e.Critical = "Critical", e.Unknown = "Unknown";
 })(Je ||= {});
-// node_modules/@seelen-ui/lib/esm/gen/types/AdapterStatus.js
+// node_modules/@seelen-ui/lib/esm/gen/types/WidgetStatus.js
 var Ye;
 (function(e) {
-	e.up = "up", e.down = "down";
+	e.Pending = "Pending", e.Creating = "Creating", e.Mounting = "Mounting", e.Ready = "Ready", e.CrashedOnCreation = "CrashedOnCreation", e.Restarting = "Restarting";
 })(Ye ||= {});
-// node_modules/@seelen-ui/lib/esm/gen/types/PerformanceMode.js
+// node_modules/@seelen-ui/lib/esm/gen/types/AdapterStatus.js
 var Xe;
 (function(e) {
-	e.Disabled = "Disabled", e.Minimal = "Minimal", e.Extreme = "Extreme";
+	e.up = "up", e.down = "down";
 })(Xe ||= {});
-// node_modules/@seelen-ui/lib/esm/gen/types/MultimonitorBehaviour.js
+// node_modules/@seelen-ui/lib/esm/gen/types/PerformanceMode.js
 var Ze;
 (function(e) {
-	e.PerMonitor = "PerMonitor", e.Extend = "Extend";
+	e.Disabled = "Disabled", e.Minimal = "Minimal", e.Extreme = "Extreme";
 })(Ze ||= {});
-// node_modules/@seelen-ui/lib/esm/gen/types/SeelenWegSide.js
+// node_modules/@seelen-ui/lib/esm/gen/types/MultimonitorBehaviour.js
 var Qe;
 (function(e) {
-	e.Left = "Left", e.Right = "Right", e.Top = "Top", e.Bottom = "Bottom";
+	e.PerMonitor = "PerMonitor", e.Extend = "Extend";
 })(Qe ||= {});
-// node_modules/@seelen-ui/lib/esm/gen/types/Comparator.js
+// node_modules/@seelen-ui/lib/esm/gen/types/SeelenWegSide.js
 var $e;
 (function(e) {
-	e.eq = "eq", e.ne = "ne", e.lt = "lt", e.le = "le", e.gt = "gt", e.ge = "ge";
+	e.Left = "Left", e.Right = "Right", e.Top = "Top", e.Bottom = "Bottom";
 })($e ||= {});
-// node_modules/@seelen-ui/lib/esm/gen/types/ResourceKind.js
+// node_modules/@seelen-ui/lib/esm/gen/types/Comparator.js
 var et;
 (function(e) {
-	e.Theme = "Theme", e.IconPack = "IconPack", e.Widget = "Widget", e.Plugin = "Plugin", e.Wallpaper = "Wallpaper", e.SoundPack = "SoundPack";
+	e.eq = "eq", e.ne = "ne", e.lt = "lt", e.le = "le", e.gt = "gt", e.ge = "ge";
 })(et ||= {});
-// node_modules/@seelen-ui/lib/esm/gen/types/WegTemporalItemsVisibility.js
+// node_modules/@seelen-ui/lib/esm/gen/types/ResourceKind.js
 var tt;
 (function(e) {
-	e.All = "All", e.OnMonitor = "OnMonitor";
+	e.Theme = "Theme", e.IconPack = "IconPack", e.Widget = "Widget", e.Plugin = "Plugin", e.Wallpaper = "Wallpaper", e.SoundPack = "SoundPack";
 })(tt ||= {});
-// node_modules/@seelen-ui/lib/esm/gen/types/AppIdentifierType.js
+// node_modules/@seelen-ui/lib/esm/gen/types/WegTemporalItemsVisibility.js
 var nt;
 (function(e) {
-	e.Exe = "Exe", e.Class = "Class", e.Title = "Title", e.Path = "Path";
+	e.All = "All", e.OnMonitor = "OnMonitor";
 })(nt ||= {});
-// node_modules/@seelen-ui/lib/esm/gen/types/ObjectFit.js
+// node_modules/@seelen-ui/lib/esm/gen/types/AppIdentifierType.js
 var rt;
 (function(e) {
+	e.Exe = "Exe", e.Class = "Class", e.Title = "Title", e.Path = "Path";
+})(rt ||= {});
+// node_modules/@seelen-ui/lib/esm/gen/types/ObjectFit.js
+var it;
+(function(e) {
 	e.fill = "fill", e.contain = "contain", e.cover = "cover";
-})(rt ||= {}), new TextEncoder();
-var it = {
+})(it ||= {}), new TextEncoder();
+var at = {
 	base32: new TextEncoder().encode("ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"),
 	base32hex: new TextEncoder().encode("0123456789ABCDEFGHIJKLMNOPQRSTUV"),
 	base32crockford: new TextEncoder().encode("0123456789ABCDEFGHJKMNPQRSTVWXYZ")
-}, at = {
+}, ot = {
 	base32: (/* @__PURE__ */ new Uint8Array(128)).fill(32),
 	base32hex: (/* @__PURE__ */ new Uint8Array(128)).fill(32),
 	base32crockford: (/* @__PURE__ */ new Uint8Array(128)).fill(32)
 };
-it.base32.forEach((e, t) => at.base32[e] = t), it.base32hex.forEach((e, t) => at.base32hex[e] = t), it.base32crockford.forEach((e, t) => at.base32crockford[e] = t);
-var ot = new TextEncoder().encode("ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"), st = (/* @__PURE__ */ new Uint8Array(128)).fill(32);
-ot.forEach((e, t) => st[e] = t), "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz".split("");
-var ct = {
+at.base32.forEach((e, t) => ot.base32[e] = t), at.base32hex.forEach((e, t) => ot.base32hex[e] = t), at.base32crockford.forEach((e, t) => ot.base32crockford[e] = t);
+var st = new TextEncoder().encode("ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"), ct = (/* @__PURE__ */ new Uint8Array(128)).fill(32);
+st.forEach((e, t) => ct[e] = t), "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz".split("");
+var lt = {
 	base64: new TextEncoder().encode("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"),
 	base64url: new TextEncoder().encode("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_")
-}, lt = {
+}, ut = {
 	base64: (/* @__PURE__ */ new Uint8Array(128)).fill(64),
 	base64url: (/* @__PURE__ */ new Uint8Array(128)).fill(64)
 };
-ct.base64.forEach((e, t) => lt.base64[e] = t), ct.base64url.forEach((e, t) => lt.base64url[e] = t);
-function ut(e, t, n, r, i) {
+lt.base64.forEach((e, t) => ut.base64[e] = t), lt.base64url.forEach((e, t) => ut.base64url[e] = t);
+function dt(e, t, n, r, i) {
 	for (let t = e.length - 2; t < e.length; ++t) if (e[t] === i) {
 		for (let n = t + 1; n < e.length; ++n) if (e[n] !== i) throw TypeError(`Cannot decode input as base64: Invalid character (${String.fromCharCode(e[n])})`);
 		e = e.subarray(0, t);
@@ -450,48 +450,48 @@ function ut(e, t, n, r, i) {
 	}
 	if ((e.length - n) % 4 == 1) throw RangeError(`Cannot decode input as base64: Length (${e.length - n}), excluding padding, must not have a remainder of 1 when divided by 4`);
 	for (t += 3; t < e.length; t += 4) {
-		let i = y(e[t - 3], r) << 18 | y(e[t - 2], r) << 12 | y(e[t - 1], r) << 6 | y(e[t], r);
+		let i = v(e[t - 3], r) << 18 | v(e[t - 2], r) << 12 | v(e[t - 1], r) << 6 | v(e[t], r);
 		e[n++] = i >> 16, e[n++] = i >> 8 & 255, e[n++] = i & 255;
 	}
 	switch (t) {
 		case e.length + 1: {
-			let i = y(e[t - 3], r) << 18 | y(e[t - 2], r) << 12;
+			let i = v(e[t - 3], r) << 18 | v(e[t - 2], r) << 12;
 			e[n++] = i >> 16;
 			break;
 		}
 		case e.length: {
-			let i = y(e[t - 3], r) << 18 | y(e[t - 2], r) << 12 | y(e[t - 1], r) << 6;
+			let i = v(e[t - 3], r) << 18 | v(e[t - 2], r) << 12 | v(e[t - 1], r) << 6;
 			e[n++] = i >> 16, e[n++] = i >> 8 & 255;
 			break;
 		}
 	}
 	return n;
 }
-function y(e, t) {
+function v(e, t) {
 	let n = t[e] ?? 64;
 	if (n === 64) throw TypeError(`Cannot decode input as base64: Invalid character (${String.fromCharCode(e)})`);
 	return n;
 }
-var dt = new TextEncoder().encode("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"), ft = (/* @__PURE__ */ new Uint8Array(128)).fill(64);
-dt.forEach((e, t) => ft[e] = t);
+var ft = new TextEncoder().encode("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"), pt = (/* @__PURE__ */ new Uint8Array(128)).fill(64);
+ft.forEach((e, t) => pt[e] = t);
 // node_modules/@seelen-ui/lib/esm/deps/jsr.io/@std/encoding/1.0.11/base64url.js
-var pt = 61, mt = new TextEncoder().encode("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"), ht = (/* @__PURE__ */ new Uint8Array(128)).fill(64);
-mt.forEach((e, t) => ht[e] = t);
-function gt(e) {
+var mt = 61, ht = new TextEncoder().encode("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"), gt = (/* @__PURE__ */ new Uint8Array(128)).fill(64);
+ht.forEach((e, t) => gt[e] = t);
+function _t(e) {
 	let t = new TextEncoder().encode(e);
-	return new Uint8Array(t.buffer.transfer(ut(t, 0, 0, ht, pt)));
+	return new Uint8Array(t.buffer.transfer(dt(t, 0, 0, gt, mt)));
 }
 // node_modules/@seelen-ui/lib/esm/deps/jsr.io/@std/encoding/1.0.11/_common16.js
-var _t = new TextEncoder().encode("0123456789abcdef"), vt = (/* @__PURE__ */ new Uint8Array(128)).fill(16);
-_t.forEach((e, t) => vt[e] = t), new TextEncoder().encode("ABCDEF").forEach((e, t) => vt[e] = t + 10);
+var vt = new TextEncoder().encode("0123456789abcdef"), yt = (/* @__PURE__ */ new Uint8Array(128)).fill(16);
+vt.forEach((e, t) => yt[e] = t), new TextEncoder().encode("ABCDEF").forEach((e, t) => yt[e] = t + 10);
 // node_modules/@seelen-ui/lib/esm/deps/jsr.io/@std/encoding/1.0.11/hex.js
-var yt = new TextEncoder().encode("0123456789abcdef"), bt = (/* @__PURE__ */ new Uint8Array(128)).fill(16);
-yt.forEach((e, t) => bt[e] = t), new TextEncoder().encode("ABCDEF").forEach((e, t) => bt[e] = t + 10);
+var bt = new TextEncoder().encode("0123456789abcdef"), xt = (/* @__PURE__ */ new Uint8Array(128)).fill(16);
+bt.forEach((e, t) => xt[e] = t), new TextEncoder().encode("ABCDEF").forEach((e, t) => xt[e] = t + 10);
 // node_modules/@seelen-ui/lib/esm/deps/jsr.io/@std/encoding/1.0.11/varint.js
-var xt = /* @__PURE__ */ new ArrayBuffer(8);
-new Uint32Array(xt), new BigUint64Array(xt);
+var St = /* @__PURE__ */ new ArrayBuffer(8);
+new Uint32Array(St), new BigUint64Array(St);
 // node_modules/@seelen-ui/lib/esm/src/utils/async.js
-function St(e, t) {
+function Ct(e, t) {
 	let n = null, r = null, i = (...i) => {
 		r = i, n && clearTimeout(n), n = setTimeout(() => {
 			r &&= (e(...r), null), n = null;
@@ -503,7 +503,7 @@ function St(e, t) {
 		n &&= (clearTimeout(n), null), r &&= (e(...r), null);
 	}, i.pending = () => n !== null, i;
 }
-var Ct = class {
+var wt = class {
 	_rawValue;
 	constructor(e) {
 		this._rawValue = e;
@@ -518,7 +518,7 @@ var Ct = class {
 			__promise: n,
 			__resolve: e,
 			__reject: t
-		}, new wt(this._rawValue, () => {
+		}, new Tt(this._rawValue, () => {
 			this.lock = null, e();
 		});
 	}
@@ -530,27 +530,27 @@ var Ct = class {
 			t.release();
 		}
 	}
-}, wt = class {
+}, Tt = class {
 	value;
 	release;
 	constructor(e, t) {
 		this.value = e, this.release = t;
 	}
-}, Tt = { value: [] };
-async function Et() {
-	Tt.value = await h(m.SystemGetMonitors), ee(p.SystemMonitorsChanged, ({ payload: e }) => {
-		Tt.value = e;
+}, Et = { value: [] };
+async function Dt() {
+	Et.value = await h(m.SystemGetMonitors), ee(p.SystemMonitorsChanged, ({ payload: e }) => {
+		Et.value = e;
 	});
 }
-function Dt(e, t) {
-	return Tt.value.find((n) => n.rect.left <= e && e < n.rect.right && n.rect.top <= t && t < n.rect.bottom);
+function Ot(e, t) {
+	return Et.value.find((n) => n.rect.left <= e && e < n.rect.right && n.rect.top <= t && t < n.rect.bottom);
 }
-function Ot() {
-	return Tt.value.find((e) => e.isPrimary);
+function kt() {
+	return Et.value.find((e) => e.isPrimary);
 }
-function kt({ frame: { x: e, y: t, width: n, height: r }, originX: i, originY: a }) {
-	i === _.Center ? e -= n / 2 : i === _.End && (e -= n), a === _.Center ? t -= r / 2 : a === _.End && (t -= r);
-	let o = At({
+function At({ frame: { x: e, y: t, width: n, height: r }, originX: i, originY: a }) {
+	i === g.Center ? e -= n / 2 : i === g.End && (e -= n), a === g.Center ? t -= r / 2 : a === g.End && (t -= r);
+	let o = jt({
 		x: e,
 		y: t,
 		width: n,
@@ -563,8 +563,8 @@ function kt({ frame: { x: e, y: t, width: n, height: r }, originX: i, originY: a
 		height: Math.round(o.height)
 	};
 }
-function At({ x: e, y: t, width: n, height: r }) {
-	let i = Dt(Math.round(e), Math.round(t)) || Ot();
+function jt({ x: e, y: t, width: n, height: r }) {
+	let i = Ot(Math.round(e), Math.round(t)) || kt();
 	if (i) {
 		n = Math.min(n, i.rect.right - i.rect.left), r = Math.min(r, i.rect.bottom - i.rect.top);
 		let a = e + n, o = t + r;
@@ -577,7 +577,7 @@ function At({ x: e, y: t, width: n, height: r }) {
 		height: r
 	};
 }
-var b = new Ct(new class {
+var y = new wt(new class {
 	x = 0;
 	y = 0;
 	width = 0;
@@ -585,16 +585,16 @@ var b = new Ct(new class {
 	async init(e) {
 		let { width: t, height: n } = await e.window.outerSize(), { x: r, y: i } = await e.window.outerPosition();
 		this.width = t, this.height = n, this.x = r, this.y = i, e.window.onResized((e) => {
-			b.runExclusive((t) => {
+			y.runExclusive((t) => {
 				t.width = e.payload.width, t.height = e.payload.height;
 			});
 		}), e.window.onMoved((e) => {
-			b.runExclusive((t) => {
+			y.runExclusive((t) => {
 				t.x = e.payload.x, t.y = e.payload.y;
 			});
 		});
 	}
-}()), jt = class {
+}()), Mt = class {
 	widget;
 	element;
 	fitOnScreen;
@@ -605,7 +605,7 @@ var b = new Ct(new class {
 	}
 	setup() {
 		this.widget.window.setResizable(!1), this.widget.onTrigger(({ alignX: e, alignY: t }) => {
-			b.runExclusive(() => {
+			y.runExclusive(() => {
 				this.originX = e, this.originY = t;
 			});
 		});
@@ -615,7 +615,7 @@ var b = new Ct(new class {
 		};
 	}
 	async execute() {
-		let e = await b.acquire(), { x: t, y: n, width: r, height: i } = e.value, a = {
+		let e = await y.acquire(), { x: t, y: n, width: r, height: i } = e.value, a = {
 			x: t,
 			y: n,
 			width: Math.ceil(this.element.scrollWidth * globalThis.window.devicePixelRatio),
@@ -623,7 +623,7 @@ var b = new Ct(new class {
 		}, o = a.width - r, s = a.height - i;
 		if (o === 0 && s === 0) e.release();
 		else {
-			this.originX === _.Center ? a.x -= o / 2 : this.originX === _.End && (a.x -= o), this.originY === _.Center ? a.y -= s / 2 : this.originY === _.End && (a.y -= s), this.fitOnScreen && (a = At(a));
+			this.originX === g.Center ? a.x -= o / 2 : this.originX === g.End && (a.x -= o), this.originY === g.Center ? a.y -= s / 2 : this.originY === g.End && (a.y -= s), this.fitOnScreen && (a = jt(a));
 			try {
 				await this.widget.__unsafe_setPosition({
 					left: a.x,
@@ -636,7 +636,7 @@ var b = new Ct(new class {
 			}
 		}
 	}
-}, Mt = class {
+}, Nt = class {
 	#e;
 	#t = [];
 	#n = [];
@@ -657,26 +657,26 @@ var b = new Ct(new class {
 		let e = this.#t.map(([e, t]) => `${e}: ${t};`).join("\n");
 		this.#e.textContent = `:root {\n${e}\n}\n\n`, this.#e.textContent += this.#n.join("\n\n/* -=-=-=-=-=-=-=-=- */\n\n");
 	}
-}, Nt = class {
+}, Pt = class {
 	inner;
 	constructor(e) {
 		this.inner = e;
 	}
 	static getAsync() {
-		return g(this, m.SystemGetColors);
+		return ne(this, m.SystemGetColors);
 	}
 	static onChange(e) {
-		return ne(e, this, p.ColorsChanged);
+		return re(e, this, p.ColorsChanged);
 	}
 	setAsCssVariables() {
-		let e = new Mt("@deprecated/system-colors"), t = new Mt("@runtime/system-colors");
+		let e = new Nt("@deprecated/system-colors"), t = new Nt("@runtime/system-colors");
 		for (let [n, r] of Object.entries(this.inner)) {
-			let i = new Pt(r), { r: a, g: o, b: s } = r, c = n.replace("_", "-");
+			let i = new Ft(r), { r: a, g: o, b: s } = r, c = n.replace("_", "-");
 			e.addVariable(`--config-${c}-color`, i.toHexString()), e.addVariable(`--config-${c}-color-rgb`, `${a}, ${o}, ${s}`), c.startsWith("accent") && t.addVariable(`--system-${c}-color`, i.toHexString());
 		}
 		e.applyToDocument(), t.applyToDocument();
 	}
-}, Pt = class e {
+}, Ft = class e {
 	constructor(e) {
 		this.r = e.r, this.g = e.g, this.b = e.b, this.a = e.a;
 	}
@@ -733,25 +733,25 @@ var b = new Ct(new class {
 			a: this.a
 		});
 	}
-}, Ft = class {
+}, It = class {
 	inner;
 	constructor(e) {
 		this.inner = e, Object.assign(this, this.inner);
 	}
 	static default() {
-		return g(this, m.StateGetDefaultSettings);
+		return ne(this, m.StateGetDefaultSettings);
 	}
 	static getAsync() {
-		return g(this, m.StateGetSettings);
+		return ne(this, m.StateGetSettings);
 	}
 	static onChange(e) {
-		return ne(e, this, p.StateSettingsChanged);
+		return re(e, this, p.StateSettingsChanged);
 	}
 	static loadCustom(e) {
-		return g(this, m.StateGetSettings, { path: e });
+		return ne(this, m.StateGetSettings, { path: e });
 	}
 	getCurrentWidgetConfig() {
-		let e = ln.getCurrent(), t = e.id, { monitorId: n, instanceId: r } = e.decoded, i = this.inner.byWidget[t], a = r ? i?.$instances?.[r] : void 0, o = n ? this.inner.monitorsV3[n]?.byWidget[t] : void 0;
+		let e = dn.getCurrent(), t = e.id, { monitorId: n, instanceId: r } = e.decoded, i = this.inner.byWidget[t], a = r ? i?.$instances?.[r] : void 0, o = n ? this.inner.monitorsV3[n]?.byWidget[t] : void 0;
 		return {
 			...e.getDefaultConfig(),
 			...i || {},
@@ -764,43 +764,59 @@ var b = new Ct(new class {
 	}
 };
 // node_modules/@seelen-ui/lib/esm/src/state/theme/theming.js
-async function It() {
-	let e = await Ft.getAsync(), t = await pn.getAsync();
-	await pn.onChange((n) => {
+async function Lt() {
+	let e = await It.getAsync(), t = await gn.getAsync();
+	await gn.onChange((n) => {
 		t = n, t.applyToDocument(e.activeThemes, e.byTheme);
-	}), await Ft.onChange((n) => {
+	}), await It.onChange((n) => {
 		e = n, t.applyToDocument(e.activeThemes, e.byTheme);
-	}), Rt(), zt(), (await Nt.getAsync()).setAsCssVariables(), await Nt.onChange((e) => e.setAsCssVariables()), t.applyToDocument(e.activeThemes, e.byTheme);
+	}), zt(), Bt(), (await Pt.getAsync()).setAsCssVariables(), await Pt.onChange((e) => e.setAsCssVariables()), t.applyToDocument(e.activeThemes, e.byTheme);
 }
-var Lt = "\nhtml[data-animations-off] *,\nhtml[data-animations-off] *::before,\nhtml[data-animations-off] *::after {\n  animation-duration: 0.001ms !important;\n  animation-iteration-count: 1 !important;\n  animation-delay: 0s !important;\n\n  transition-duration: 0.001ms !important;\n  transition-delay: 0s !important;\n\n  scroll-behavior: auto !important;\n}";
-function Rt() {
-	let e = new Mt("@static/performance");
-	e.addStyle(Lt), e.applyToDocument();
-}
+var Rt = "\nhtml[data-animations-off] *,\nhtml[data-animations-off] *::before,\nhtml[data-animations-off] *::after {\n  animation-duration: 0.001ms !important;\n  animation-iteration-count: 1 !important;\n  animation-delay: 0s !important;\n\n  transition-duration: 0.001ms !important;\n  transition-delay: 0s !important;\n\n  scroll-behavior: auto !important;\n}";
 function zt() {
-	Bt(), setInterval(Bt, 6e4);
+	let e = new Nt("@static/performance");
+	e.addStyle(Rt), e.applyToDocument();
 }
 function Bt() {
-	let e = /* @__PURE__ */ new Date(), t = navigator.language, n = e.getHours(), r = e.getMinutes(), i = new Intl.DateTimeFormat(t, { weekday: "long" }).format(e), a = new Intl.DateTimeFormat(t, { month: "long" }).format(e), o = e.getDate(), s = e.getMonth() + 1, c = e.getFullYear(), l = new Mt("@runtime/date-variables");
+	Vt(), setInterval(Vt, 6e4);
+}
+function Vt() {
+	let e = /* @__PURE__ */ new Date(), t = navigator.language, n = e.getHours(), r = e.getMinutes(), i = new Intl.DateTimeFormat(t, { weekday: "long" }).format(e), a = new Intl.DateTimeFormat(t, { month: "long" }).format(e), o = e.getDate(), s = e.getMonth() + 1, c = e.getFullYear(), l = new Nt("@runtime/date-variables");
 	l.addVariable("--date-hour", String(n)), l.addVariable("--date-minute", String(r)), l.addVariable("--date-day-name", i), l.addVariable("--date-month-name", a), l.addVariable("--date-day", String(o)), l.addVariable("--date-month", String(s)), l.addVariable("--date-year", String(c)), l.applyToDocument();
 }
 // node_modules/@seelen-ui/lib/esm/src/state/widget/performance.js
-async function Vt() {
-	Ht(await h(m.StateGetPerformanceMode)), ee(p.StatePerformanceModeChanged, (e) => {
-		Ht(e.payload);
+async function Ht() {
+	Ut(await h(m.StateGetPerformanceMode)), ee(p.StatePerformanceModeChanged, (e) => {
+		Ut(e.payload);
 	});
 }
-function Ht(e) {
+function Ut(e) {
 	let t = document.documentElement;
-	e === Xe.Extreme ? t.setAttribute("data-animations-off", "") : t.removeAttribute("data-animations-off");
+	e === Ze.Extreme ? t.setAttribute("data-animations-off", "") : t.removeAttribute("data-animations-off");
 }
 // node_modules/@tauri-apps/api/dpi.js
-var Ut = class {
+var Wt = class {
 	constructor(...e) {
 		this.type = "Logical", e.length === 1 ? "Logical" in e[0] ? (this.width = e[0].Logical.width, this.height = e[0].Logical.height) : (this.width = e[0].width, this.height = e[0].height) : (this.width = e[0], this.height = e[1]);
 	}
 	toPhysical(e) {
-		return new x(this.width * e, this.height * e);
+		return new b(this.width * e, this.height * e);
+	}
+	[r]() {
+		return {
+			width: this.width,
+			height: this.height
+		};
+	}
+	toJSON() {
+		return this[r]();
+	}
+}, b = class {
+	constructor(...e) {
+		this.type = "Physical", e.length === 1 ? "Physical" in e[0] ? (this.width = e[0].Physical.width, this.height = e[0].Physical.height) : (this.width = e[0].width, this.height = e[0].height) : (this.width = e[0], this.height = e[1]);
+	}
+	toLogical(e) {
+		return new Wt(this.width / e, this.height / e);
 	}
 	[r]() {
 		return {
@@ -812,30 +828,14 @@ var Ut = class {
 		return this[r]();
 	}
 }, x = class {
-	constructor(...e) {
-		this.type = "Physical", e.length === 1 ? "Physical" in e[0] ? (this.width = e[0].Physical.width, this.height = e[0].Physical.height) : (this.width = e[0].width, this.height = e[0].height) : (this.width = e[0], this.height = e[1]);
-	}
-	toLogical(e) {
-		return new Ut(this.width / e, this.height / e);
-	}
-	[r]() {
-		return {
-			width: this.width,
-			height: this.height
-		};
-	}
-	toJSON() {
-		return this[r]();
-	}
-}, S = class {
 	constructor(e) {
 		this.size = e;
 	}
 	toLogical(e) {
-		return this.size instanceof Ut ? this.size : this.size.toLogical(e);
+		return this.size instanceof Wt ? this.size : this.size.toLogical(e);
 	}
 	toPhysical(e) {
-		return this.size instanceof x ? this.size : this.size.toPhysical(e);
+		return this.size instanceof b ? this.size : this.size.toPhysical(e);
 	}
 	[r]() {
 		return { [`${this.size.type}`]: {
@@ -846,12 +846,12 @@ var Ut = class {
 	toJSON() {
 		return this[r]();
 	}
-}, Wt = class {
+}, Gt = class {
 	constructor(...e) {
 		this.type = "Logical", e.length === 1 ? "Logical" in e[0] ? (this.x = e[0].Logical.x, this.y = e[0].Logical.y) : (this.x = e[0].x, this.y = e[0].y) : (this.x = e[0], this.y = e[1]);
 	}
 	toPhysical(e) {
-		return new C(this.x * e, this.y * e);
+		return new S(this.x * e, this.y * e);
 	}
 	[r]() {
 		return {
@@ -862,12 +862,12 @@ var Ut = class {
 	toJSON() {
 		return this[r]();
 	}
-}, C = class {
+}, S = class {
 	constructor(...e) {
 		this.type = "Physical", e.length === 1 ? "Physical" in e[0] ? (this.x = e[0].Physical.x, this.y = e[0].Physical.y) : (this.x = e[0].x, this.y = e[0].y) : (this.x = e[0], this.y = e[1]);
 	}
 	toLogical(e) {
-		return new Wt(this.x / e, this.y / e);
+		return new Gt(this.x / e, this.y / e);
 	}
 	[r]() {
 		return {
@@ -878,15 +878,15 @@ var Ut = class {
 	toJSON() {
 		return this[r]();
 	}
-}, w = class {
+}, Kt = class {
 	constructor(e) {
 		this.position = e;
 	}
 	toLogical(e) {
-		return this.position instanceof Wt ? this.position : this.position.toLogical(e);
+		return this.position instanceof Gt ? this.position : this.position.toLogical(e);
 	}
 	toPhysical(e) {
-		return this.position instanceof C ? this.position : this.position.toPhysical(e);
+		return this.position instanceof S ? this.position : this.position.toPhysical(e);
 	}
 	[r]() {
 		return { [`${this.position.type}`]: {
@@ -897,7 +897,7 @@ var Ut = class {
 	toJSON() {
 		return this[r]();
 	}
-}, Gt = class e extends o {
+}, qt = class e extends o {
 	constructor(e) {
 		super(e);
 	}
@@ -921,15 +921,15 @@ var Ut = class {
 		return a("plugin:image|size", { rid: this.rid });
 	}
 };
-function Kt(e) {
-	return e == null ? null : typeof e == "string" ? e : e instanceof Gt ? e.rid : e;
+function Jt(e) {
+	return e == null ? null : typeof e == "string" ? e : e instanceof qt ? e.rid : e;
 }
 // node_modules/@tauri-apps/api/window.js
-var qt;
+var Yt;
 (function(e) {
 	e[e.Critical = 1] = "Critical", e[e.Informational = 2] = "Informational";
-})(qt ||= {});
-var Jt = class {
+})(Yt ||= {});
+var Xt = class {
 	constructor(e) {
 		this._preventDefault = !1, this.event = e.event, this.id = e.id;
 	}
@@ -939,17 +939,17 @@ var Jt = class {
 	isPreventDefault() {
 		return this._preventDefault;
 	}
-}, Yt;
+}, Zt;
 (function(e) {
 	e.None = "none", e.Normal = "normal", e.Indeterminate = "indeterminate", e.Paused = "paused", e.Error = "error";
-})(Yt ||= {});
-function Xt() {
-	return new $t(window.__TAURI_INTERNALS__.metadata.currentWindow.label, { skip: !0 });
+})(Zt ||= {});
+function Qt() {
+	return new tn(window.__TAURI_INTERNALS__.metadata.currentWindow.label, { skip: !0 });
 }
-async function Zt() {
-	return a("plugin:window|get_all_windows").then((e) => e.map((e) => new $t(e, { skip: !0 })));
+async function $t() {
+	return a("plugin:window|get_all_windows").then((e) => e.map((e) => new tn(e, { skip: !0 })));
 }
-var Qt = ["tauri://created", "tauri://error"], $t = class {
+var en = ["tauri://created", "tauri://error"], tn = class {
 	constructor(e, t = {}) {
 		this.label = e, this.listeners = Object.create(null), t?.skip || a("plugin:window|create", { options: {
 			...t,
@@ -958,16 +958,16 @@ var Qt = ["tauri://created", "tauri://error"], $t = class {
 		} }).then(async () => this.emit("tauri://created")).catch(async (e) => this.emit("tauri://error", e));
 	}
 	static async getByLabel(e) {
-		return (await Zt()).find((t) => t.label === e) ?? null;
+		return (await $t()).find((t) => t.label === e) ?? null;
 	}
 	static getCurrent() {
-		return Xt();
+		return Qt();
 	}
 	static async getAll() {
-		return Zt();
+		return $t();
 	}
 	static async getFocusedWindow() {
-		for (let e of await Zt()) if (await e.isFocused()) return e;
+		for (let e of await $t()) if (await e.isFocused()) return e;
 		return null;
 	}
 	async listen(e, t) {
@@ -989,7 +989,7 @@ var Qt = ["tauri://created", "tauri://error"], $t = class {
 		} });
 	}
 	async emit(e, t) {
-		if (Qt.includes(e)) for (let n of this.listeners[e] || []) n({
+		if (en.includes(e)) for (let n of this.listeners[e] || []) n({
 			event: e,
 			id: -1,
 			payload: t
@@ -997,7 +997,7 @@ var Qt = ["tauri://created", "tauri://error"], $t = class {
 		else return d(e, t);
 	}
 	async emitTo(e, t, n) {
-		if (Qt.includes(t)) for (let e of this.listeners[t] || []) e({
+		if (en.includes(t)) for (let e of this.listeners[t] || []) e({
 			event: t,
 			id: -1,
 			payload: n
@@ -1005,22 +1005,22 @@ var Qt = ["tauri://created", "tauri://error"], $t = class {
 		else return f(e, t, n);
 	}
 	_handleTauriEvent(e, t) {
-		return Qt.includes(e) ? (e in this.listeners ? this.listeners[e].push(t) : this.listeners[e] = [t], !0) : !1;
+		return en.includes(e) ? (e in this.listeners ? this.listeners[e].push(t) : this.listeners[e] = [t], !0) : !1;
 	}
 	async scaleFactor() {
 		return a("plugin:window|scale_factor", { label: this.label });
 	}
 	async innerPosition() {
-		return a("plugin:window|inner_position", { label: this.label }).then((e) => new C(e));
+		return a("plugin:window|inner_position", { label: this.label }).then((e) => new S(e));
 	}
 	async outerPosition() {
-		return a("plugin:window|outer_position", { label: this.label }).then((e) => new C(e));
+		return a("plugin:window|outer_position", { label: this.label }).then((e) => new S(e));
 	}
 	async innerSize() {
-		return a("plugin:window|inner_size", { label: this.label }).then((e) => new x(e));
+		return a("plugin:window|inner_size", { label: this.label }).then((e) => new b(e));
 	}
 	async outerSize() {
-		return a("plugin:window|outer_size", { label: this.label }).then((e) => new x(e));
+		return a("plugin:window|outer_size", { label: this.label }).then((e) => new b(e));
 	}
 	async isFullscreen() {
 		return a("plugin:window|is_fullscreen", { label: this.label });
@@ -1072,7 +1072,7 @@ var Qt = ["tauri://created", "tauri://error"], $t = class {
 	}
 	async requestUserAttention(e) {
 		let t = null;
-		return e && (t = e === qt.Critical ? { type: "Critical" } : { type: "Informational" }), a("plugin:window|request_user_attention", {
+		return e && (t = e === Yt.Critical ? { type: "Critical" } : { type: "Informational" }), a("plugin:window|request_user_attention", {
 			label: this.label,
 			value: t
 		});
@@ -1188,19 +1188,19 @@ var Qt = ["tauri://created", "tauri://error"], $t = class {
 	async setSize(e) {
 		return a("plugin:window|set_size", {
 			label: this.label,
-			value: e instanceof S ? e : new S(e)
+			value: e instanceof x ? e : new x(e)
 		});
 	}
 	async setMinSize(e) {
 		return a("plugin:window|set_min_size", {
 			label: this.label,
-			value: e instanceof S ? e : e ? new S(e) : null
+			value: e instanceof x ? e : e ? new x(e) : null
 		});
 	}
 	async setMaxSize(e) {
 		return a("plugin:window|set_max_size", {
 			label: this.label,
-			value: e instanceof S ? e : e ? new S(e) : null
+			value: e instanceof x ? e : e ? new x(e) : null
 		});
 	}
 	async setSizeConstraints(e) {
@@ -1220,7 +1220,7 @@ var Qt = ["tauri://created", "tauri://error"], $t = class {
 	async setPosition(e) {
 		return a("plugin:window|set_position", {
 			label: this.label,
-			value: e instanceof w ? e : new w(e)
+			value: e instanceof Kt ? e : new Kt(e)
 		});
 	}
 	async setFullscreen(e) {
@@ -1253,7 +1253,7 @@ var Qt = ["tauri://created", "tauri://error"], $t = class {
 	async setIcon(e) {
 		return a("plugin:window|set_icon", {
 			label: this.label,
-			value: Kt(e)
+			value: Jt(e)
 		});
 	}
 	async setSkipTaskbar(e) {
@@ -1289,7 +1289,7 @@ var Qt = ["tauri://created", "tauri://error"], $t = class {
 	async setCursorPosition(e) {
 		return a("plugin:window|set_cursor_position", {
 			label: this.label,
-			value: e instanceof w ? e : new w(e)
+			value: e instanceof Kt ? e : new Kt(e)
 		});
 	}
 	async setIgnoreCursorEvents(e) {
@@ -1322,7 +1322,7 @@ var Qt = ["tauri://created", "tauri://error"], $t = class {
 	async setOverlayIcon(e) {
 		return a("plugin:window|set_overlay_icon", {
 			label: this.label,
-			value: e ? Kt(e) : void 0
+			value: e ? Jt(e) : void 0
 		});
 	}
 	async setProgressBar(e) {
@@ -1351,17 +1351,17 @@ var Qt = ["tauri://created", "tauri://error"], $t = class {
 	}
 	async onResized(e) {
 		return this.listen(s.WINDOW_RESIZED, (t) => {
-			t.payload = new x(t.payload), e(t);
+			t.payload = new b(t.payload), e(t);
 		});
 	}
 	async onMoved(e) {
 		return this.listen(s.WINDOW_MOVED, (t) => {
-			t.payload = new C(t.payload), e(t);
+			t.payload = new S(t.payload), e(t);
 		});
 	}
 	async onCloseRequested(e) {
 		return this.listen(s.WINDOW_CLOSE_REQUESTED, async (t) => {
-			let n = new Jt(t);
+			let n = new Xt(t);
 			await e(n), n.isPreventDefault() || await this.destroy();
 		});
 	}
@@ -1372,7 +1372,7 @@ var Qt = ["tauri://created", "tauri://error"], $t = class {
 				payload: {
 					type: "enter",
 					paths: t.payload.paths,
-					position: new C(t.payload.position)
+					position: new S(t.payload.position)
 				}
 			});
 		}), n = await this.listen(s.DRAG_OVER, (t) => {
@@ -1380,7 +1380,7 @@ var Qt = ["tauri://created", "tauri://error"], $t = class {
 				...t,
 				payload: {
 					type: "over",
-					position: new C(t.payload.position)
+					position: new S(t.payload.position)
 				}
 			});
 		}), r = await this.listen(s.DRAG_DROP, (t) => {
@@ -1389,7 +1389,7 @@ var Qt = ["tauri://created", "tauri://error"], $t = class {
 				payload: {
 					type: "drop",
 					paths: t.payload.paths,
-					position: new C(t.payload.position)
+					position: new S(t.payload.position)
 				}
 			});
 		}), i = await this.listen(s.DRAG_LEAVE, (t) => {
@@ -1425,36 +1425,36 @@ var Qt = ["tauri://created", "tauri://error"], $t = class {
 	}
 	async onScaleChanged(e) {
 		return this.listen(s.WINDOW_SCALE_FACTOR_CHANGED, (t) => {
-			t.payload.size = new x(t.payload.size), e(t);
+			t.payload.size = new b(t.payload.size), e(t);
 		});
 	}
 	async onThemeChanged(e) {
 		return this.listen(s.WINDOW_THEME_CHANGED, e);
 	}
-}, en;
+}, nn;
 (function(e) {
 	e.Disabled = "disabled", e.Throttle = "throttle", e.Suspend = "suspend";
-})(en ||= {});
-var tn;
-(function(e) {
-	e.Default = "default", e.FluentOverlay = "fluentOverlay";
-})(tn ||= {});
-var nn;
-(function(e) {
-	e.AppearanceBased = "appearanceBased", e.Light = "light", e.Dark = "dark", e.MediumLight = "mediumLight", e.UltraDark = "ultraDark", e.Titlebar = "titlebar", e.Selection = "selection", e.Menu = "menu", e.Popover = "popover", e.Sidebar = "sidebar", e.HeaderView = "headerView", e.Sheet = "sheet", e.WindowBackground = "windowBackground", e.HudWindow = "hudWindow", e.FullScreenUI = "fullScreenUI", e.Tooltip = "tooltip", e.ContentBackground = "contentBackground", e.UnderWindowBackground = "underWindowBackground", e.UnderPageBackground = "underPageBackground", e.LiquidGlassRegular = "liquidGlassRegular", e.LiquidGlassClear = "liquidGlassClear", e.Mica = "mica", e.Blur = "blur", e.Acrylic = "acrylic", e.Tabbed = "tabbed", e.TabbedDark = "tabbedDark", e.TabbedLight = "tabbedLight";
 })(nn ||= {});
 var rn;
 (function(e) {
-	e.FollowsWindowActiveState = "followsWindowActiveState", e.Active = "active", e.Inactive = "inactive";
+	e.Default = "default", e.FluentOverlay = "fluentOverlay";
 })(rn ||= {});
+var an;
+(function(e) {
+	e.AppearanceBased = "appearanceBased", e.Light = "light", e.Dark = "dark", e.MediumLight = "mediumLight", e.UltraDark = "ultraDark", e.Titlebar = "titlebar", e.Selection = "selection", e.Menu = "menu", e.Popover = "popover", e.Sidebar = "sidebar", e.HeaderView = "headerView", e.Sheet = "sheet", e.WindowBackground = "windowBackground", e.HudWindow = "hudWindow", e.FullScreenUI = "fullScreenUI", e.Tooltip = "tooltip", e.ContentBackground = "contentBackground", e.UnderWindowBackground = "underWindowBackground", e.UnderPageBackground = "underPageBackground", e.LiquidGlassRegular = "liquidGlassRegular", e.LiquidGlassClear = "liquidGlassClear", e.Mica = "mica", e.Blur = "blur", e.Acrylic = "acrylic", e.Tabbed = "tabbed", e.TabbedDark = "tabbedDark", e.TabbedLight = "tabbedLight";
+})(an ||= {});
+var on;
+(function(e) {
+	e.FollowsWindowActiveState = "followsWindowActiveState", e.Active = "active", e.Inactive = "inactive";
+})(on ||= {});
 // node_modules/@tauri-apps/api/webview.js
-function an() {
-	return new cn(Xt(), window.__TAURI_INTERNALS__.metadata.currentWebview.label, { skip: !0 });
+function sn() {
+	return new un(Qt(), window.__TAURI_INTERNALS__.metadata.currentWebview.label, { skip: !0 });
 }
-async function on() {
-	return a("plugin:webview|get_all_webviews").then((e) => e.map((e) => new cn(new $t(e.windowLabel, { skip: !0 }), e.label, { skip: !0 })));
+async function cn() {
+	return a("plugin:webview|get_all_webviews").then((e) => e.map((e) => new un(new tn(e.windowLabel, { skip: !0 }), e.label, { skip: !0 })));
 }
-var sn = ["tauri://created", "tauri://error"], cn = class {
+var ln = ["tauri://created", "tauri://error"], un = class {
 	constructor(e, t, n) {
 		this.window = e, this.label = t, this.listeners = Object.create(null), n?.skip || a("plugin:webview|create_webview", {
 			windowLabel: e.label,
@@ -1465,13 +1465,13 @@ var sn = ["tauri://created", "tauri://error"], cn = class {
 		}).then(async () => this.emit("tauri://created")).catch(async (e) => this.emit("tauri://error", e));
 	}
 	static async getByLabel(e) {
-		return (await on()).find((t) => t.label === e) ?? null;
+		return (await cn()).find((t) => t.label === e) ?? null;
 	}
 	static getCurrent() {
-		return an();
+		return sn();
 	}
 	static async getAll() {
-		return on();
+		return cn();
 	}
 	async listen(e, t) {
 		return this._handleTauriEvent(e, t) ? () => {
@@ -1492,7 +1492,7 @@ var sn = ["tauri://created", "tauri://error"], cn = class {
 		} });
 	}
 	async emit(e, t) {
-		if (sn.includes(e)) for (let n of this.listeners[e] || []) n({
+		if (ln.includes(e)) for (let n of this.listeners[e] || []) n({
 			event: e,
 			id: -1,
 			payload: t
@@ -1500,7 +1500,7 @@ var sn = ["tauri://created", "tauri://error"], cn = class {
 		else return d(e, t);
 	}
 	async emitTo(e, t, n) {
-		if (sn.includes(t)) for (let e of this.listeners[t] || []) e({
+		if (ln.includes(t)) for (let e of this.listeners[t] || []) e({
 			event: t,
 			id: -1,
 			payload: n
@@ -1508,13 +1508,13 @@ var sn = ["tauri://created", "tauri://error"], cn = class {
 		else return f(e, t, n);
 	}
 	_handleTauriEvent(e, t) {
-		return sn.includes(e) ? (e in this.listeners ? this.listeners[e].push(t) : this.listeners[e] = [t], !0) : !1;
+		return ln.includes(e) ? (e in this.listeners ? this.listeners[e].push(t) : this.listeners[e] = [t], !0) : !1;
 	}
 	async position() {
-		return a("plugin:webview|webview_position", { label: this.label }).then((e) => new C(e));
+		return a("plugin:webview|webview_position", { label: this.label }).then((e) => new S(e));
 	}
 	async size() {
-		return a("plugin:webview|webview_size", { label: this.label }).then((e) => new x(e));
+		return a("plugin:webview|webview_size", { label: this.label }).then((e) => new b(e));
 	}
 	async close() {
 		return a("plugin:webview|webview_close", { label: this.label });
@@ -1522,13 +1522,13 @@ var sn = ["tauri://created", "tauri://error"], cn = class {
 	async setSize(e) {
 		return a("plugin:webview|set_webview_size", {
 			label: this.label,
-			value: e instanceof S ? e : new S(e)
+			value: e instanceof x ? e : new x(e)
 		});
 	}
 	async setPosition(e) {
 		return a("plugin:webview|set_webview_position", {
 			label: this.label,
-			value: e instanceof w ? e : new w(e)
+			value: e instanceof Kt ? e : new Kt(e)
 		});
 	}
 	async setFocus() {
@@ -1574,7 +1574,7 @@ var sn = ["tauri://created", "tauri://error"], cn = class {
 				payload: {
 					type: "enter",
 					paths: t.payload.paths,
-					position: new C(t.payload.position)
+					position: new S(t.payload.position)
 				}
 			});
 		}), n = await this.listen(s.DRAG_OVER, (t) => {
@@ -1582,7 +1582,7 @@ var sn = ["tauri://created", "tauri://error"], cn = class {
 				...t,
 				payload: {
 					type: "over",
-					position: new C(t.payload.position)
+					position: new S(t.payload.position)
 				}
 			});
 		}), r = await this.listen(s.DRAG_DROP, (t) => {
@@ -1591,7 +1591,7 @@ var sn = ["tauri://created", "tauri://error"], cn = class {
 				payload: {
 					type: "drop",
 					paths: t.payload.paths,
-					position: new C(t.payload.position)
+					position: new S(t.payload.position)
 				}
 			});
 		}), i = await this.listen(s.DRAG_LEAVE, (t) => {
@@ -1609,9 +1609,9 @@ var sn = ["tauri://created", "tauri://error"], cn = class {
 			]);
 		};
 	}
-}, ln = class e {
+}, dn = class e {
 	static getCurrent() {
-		let t = re;
+		let t = ie;
 		if (!t.__SLU_WIDGET) throw Error("The library is being used on a non Seelen UI environment");
 		return t.__SLU_WIDGET_INSTANCE ||= new e(t.__SLU_WIDGET);
 	}
@@ -1632,8 +1632,8 @@ var sn = ["tauri://created", "tauri://error"], cn = class {
 		firstFocus: !0
 	};
 	constructor(e) {
-		this.def = e, this.webview = an(), this.window = Xt();
-		let [t, n] = dn(), r = new URLSearchParams(n), i = Object.freeze(Object.fromEntries(r));
+		this.def = e, this.webview = sn(), this.window = Qt();
+		let [t, n] = mn(), r = new URLSearchParams(n), i = Object.freeze(Object.fromEntries(r));
 		this.id = t, this.decoded = Object.freeze({
 			label: `${t}${n ? `?${n}` : ""}`,
 			monitorId: i.monitorId || null,
@@ -1649,7 +1649,7 @@ var sn = ["tauri://created", "tauri://error"], cn = class {
 	}
 	getDefaultConfig() {
 		let e = { enabled: !0 };
-		for (let t of this.def.settings) Object.assign(e, fn(t));
+		for (let t of this.def.settings) Object.assign(e, hn(t));
 		return e;
 	}
 	applyDesktopPreset() {}
@@ -1660,7 +1660,7 @@ var sn = ["tauri://created", "tauri://error"], cn = class {
 		});
 	}
 	hideOnFocusLoss() {
-		let e = !1, t = St(() => {
+		let e = !1, t = Ct(() => {
 			this.hide();
 		}, 100);
 		ee(p.GlobalFocusChanged, ({ payload: n }) => {
@@ -1675,7 +1675,7 @@ var sn = ["tauri://created", "tauri://error"], cn = class {
 			"height"
 		].map((t) => e.getItem(`${t}`));
 		if (n && r) {
-			let e = At(await b.runExclusive((e) => ({
+			let e = jt(await y.runExclusive((e) => ({
 				x: Number(n),
 				y: Number(r),
 				width: t ? e.width : Number(i),
@@ -1688,10 +1688,10 @@ var sn = ["tauri://created", "tauri://error"], cn = class {
 				bottom: e.y + e.height
 			});
 		}
-		this.window.onMoved(St((t) => {
+		this.window.onMoved(Ct((t) => {
 			let { x: n, y: r } = t.payload;
 			e.setItem("x", n.toString()), e.setItem("y", r.toString()), console.info(`Widget position saved: ${n} ${r}`);
-		}, 500)), t || this.window.onResized(St((t) => {
+		}, 500)), t || this.window.onResized(Ct((t) => {
 			let { width: n, height: r } = t.payload;
 			e.setItem("width", n.toString()), e.setItem("height", r.toString()), console.info(`Widget size saved: ${n} ${r}`);
 		}, 500));
@@ -1705,25 +1705,25 @@ var sn = ["tauri://created", "tauri://error"], cn = class {
 	async init(e = {}) {
 		if (this.runtimeState.initialized) console.warn("Widget already initialized");
 		else {
-			switch (this.runtimeState.initialized = !0, this.runtimeState.hwnd = await h(m.GetSelfWindowId), this.destroyOnHide = e.closeOnHide ?? this.def.lazy, e.normalizeDevicePixelRatio && await this.normalizeDevicePixelRatio(), await Et(), await b.runExclusive(async (e) => {
+			switch (this.runtimeState.initialized = !0, this.runtimeState.hwnd = await h(m.GetSelfWindowId), this.destroyOnHide = e.closeOnHide ?? this.def.lazy, e.normalizeDevicePixelRatio && await this.normalizeDevicePixelRatio(), await Dt(), await y.runExclusive(async (e) => {
 				await e.init(this);
-			}), e.autoSizeByContent && (this.autoSizer = new jt(this, e.autoSizeByContent, e.autoSizeFitOnScreen ?? !0)), (e.saveAndRestoreLastRect ?? this.def.preset === v.Desktop) && await this.persistPositionAndSize(), (e.hideOnFocusLoss ?? this.def.preset === v.Popup) && this.hideOnFocusLoss(), this.def.preset) {
-				case v.None: break;
-				case v.Desktop:
+			}), e.autoSizeByContent && (this.autoSizer = new Mt(this, e.autoSizeByContent, e.autoSizeFitOnScreen ?? !0)), (e.saveAndRestoreLastRect ?? this.def.preset === _.Desktop) && await this.persistPositionAndSize(), (e.hideOnFocusLoss ?? this.def.preset === _.Popup) && this.hideOnFocusLoss(), this.def.preset) {
+				case _.None: break;
+				case _.Desktop:
 					this.applyDesktopPreset();
 					break;
-				case v.Overlay:
+				case _.Overlay:
 					this.applyOverlayPreset();
 					break;
-				case v.Popup: this.applyPopupPreset();
+				case _.Popup: this.applyPopupPreset();
 			}
-			(e.useThemes ?? !0) && await It(), e.disableCssAnimations ?? !0 ? await Vt() : console.trace("Animations won't be disabled because widget configuration");
+			(e.useThemes ?? !0) && await Lt(), e.disableCssAnimations ?? !0 ? await Ht() : console.trace("Animations won't be disabled because widget configuration");
 		}
 	}
 	async ready(e = {}) {
 		let { show: t = !this.def.lazy } = e;
 		if (!this.runtimeState.initialized) throw Error("Widget was not initialized before ready");
-		this.runtimeState.ready ? console.warn("Widget is already ready") : (this.runtimeState.ready = !0, await this.autoSizer?.execute(), t && !await this.window.isVisible() && await this.show(), await h(m.SetCurrentWidgetStatus, { status: Je.Ready }));
+		this.runtimeState.ready ? console.warn("Widget is already ready") : (this.runtimeState.ready = !0, await this.autoSizer?.execute(), t && !await this.window.isVisible() && await this.show(), await h(m.SetCurrentWidgetStatus, { status: Ye.Ready }));
 	}
 	onTrigger(e) {
 		this.webview.listen(p.WidgetTriggered, ({ payload: t }) => {
@@ -1739,8 +1739,8 @@ var sn = ["tauri://created", "tauri://error"], cn = class {
 		} }), t.x = e.left, t.y = e.top, t.width = e.right - e.left, t.height = e.bottom - e.top;
 	}
 	async adjustAndSetPosition(t, n, r, i) {
-		await b.runExclusive(async (a) => {
-			let o = kt({
+		await y.runExclusive(async (a) => {
+			let o = At({
 				frame: {
 					x: t,
 					y: n,
@@ -1759,30 +1759,30 @@ var sn = ["tauri://created", "tauri://error"], cn = class {
 		});
 	}
 	async setPosition(e) {
-		await b.runExclusive(async (t) => {
+		await y.runExclusive(async (t) => {
 			await this.__unsafe_setPosition(e, t);
 		});
 	}
 	async show() {
-		un.cancel(), await this.window.show();
+		fn.cancel(), await this.window.show();
 	}
 	async focus() {
-		this.runtimeState.firstFocus && (await an().setFocus(), this.runtimeState.firstFocus = !1), await h(m.RequestFocus, { hwnd: this.runtimeState.hwnd }).catch(() => {});
+		this.runtimeState.firstFocus && (await sn().setFocus(), this.runtimeState.firstFocus = !1), await h(m.RequestFocus, { hwnd: this.runtimeState.hwnd }).catch(() => {});
 	}
 	hide() {
-		this.window.hide(), this.destroyOnHide && un();
+		this.window.hide(), this.destroyOnHide && fn();
 	}
-}, un = St(() => {
-	ln.self.window.close();
-}, 3e4);
-function dn() {
-	let e = an().label, [t, n] = new TextDecoder().decode(gt(e)).split("?");
+}, fn = Ct(() => {
+	dn.self.window.close();
+}, 3e4), pn = "@seelen/settings";
+function mn() {
+	let e = sn().label, [t, n] = new TextDecoder().decode(_t(e)).split("?");
 	if (!t) throw Error("Missing widget id on webview label");
 	return [t, n];
 }
-function fn(e) {
+function hn(e) {
 	let t = {};
-	if ("group" in e) for (let n of e.group.items) Object.assign(t, fn(n));
+	if ("group" in e) for (let n of e.group.items) Object.assign(t, hn(n));
 	else {
 		let n = e;
 		"key" in n && "defaultValue" in n && (t[n.key] = n.defaultValue);
@@ -1790,30 +1790,30 @@ function fn(e) {
 	return t;
 }
 // node_modules/@seelen-ui/lib/esm/src/state/theme/mod.js
-var pn = class extends te {
+var gn = class extends te {
 	static getAsync() {
-		return g(this, m.StateGetThemes);
+		return ne(this, m.StateGetThemes);
 	}
 	static onChange(e) {
-		return ne(e, this, p.StateThemesChanged);
+		return re(e, this, p.StateThemesChanged);
 	}
 	applyToDocument(e, t) {
 		let n = [];
-		for (let t of this.asArray()) e.includes(t.id) && n.push(new mn(t));
-		n.sort((t, n) => e.indexOf(t.id) - e.indexOf(n.id)), _n();
+		for (let t of this.asArray()) e.includes(t.id) && n.push(new _n(t));
+		n.sort((t, n) => e.indexOf(t.id) - e.indexOf(n.id)), bn();
 		for (let e of n) e.applyToDocument(t[e.id]);
 	}
-}, mn = class {
+}, _n = class {
 	constructor(e) {
 		Object.assign(this, e);
 	}
 	forEachVariableDefinition(e) {
-		gn(this.settings, e);
+		yn(this.settings, e);
 	}
 	applyToDocument(e = {}) {
-		let t = ln.self.id, n = "";
+		let t = dn.self.id, n = "";
 		this.forEachVariableDefinition((e) => {
-			hn(e.name) && (n += `
+			vn(e.name) && (n += `
         @property ${e.name} {
           syntax: "${e.syntax}";
           inherits: true;
@@ -1823,7 +1823,7 @@ var pn = class extends te {
 		});
 		let r = "theme-" + this.id.toLowerCase().replaceAll("@", "").replaceAll(/[^a-zA-Z0-9\-\_]/g, "_");
 		n += `@layer ${r}-shared {\n${this.sharedStyles}\n}\n`;
-		let i = Object.entries(e).filter(([e, t]) => hn(e)).map(([e, t]) => `${e}: ${t || ""};`).join("\n");
+		let i = Object.entries(e).filter(([e, t]) => vn(e)).map(([e, t]) => `${e}: ${t || ""};`).join("\n");
 		n += `@layer ${r} {\n:root {${i}}\n${this.styles[t] ?? ""}\n}\n`, this.removeFromDocument();
 		let a = document.createElement("style");
 		a.id = this.id, a.textContent = n, a.setAttribute("data-source", "theme"), document.head.appendChild(a);
@@ -1832,35 +1832,40 @@ var pn = class extends te {
 		document.getElementById(this.id)?.remove();
 	}
 };
-function hn(e) {
+function vn(e) {
 	return /^--[\w\d-]*$/.test(e);
 }
-function gn(e, t) {
-	for (let n of e) "group" in n ? gn(n.group.items, t) : t(n);
+function yn(e, t) {
+	for (let n of e) "group" in n ? yn(n.group.items, t) : t(n);
 }
-function _n() {
+function bn() {
 	let e = document.querySelectorAll("style[data-source=\"theme\"]");
 	for (let t of e) t instanceof HTMLStyleElement && t.remove();
 }
 // node_modules/@seelen-ui/lib/esm/src/system_state/monitors.js
-var vn = class extends te {
+var xn = class extends te {
 	static getAsync() {
-		return g(this, m.SystemGetMonitors);
+		return ne(this, m.SystemGetMonitors);
 	}
 	static onChange(e) {
-		return ne(e, this, p.SystemMonitorsChanged);
+		return re(e, this, p.SystemMonitorsChanged);
 	}
-}, yn = [
-	"hidden",
+}, Sn = [
+	"docked",
 	"compact",
 	"preview",
 	"expanded"
-], bn = [
+], Cn = [
 	"compact",
 	"preview",
 	"expanded"
-];
-function xn(e) {
+], wn = /* @__PURE__ */ new Set([
+	"hover-open",
+	"hover-close",
+	"wake",
+	"idle"
+]);
+function Tn(e) {
 	let t = e?.pinned === !0, n = t && e?.state === "expanded" ? "expanded" : "compact";
 	return {
 		state: n,
@@ -1868,79 +1873,83 @@ function xn(e) {
 		pinned: t
 	};
 }
-function Sn(e) {
+function En(e) {
 	return {
 		pinned: e.pinned,
 		state: e.pinned && e.state === "expanded" ? "expanded" : "compact"
 	};
 }
-function T(e, t, n = "user", r = {}) {
+function C(e, t, n = "user", r = {}) {
 	let i = {
 		...e,
 		...r,
 		state: t,
-		source: t === "compact" || t === "hidden" ? null : n
+		source: t === "compact" || t === "docked" ? null : n
 	};
 	return i.state === e.state && i.source === e.source && i.pinned === e.pinned ? e : i;
 }
-function Cn(e, t, n = {}) {
+function Dn(e, t, n = {}) {
 	let { state: r, source: i, pinned: a } = e;
 	switch (t) {
-		case "hover-open": return r === "compact" && n.hoverPeek !== !1 ? T(e, "preview", "hover") : e;
-		case "hover-close": return r === "preview" && i !== "user" ? T(e, "compact") : e;
-		case "pill": return r === "expanded" || r === "hidden" ? T(e, "compact") : T(e, "expanded", "user");
-		case "open": return T(e, "expanded", "user");
-		case "outside": return r === "expanded" && a ? e : r === "expanded" || r === "preview" ? T(e, "compact") : e;
-		case "escape": return r === "expanded" || r === "preview" ? T(e, "compact") : r === "compact" ? T(e, "hidden", null, { pinned: !1 }) : e;
-		case "hotkey": return r === "expanded" ? T(e, "compact") : T(e, "expanded", "user");
-		case "hide": return T(e, "hidden", null, { pinned: !1 });
-		case "reveal": return r === "hidden" ? T(e, "compact") : e;
-		case "announce": return r === "compact" ? T(e, "preview", "announce") : e;
-		case "announce-end": return r === "preview" && i === "announce" ? T(e, "compact") : e;
-		case "watched": return r === "preview" && i === "announce" ? T(e, "preview", "hover") : e;
+		case "hover-open": return r === "compact" && n.hoverPeek !== !1 ? C(e, "preview", "hover") : e;
+		case "hover-close": return r === "preview" && i !== "user" ? C(e, "compact") : e;
+		case "pill": return r === "expanded" || r === "docked" ? C(e, "compact") : C(e, "expanded", "user");
+		case "open": return C(e, "expanded", "user");
+		case "outside": return r === "expanded" && a ? e : r === "expanded" || r === "preview" ? C(e, "compact") : e;
+		case "escape": return r === "expanded" || r === "preview" ? C(e, "compact") : r === "compact" ? C(e, "docked", null, { pinned: !1 }) : e;
+		case "hotkey": return r === "expanded" ? C(e, "compact") : C(e, "expanded", "user");
+		case "dock": return C(e, "docked", null, { pinned: !1 });
+		case "idle": return r === "compact" && !a ? C(e, "docked") : e;
+		case "wake": return r === "docked" ? C(e, "compact") : e;
+		case "announce": return r === "compact" || r === "docked" ? C(e, "preview", "announce") : e;
+		case "announce-end": return r === "preview" && i === "announce" ? C(e, "compact") : e;
+		case "watched": return r === "preview" && i === "announce" ? C(e, "preview", "hover") : e;
 		case "pin": return a ? {
 			...e,
 			pinned: !1
-		} : T(e, "expanded", "user", { pinned: !0 });
+		} : C(e, "expanded", "user", { pinned: !0 });
 		case "step-up":
 		case "step-down": {
-			if (r === "hidden") return t === "step-down" ? T(e, "compact") : e;
-			let n = bn.indexOf(r) + (t === "step-down" ? 1 : -1);
-			return n < 0 || n >= bn.length ? e : T(e, bn[n], "user");
+			if (r === "docked") return t === "step-down" ? C(e, "compact") : e;
+			let n = Cn.indexOf(r) + (t === "step-down" ? 1 : -1);
+			return n < 0 || n >= Cn.length ? e : C(e, Cn[n], "user");
 		}
 		default: return e;
 	}
 }
-function wn(e) {
-	return yn.indexOf(e) - 1;
+function On(e) {
+	return Sn.indexOf(e) - 1;
+}
+function kn({ ui: e, delayMs: t, pointerInside: n, timerRunning: r, stayWhileTimer: i }) {
+	return !(!Number.isFinite(t) || t <= 0 || e.state !== "compact" || e.pinned || n || r && i);
 }
 // src/placement.js
-var Tn = [
+var An = [
 	"top",
 	"bottom",
 	"left",
 	"right",
 	"free"
-], En = Object.freeze({
+], jn = Object.freeze({
 	edge: "top",
 	offset: .5,
 	gap: 12,
 	monitorId: null,
 	anchorX: .5,
 	anchorY: .12
-}), Dn = (e, t, n) => Math.min(n, Math.max(t, e)), On = (e, t) => Number.isFinite(e) ? Dn(e, 0, 1) : t;
-function kn(e) {
+}), Mn = (e, t, n) => Math.min(n, Math.max(t, e)), Nn = (e, t) => Number.isFinite(e) ? Mn(e, 0, 1) : t;
+function Pn(e) {
 	let t = e && typeof e == "object" ? e : {}, n = Number(t.gap);
 	return {
-		edge: Tn.includes(t.edge) ? t.edge : En.edge,
-		offset: On(Number(t.offset), En.offset),
-		gap: Number.isFinite(n) ? Dn(Math.round(n), 0, 200) : En.gap,
+		edge: An.includes(t.edge) ? t.edge : jn.edge,
+		offset: Nn(Number(t.offset), jn.offset),
+		gap: Number.isFinite(n) ? Mn(Math.round(n), 0, 200) : jn.gap,
 		monitorId: typeof t.monitorId == "string" && t.monitorId ? t.monitorId : null,
-		anchorX: On(Number(t.anchorX), En.anchorX),
-		anchorY: On(Number(t.anchorY), En.anchorY)
+		anchorX: Nn(Number(t.anchorX), jn.anchorX),
+		anchorY: Nn(Number(t.anchorY), jn.anchorY)
 	};
 }
-function An(e) {
+function Fn(e) {
 	let t = e?.rect;
 	return t && [
 		t.left,
@@ -1949,15 +1958,15 @@ function An(e) {
 		t.bottom
 	].every(Number.isFinite) && t.right > t.left && t.bottom > t.top;
 }
-function jn(e, t) {
-	let n = (Array.isArray(e) ? e : []).filter(An);
+function In(e, t) {
+	let n = (Array.isArray(e) ? e : []).filter(Fn);
 	return n.find((e) => t && e.id === t) || n.find((e) => e.isPrimary) || n[0] || null;
 }
-function Mn(e, t) {
-	let n = (Array.isArray(e) ? e : []).filter(An);
+function Ln(e, t) {
+	let n = (Array.isArray(e) ? e : []).filter(Fn);
 	return n.length < 2 ? null : n[(n.findIndex((e) => e.id === t) + 1) % n.length];
 }
-function Nn(e) {
+function Rn(e) {
 	return e.edge === "free" ? e.anchorY > .55 ? "up" : "down" : {
 		top: "down",
 		bottom: "up",
@@ -1965,8 +1974,8 @@ function Nn(e) {
 		right: "left"
 	}[e.edge];
 }
-function Pn(e, t, n, r = n) {
-	let i = kn(e), a = t.rect, o = Number.isFinite(t.scaleFactor) && t.scaleFactor > 0 ? t.scaleFactor : 1, s = a.right - a.left, c = a.bottom - a.top, l = Math.min(Math.round(n.width * o), s), u = Math.min(Math.round(n.height * o), c), d = i.gap * o, f, p;
+function zn(e, t, n, r = n) {
+	let i = Pn(e), a = t.rect, o = Number.isFinite(t.scaleFactor) && t.scaleFactor > 0 ? t.scaleFactor : 1, s = a.right - a.left, c = a.bottom - a.top, l = Math.min(Math.round(n.width * o), s), u = Math.min(Math.round(n.height * o), c), d = i.gap * o, f, p;
 	switch (i.edge) {
 		case "top":
 			f = a.left + i.offset * s - l / 2, p = a.top + d;
@@ -1982,24 +1991,24 @@ function Pn(e, t, n, r = n) {
 			break;
 		default: {
 			let e = Math.round(r.height * o), t = a.top + i.anchorY * c - e / 2;
-			f = a.left + i.anchorX * s - l / 2, p = Nn(i) === "up" ? t + e - u : t;
+			f = a.left + i.anchorX * s - l / 2, p = Rn(i) === "up" ? t + e - u : t;
 		}
 	}
-	return f = Math.round(Dn(f, a.left, a.right - l)), p = Math.round(Dn(p, a.top, a.bottom - u)), {
+	return f = Math.round(Mn(f, a.left, a.right - l)), p = Math.round(Mn(p, a.top, a.bottom - u)), {
 		left: f,
 		top: p,
 		right: f + l,
 		bottom: p + u
 	};
 }
-function Fn(e, t, n) {
-	return (Array.isArray(e) ? e : []).filter(An).find((e) => t >= e.rect.left && t < e.rect.right && n >= e.rect.top && n < e.rect.bottom) || null;
+function Bn(e, t, n) {
+	return (Array.isArray(e) ? e : []).filter(Fn).find((e) => t >= e.rect.left && t < e.rect.right && n >= e.rect.top && n < e.rect.bottom) || null;
 }
-function In(e, t, n, r) {
-	let i = n.x + r.width / 2, a = n.y + r.height / 2, o = Fn(t, i, a) || jn(t, e.monitorId);
-	if (!o) return kn(e);
+function Vn(e, t, n, r) {
+	let i = n.x + r.width / 2, a = n.y + r.height / 2, o = Bn(t, i, a) || In(t, e.monitorId);
+	if (!o) return Pn(e);
 	let s = o.rect;
-	return kn({
+	return Pn({
 		...e,
 		edge: "free",
 		monitorId: o.id,
@@ -2007,25 +2016,67 @@ function In(e, t, n, r) {
 		anchorY: (a - s.top) / (s.bottom - s.top)
 	});
 }
-function Ln(e, t) {
+function Hn(e, t) {
 	return !!(e && t) && e.left === t.left && e.top === t.top && e.right === t.right && e.bottom === t.bottom;
 }
+function Un(e, t = "down") {
+	switch (e) {
+		case "top": return {
+			top: 6,
+			right: 16,
+			bottom: 24,
+			left: 16
+		};
+		case "bottom": return {
+			top: 20,
+			right: 16,
+			bottom: 6,
+			left: 16
+		};
+		case "left": return {
+			top: 16,
+			right: 24,
+			bottom: 24,
+			left: 6
+		};
+		case "right": return {
+			top: 16,
+			right: 6,
+			bottom: 24,
+			left: 24
+		};
+		default: return t === "up" ? {
+			top: 20,
+			right: 16,
+			bottom: 24,
+			left: 16
+		} : {
+			top: 16,
+			right: 16,
+			bottom: 24,
+			left: 16
+		};
+	}
+}
+function Wn(e, t, n = 0) {
+	return !e || !t ? !1 : t.x >= e.left - n && t.x < e.right + n && t.y >= e.top - n && t.y < e.bottom + n;
+}
 // src/content.js
-var E = {
+var Gn = {
 	focus: 1500,
 	break: 300
-}, Rn = [
+}, Kn = [
 	"today",
 	"deadlines",
 	"checklist",
 	"focus",
 	"exam"
-], zn = [
+], qn = [
 	"auto",
 	"focus",
 	"exam",
 	"tasks"
-], D = Object.freeze({
+], w = Object.freeze({
 	sections: Object.freeze({
 		today: !0,
 		deadlines: !0,
@@ -2039,48 +2090,48 @@ var E = {
 	hoverPeek: !0,
 	autoPeek: !0,
 	pillPin: "auto"
-}), Bn = (e, t = 120) => typeof e == "string" ? e.slice(0, t) : "", O = (e) => Number.isFinite(e) ? e : null, Vn = (e) => typeof e == "string" && e.length <= 120 ? e : null;
-function Hn(e) {
+}), Jn = (e, t = 120) => typeof e == "string" ? e.slice(0, t) : "", T = (e) => Number.isFinite(e) ? e : null, Yn = (e) => typeof e == "string" && e.length <= 120 ? e : null;
+function Xn(e) {
 	return !e || typeof e != "object" ? null : {
-		id: Vn(e.id),
+		id: Yn(e.id),
 		kind: e.kind === "exam" ? "exam" : "homework",
-		title: Bn(e.title) || "Ohne Titel",
+		title: Jn(e.title) || "Ohne Titel",
 		date: /^\d{4}-\d{2}-\d{2}$/.test(e.date || "") ? e.date : null,
-		days: O(e.days),
+		days: T(e.days),
 		overdue: e.overdue === !0
 	};
 }
-function Un(e) {
-	return !e || typeof e != "object" || !Vn(e.id) ? null : {
+function Zn(e) {
+	return !e || typeof e != "object" || !Yn(e.id) ? null : {
 		id: e.id,
-		text: Bn(e.text) || "Ohne Titel",
+		text: Jn(e.text) || "Ohne Titel",
 		checked: e.checked === !0,
 		kind: e.kind === "homework" ? "homework" : "custom"
 	};
 }
-function Wn(e) {
+function Qn(e) {
 	let t = e && typeof e == "object" ? e : {}, n = {};
-	for (let e of Rn) n[e] = typeof t.sections?.[e] == "boolean" ? t.sections[e] : D.sections[e];
+	for (let e of Kn) n[e] = typeof t.sections?.[e] == "boolean" ? t.sections[e] : w.sections[e];
 	return {
 		sections: n,
-		accent: /^#[0-9a-f]{6}$/i.test(t.accent || "") ? t.accent : D.accent,
+		accent: /^#[0-9a-f]{6}$/i.test(t.accent || "") ? t.accent : w.accent,
 		refreshMinutes: [
 			1,
 			5,
 			15
-		].includes(t.refreshMinutes) ? t.refreshMinutes : D.refreshMinutes,
+		].includes(t.refreshMinutes) ? t.refreshMinutes : w.refreshMinutes,
 		staleHours: [
 			6,
 			12,
 			24,
 			48
-		].includes(t.staleHours) ? t.staleHours : D.staleHours,
-		hoverPeek: typeof t.hoverPeek == "boolean" ? t.hoverPeek : D.hoverPeek,
-		autoPeek: typeof t.autoPeek == "boolean" ? t.autoPeek : D.autoPeek,
-		pillPin: zn.includes(t.pillPin) ? t.pillPin : D.pillPin
+		].includes(t.staleHours) ? t.staleHours : w.staleHours,
+		hoverPeek: typeof t.hoverPeek == "boolean" ? t.hoverPeek : w.hoverPeek,
+		autoPeek: typeof t.autoPeek == "boolean" ? t.autoPeek : w.autoPeek,
+		pillPin: qn.includes(t.pillPin) ? t.pillPin : w.pillPin
 	};
 }
-function Gn(e) {
+function $n(e) {
 	return !e || typeof e != "object" ? null : {
 		phase: e.phase === "work" ? "work" : e.phase ? "break" : null,
 		status: [
@@ -2089,57 +2140,69 @@ function Gn(e) {
 			"workDone",
 			"breakDone"
 		].includes(e.status) ? e.status : "idle",
-		endsAt: O(e.endsAt),
-		remainingMs: O(e.remainingMs),
-		durationMs: O(e.durationMs),
-		minutesToday: Math.max(0, Math.round(O(e.minutesToday) || 0)),
-		task: Bn(e.task) || null
+		endsAt: T(e.endsAt),
+		remainingMs: T(e.remainingMs),
+		durationMs: T(e.durationMs),
+		minutesToday: Math.max(0, Math.round(T(e.minutesToday) || 0)),
+		task: Jn(e.task) || null,
+		workMinutes: er(e.workMinutes, 5, 120),
+		breakMinutes: er(e.breakMinutes, 1, 60)
 	};
 }
-var Kn = "Das sind keine Study-Hub-Daten. In Study Hub auf «Daten kopieren» klicken.";
-function qn(e) {
+function er(e, t, n) {
+	return Number.isFinite(e) && e >= t && e <= n ? Math.round(e) : null;
+}
+function tr(e) {
+	let t = e?.focus;
+	return {
+		focus: (t?.workMinutes || Gn.focus / 60) * 60,
+		break: (t?.breakMinutes || Gn.break / 60) * 60
+	};
+}
+var nr = "Das sind keine Study-Hub-Daten. In Study Hub auf «Daten kopieren» klicken.";
+function rr(e) {
 	let t = Date.parse(e?.generatedAt);
-	if (!e || e.version !== 1 || !Number.isFinite(t) || !Array.isArray(e.deadlines) || !Number.isFinite(e.openHomeworkCount)) throw Error(Kn);
+	if (!e || e.version !== 1 || !Number.isFinite(t) || !Array.isArray(e.deadlines) || !Number.isFinite(e.openHomeworkCount)) throw Error(nr);
 	let n = e.checklist && typeof e.checklist == "object" ? e.checklist : null, r = n ? {
-		done: Math.max(0, Math.floor(O(n.done) || 0)),
-		total: Math.max(0, Math.floor(O(n.total) || 0)),
-		items: Array.isArray(n.items) ? n.items.slice(0, 8).map(Un).filter(Boolean) : null
+		done: Math.max(0, Math.floor(T(n.done) || 0)),
+		total: Math.max(0, Math.floor(T(n.total) || 0)),
+		items: Array.isArray(n.items) ? n.items.slice(0, 8).map(Zn).filter(Boolean) : null
 	} : null;
 	return {
 		version: 1,
 		generatedAt: new Date(t).toISOString(),
-		startHere: Hn(e.startHere),
-		nextExam: Hn(e.nextExam),
+		startHere: Xn(e.startHere),
+		nextExam: Xn(e.nextExam),
 		openHomeworkCount: Math.max(0, Math.floor(e.openHomeworkCount)),
-		deadlines: e.deadlines.slice(0, 3).map(Hn).filter(Boolean),
-		today: Array.isArray(e.today) ? e.today.slice(0, 5).map(Hn).filter(Boolean) : null,
+		deadlines: e.deadlines.slice(0, 3).map(Xn).filter(Boolean),
+		today: Array.isArray(e.today) ? e.today.slice(0, 5).map(Xn).filter(Boolean) : null,
 		checklist: r,
-		focus: Gn(e.focus),
-		display: Wn(e.display)
+		focus: $n(e.focus),
+		display: Qn(e.display)
 	};
 }
-function Jn(e = /* @__PURE__ */ new Date()) {
+function ir(e = /* @__PURE__ */ new Date()) {
 	let t = (e) => String(e).padStart(2, "0");
 	return e.getFullYear() + "-" + t(e.getMonth() + 1) + "-" + t(e.getDate());
 }
-function k(e, t = /* @__PURE__ */ new Date()) {
+function E(e, t = /* @__PURE__ */ new Date()) {
 	if (e?.date) {
 		let [n, r, i] = e.date.split("-").map(Number), a = new Date(n, r - 1, i), o = new Date(t.getFullYear(), t.getMonth(), t.getDate());
 		return Math.round((a - o) / 864e5);
 	}
 	return e?.days ?? null;
 }
-function Yn(e) {
+function ar(e) {
 	return e == null ? "ohne Datum" : e < -1 ? Math.abs(e) + " Tage überfällig" : e === -1 ? "seit gestern" : e === 0 ? "heute" : e === 1 ? "morgen" : "in " + e + " Tagen";
 }
-function Xn(e) {
+function or(e) {
 	return e == null ? "" : e < 0 ? "!" : e === 0 ? "heute" : e + "T";
 }
-function Zn(e) {
+function sr(e) {
 	let t = Math.max(0, Math.floor(e));
 	return String(Math.floor(t / 60)).padStart(2, "0") + ":" + String(t % 60).padStart(2, "0");
 }
-function A(e, t = Date.now()) {
+function D(e, t = Date.now()) {
 	let n = e?.focus;
 	if (!n || n.status !== "running" || !n.endsAt) return null;
 	let r = Math.ceil((n.endsAt - t) / 1e3);
@@ -2148,10 +2211,10 @@ function A(e, t = Date.now()) {
 		remaining: r
 	} : null;
 }
-function Qn(e, t = /* @__PURE__ */ new Date()) {
-	return e?.today ?? (e?.deadlines || []).filter((e) => e.kind === "homework" && (k(e, t) ?? 1) <= 0);
+function cr(e, t = /* @__PURE__ */ new Date()) {
+	return e?.today ?? (e?.deadlines || []).filter((e) => e.kind === "homework" && (E(e, t) ?? 1) <= 0);
 }
-function $n(e, t = {}) {
+function lr(e, t = {}) {
 	let n = e?.checklist?.items;
 	return n ? n.map((e) => {
 		let n = Object.hasOwn(t, e.id) ? t[e.id] : e.checked;
@@ -2162,25 +2225,25 @@ function $n(e, t = {}) {
 		};
 	}) : null;
 }
-function er(e, t = {}) {
+function ur(e, t = {}) {
 	return (e?.checklist?.items || []).filter((e) => Object.hasOwn(t, e.id) && t[e.id] !== e.checked).map((e) => ({
 		id: e.id,
 		checked: t[e.id]
 	}));
 }
-function tr(e) {
+function dr(e) {
 	let t = e.map((e) => encodeURIComponent(e.id) + "~" + +!!e.checked).join(",");
 	return "/?widget-check=" + encodeURIComponent(t);
 }
-function nr({ snapshot: e, timer: t, pin: n = "auto", now: r = /* @__PURE__ */ new Date() }) {
-	let i = A(e, r.getTime());
+function fr({ snapshot: e, timer: t, pin: n = "auto", now: r = /* @__PURE__ */ new Date() }) {
+	let i = D(e, r.getTime());
 	if (i || t?.running) {
 		let n = i ? i.remaining : t.remaining, r = i ? i.phase !== "work" : t.mode === "break", a = i?.task || e?.focus?.task;
 		return {
 			tone: "live",
 			text: r ? "Pause" : a || "Fokus",
-			side: Zn(n),
-			short: Zn(n)
+			side: sr(n),
+			short: sr(n)
 		};
 	}
 	if (!e) return {
@@ -2189,24 +2252,24 @@ function nr({ snapshot: e, timer: t, pin: n = "auto", now: r = /* @__PURE__ */ n
 		side: "Strg+V",
 		short: "SH"
 	};
-	let a = e.nextExam, o = a ? k(a, r) : null, s = Qn(e, r), c = s.filter((e) => (k(e, r) ?? 0) < 0), l = e.checklist, u = l && l.total ? l.total - l.done : s.length;
+	let a = e.nextExam, o = a ? E(a, r) : null, s = cr(e, r), c = s.filter((e) => (E(e, r) ?? 0) < 0), l = e.checklist, u = l && l.total ? l.total - l.done : s.length;
 	if (n === "focus") {
-		let e = t || {
+		let n = t || {
 			mode: "focus",
-			remaining: E.focus
+			remaining: tr(e).focus
 		};
 		return {
 			tone: "calm",
-			text: e.mode === "break" ? "Pause bereit" : "Fokus bereit",
-			side: Zn(e.remaining),
-			short: Zn(e.remaining)
+			text: n.mode === "break" ? "Pause bereit" : "Fokus bereit",
+			side: sr(n.remaining),
+			short: sr(n.remaining)
 		};
 	}
 	return n === "exam" ? a && o !== null && o >= 0 ? {
 		tone: o <= 3 ? "soon" : "calm",
 		text: a.title,
-		side: o === 0 ? "heute" : Yn(o),
-		short: Xn(o)
+		side: o === 0 ? "heute" : ar(o),
+		short: or(o)
 	} : {
 		tone: "done",
 		text: "Keine Prüfung geplant",
@@ -2230,8 +2293,8 @@ function nr({ snapshot: e, timer: t, pin: n = "auto", now: r = /* @__PURE__ */ n
 	} : a && o !== null && o >= 0 && o <= 3 ? {
 		tone: "soon",
 		text: a.title,
-		side: o === 0 ? "Prüfung heute" : "Prüfung " + Yn(o),
-		short: Xn(o)
+		side: o === 0 ? "Prüfung heute" : "Prüfung " + ar(o),
+		short: or(o)
 	} : s.length ? {
 		tone: "soon",
 		text: s.length > 1 ? s.length + " heute fällig" : s[0].title,
@@ -2250,14 +2313,27 @@ function nr({ snapshot: e, timer: t, pin: n = "auto", now: r = /* @__PURE__ */ n
 	};
 }
 // index.js
-var rr = "3.0.0", j = (e) => document.getElementById(e), ir = "https://em-vs-study-hub.vercel.app", ar = "studyhub-seelen-snapshot-v1", or = "studyhub-seelen-timer-v1", sr = "studyhub-seelen-ui-state-v3", cr = "studyhub-seelen-announced-v1", lr = "studyhub-seelen-place-v1", ur = "studyhub-seelen-pending-v1", dr = 340, fr = 40, pr = 168, mr = 300, hr = 44, gr = 104, _r = 56, vr = 6, yr = 220, br = 450, xr = 160, Sr = 6e3, Cr = 4, M = null;
+var pr = "3.1.0", O = (e) => document.getElementById(e), mr = "https://em-vs-study-hub.vercel.app", hr = "studyhub-seelen-snapshot-v1", gr = "studyhub-seelen-timer-v1", _r = "studyhub-seelen-ui-state-v3", vr = "studyhub-seelen-announced-v1", yr = "studyhub-seelen-place-v1", br = "studyhub-seelen-pending-v1", xr = 340, Sr = 40, Cr = 168, wr = 300, Tr = 44, Er = 104, Dr = 36, Or = 5, kr = 220, Ar = 450, jr = 150, Mr = 6e3, Nr = 120, Pr = 24, Fr = 4, k = null;
 try {
-	M = ln.self;
+	k = dn.self;
 } catch {
-	M = null;
+	k = null;
 }
-var N = !!M, wr = ir, P = null, F = jr(), I = {}, Tr = null, Er = null, Dr = null, Or = !1, L = !1, kr = null;
-function R(e, t) {
+var A = !!k, j = {
+	appUrl: mr,
+	edge: "top",
+	offset: .5,
+	gap: 12,
+	monitorMode: "last",
+	collapseMs: A ? 3e3 : 0,
+	hoverPeek: !0,
+	stayWhileTimer: !0,
+	layer: "auto",
+	dockOnMaximized: !1,
+	shadow: "soft",
+	motion: "system"
+}, M = null, N = null, P = {}, Ir = null, Lr = null, Rr = null, zr = !1, F = !1, Br = null, Vr = !1;
+function I(e, t) {
 	try {
 		let n = localStorage.getItem(e);
 		return n ? JSON.parse(n) : t;
@@ -2265,251 +2341,316 @@ function R(e, t) {
 		return t;
 	}
 }
-function z(e, t) {
-	if (N || e === ar) try {
+function L(e, t) {
+	if (A || e === hr) try {
 		localStorage.setItem(e, JSON.stringify(t));
 	} catch (t) {
 		console.warn("[StudyHub] could not save", e, t);
 	}
 }
-function Ar() {
+function Hr() {
 	try {
-		let e = R(ar, null);
-		return e ? qn(e) : null;
+		let e = I(hr, null);
+		return e ? rr(e) : null;
 	} catch {
 		return null;
 	}
 }
-function jr() {
-	let e = {
+function R() {
+	return tr(M);
+}
+function Ur() {
+	let e = R(), t = {
 		mode: "focus",
-		remaining: E.focus,
+		remaining: e.focus,
 		running: !1,
 		endsAt: null
-	}, t = R(or, null);
-	if (!t || !["focus", "break"].includes(t.mode)) return e;
-	let n = Number(t.endsAt);
-	if (t.running === !0 && Number.isFinite(n)) {
-		let e = Math.max(0, Math.ceil((n - Date.now()) / 1e3));
-		if (e > 0) return {
-			mode: t.mode,
-			remaining: e,
+	}, n = I(gr, null);
+	if (!n || !["focus", "break"].includes(n.mode)) return t;
+	let r = Number(n.endsAt);
+	if (n.running === !0 && Number.isFinite(r)) {
+		let t = Math.max(0, Math.ceil((r - Date.now()) / 1e3));
+		if (t > 0) return {
+			mode: n.mode,
+			remaining: t,
 			running: !0,
-			endsAt: n
+			endsAt: r
 		};
-		let r = t.mode === "focus" ? "break" : "focus";
+		let i = n.mode === "focus" ? "break" : "focus";
 		return {
-			mode: r,
-			remaining: E[r],
+			mode: i,
+			remaining: e[i],
 			running: !1,
 			endsAt: null
 		};
 	}
-	let r = E[t.mode], i = Number.isFinite(t.remaining) ? Math.min(r, Math.max(0, Math.floor(t.remaining))) : r;
+	let i = e[n.mode], a = Number.isFinite(n.remaining) ? Math.min(i, Math.max(0, Math.floor(n.remaining))) : i;
 	return {
-		mode: t.mode,
-		remaining: i,
+		mode: n.mode,
+		remaining: a,
 		running: !1,
 		endsAt: null
 	};
 }
-function Mr() {
-	let e = R(ur, null);
+function Wr() {
+	let e = I(br, null);
 	return !e || typeof e != "object" ? {} : Object.fromEntries(Object.entries(e).filter(([, e]) => typeof e == "boolean"));
 }
-function Nr() {
-	let e = P?.checklist?.items || [], t = {};
-	for (let [n, r] of Object.entries(I)) {
+function Gr() {
+	let e = M?.checklist?.items || [], t = {};
+	for (let [n, r] of Object.entries(P)) {
 		let i = e.find((e) => e.id === n);
 		i && i.checked !== r && (t[n] = r);
 	}
-	I = t, z(ur, I);
+	P = t, L(br, P);
 }
-function Pr(e, t) {
-	return P = qn(typeof e == "string" ? JSON.parse(e) : e), kr = null, z(ar, P), Nr(), hi(), Ei(), A(P) && $(), t && G("Daten übernommen (Stand " + Ir(P.generatedAt) + ")."), P;
+function Kr() {
+	let e = R();
+	!N.running && N.remaining === N.full && (N.remaining = e[N.mode]), N.full = e[N.mode];
 }
-var Fr = new Intl.DateTimeFormat("de-CH", {
+function qr(e, t) {
+	return M = rr(typeof e == "string" ? JSON.parse(e) : e), Br = null, L(hr, M), Gr(), Kr(), Ki(), aa(), D(M) && $i(), t && W("Daten übernommen (Stand " + Yr(M.generatedAt) + ")."), M;
+}
+var Jr = new Intl.DateTimeFormat("de-CH", {
 	weekday: "short",
 	day: "numeric",
 	month: "short"
 });
-function Ir(e) {
+function Yr(e) {
 	return new Date(e).toLocaleTimeString("de-CH", {
 		hour: "2-digit",
 		minute: "2-digit"
 	});
 }
-function B() {
-	return P?.display || Wn(null);
+function z() {
+	return M?.display || Qn(null);
 }
-function Lr() {
-	return P ? (Date.now() - Date.parse(P.generatedAt)) / 36e5 >= B().staleHours : !1;
+function Xr() {
+	return M ? (Date.now() - Date.parse(M.generatedAt)) / 36e5 >= z().staleHours : !1;
 }
-function Rr() {
+var Zr = (() => {
 	try {
-		return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+		return window.matchMedia("(prefers-reduced-motion: reduce)");
 	} catch {
-		return !1;
+		return null;
 	}
+})();
+function Qr() {
+	return j.motion === "reduced" || Vr ? !0 : j.motion !== "full" && !!Zr?.matches;
 }
-var V = xn(R(sr, null)), H = {
+function $r() {
+	let e = document.documentElement;
+	e.dataset.motion = Qr() ? "reduced" : "full", e.dataset.shadow = j.shadow, e.style.setProperty("--accent", z().accent);
+}
+Zr?.addEventListener?.("change", $r);
+var B = Tn(I(_r, null)), ei = 0, V = {
 	hoverOpen: 0,
 	hoverClose: 0,
 	announce: 0,
-	reveal: 0
-}, zr = !1, Br = !1;
+	wake: 0,
+	idle: 0,
+	dwell: 0
+}, ti = !1, ni = !1;
+function H(e) {
+	clearTimeout(V[e]), V[e] = 0;
+}
+function ri() {
+	for (let e of Object.keys(V)) H(e);
+}
 function U(e) {
-	clearTimeout(H[e]), H[e] = 0;
+	let t = Dn(B, e, { hoverPeek: j.hoverPeek });
+	if (t === B) return !1;
+	let n = t.state !== B.state;
+	return B = t, n && (ri(), ei = Date.now()), ai(), L(_r, En(B)), n && (Q(), B.state === "compact" && q()), !0;
 }
-function Vr() {
-	for (let e of Object.keys(H)) U(e);
+function ii(e, t) {
+	if (!wn.has(e)) return U(e);
+	let n = Nr - (Date.now() - ei);
+	return n > 0 ? (H("dwell"), V.dwell = setTimeout(() => {
+		t() && ii(e, t);
+	}, n), !1) : U(e);
 }
-function W(e) {
-	let t = Cn(V, e, { hoverPeek: B().hoverPeek });
-	if (t === V) return !1;
-	let n = t.state !== V.state;
-	return V = t, n && Vr(), Hr(), z(sr, Sn(V)), n && Z(), !0;
-}
-function Hr() {
-	let e = j("sh"), t = wn(V.state);
-	e.dataset.state = V.state, e.dataset.source = V.source || "", e.classList.toggle("pinned", V.pinned), j("peek").inert = t < 1, j("panel").inert = t < 2, j("island").inert = t < 0, j("peek").setAttribute("aria-hidden", String(t < 1)), j("panel").setAttribute("aria-hidden", String(t < 2)), j("pill").setAttribute("aria-expanded", String(t > 0)), j("handle").tabIndex = t < 0 ? 0 : -1, j("pin").setAttribute("aria-pressed", String(V.pinned)), j("pin").querySelector("span").textContent = V.pinned ? "Angeheftet" : "Anheften";
+function ai() {
+	let e = O("sh"), t = On(B.state);
+	e.dataset.state = B.state, e.dataset.source = B.source || "", e.classList.toggle("pinned", B.pinned), O("peek").inert = t < 1, O("panel").inert = t < 2, O("island").inert = t < 0, O("peek").setAttribute("aria-hidden", String(t < 1)), O("panel").setAttribute("aria-hidden", String(t < 2)), O("pill").setAttribute("aria-expanded", String(t > 0)), O("handle").tabIndex = t < 0 ? 0 : -1, O("pin").setAttribute("aria-pressed", String(B.pinned)), O("pin").querySelector("span").textContent = B.pinned ? "Angeheftet" : "Anheften";
 	let n = document.activeElement;
-	n && n !== document.body && (t < 1 && j("peek").contains(n) || t < 2 && j("panel").contains(n) || t < 0 && j("island").contains(n)) && j(t < 0 ? "handle" : "pill").focus({ preventScroll: !0 });
+	n && n !== document.body && (t < 1 && O("peek").contains(n) || t < 2 && O("panel").contains(n) || t < 0 && O("island").contains(n)) && O(t < 0 ? "handle" : "pill").focus({ preventScroll: !0 });
 }
-function G(e, t = !1) {
-	e && Q(e, t), W("announce") && (H.announce = setTimeout(() => {
-		Ur() || W("announce-end");
-	}, Sr));
+function W(e, t = !1) {
+	e && $(e, t), U("announce") && (V.announce = setTimeout(() => {
+		K() || U("announce-end");
+	}, Mr));
 }
-function Ur() {
+var G = null, oi = !1;
+function si() {
 	try {
-		return j("island").matches(":hover");
+		return O("island").matches(":hover") || O("sh").matches(":hover");
 	} catch {
 		return !1;
 	}
 }
-j("island").addEventListener("pointerenter", (e) => {
-	e.pointerType === "touch" || Y.active || (U("hoverClose"), V.state === "preview" && V.source === "announce" ? (U("announce"), W("watched")) : V.state !== "compact" || zr || Br || !B().hoverPeek || (U("hoverOpen"), H.hoverOpen = setTimeout(() => {
-		Ur() && !Y.active && W("hover-open");
-	}, yr)));
-}), j("island").addEventListener("pointerleave", () => {
-	zr = !1, U("hoverOpen"), V.state === "preview" && V.source !== "user" && (U("hoverClose"), H.hoverClose = setTimeout(() => W("hover-close"), br));
+function K() {
+	return si() ? !0 : !!(G && Date.now() - G.t < 1500 && oi);
+}
+function ci() {
+	B.state === "compact" && q();
+}
+function q() {
+	H("idle"), j.collapseMs > 0 && B.state === "compact" && (V.idle = setTimeout(li, j.collapseMs));
+}
+function li() {
+	let e = !!(N?.running || D(M));
+	kn({
+		ui: B,
+		delayMs: j.collapseMs,
+		pointerInside: K() || X.active,
+		timerRunning: e,
+		stayWhileTimer: j.stayWhileTimer
+	}) ? ii("idle", () => B.state === "compact" && !K()) : B.state === "compact" && q();
+}
+function ui() {
+	B.state !== "compact" || ti || ni || !j.hoverPeek || X.active || (V.hoverOpen ||= setTimeout(() => {
+		V.hoverOpen = 0, K() && !X.active && ii("hover-open", () => K() && !ti && !ni);
+	}, kr));
+}
+function di() {
+	ti = !1, ni = !1, H("hoverOpen"), H("wake"), B.state === "preview" && B.source !== "user" && (H("hoverClose"), V.hoverClose = setTimeout(() => ii("hover-close", () => !K()), Ar)), ci();
+}
+function fi() {
+	B.state !== "docked" || V.wake || (V.wake = setTimeout(() => {
+		V.wake = 0, ni = !0, ii("wake", () => B.state === "docked");
+	}, jr));
+}
+O("island").addEventListener("pointerenter", (e) => {
+	e.pointerType === "touch" || X.active || (H("hoverClose"), B.state === "preview" && B.source === "announce" ? (H("announce"), U("watched")) : (ci(), ui()));
+}), O("island").addEventListener("pointerleave", () => {
+	si() || di();
 }), document.documentElement.addEventListener("pointerenter", () => {
-	V.state === "hidden" && (U("reveal"), H.reveal = setTimeout(() => {
-		Br = !0, W("reveal");
-	}, xr));
+	B.state === "docked" && fi();
 }), document.documentElement.addEventListener("pointerleave", () => {
-	U("reveal"), Br = !1;
-}), j("handle").addEventListener("click", () => W("reveal")), j("pill").addEventListener("click", () => {
-	if (Y.suppressClick) return;
-	let e = V.state === "expanded";
-	W("pill"), e && (zr = !0);
-}), j("peek").addEventListener("click", (e) => {
-	V.state !== "preview" || e.target.closest("button, a, label, textarea, input") || W("open");
-}), document.addEventListener("pointerdown", (e) => {
-	!j("island").contains(e.target) && !j("handle").contains(e.target) && W("outside");
+	di();
+}), document.addEventListener("pointermove", () => ci(), { passive: !0 }), O("handle").addEventListener("click", () => {
+	ni = !0, U("wake");
+}), O("pill").addEventListener("click", () => {
+	if (X.suppressClick) return;
+	let e = B.state === "expanded";
+	U("pill"), e ? ti = !0 : mi();
+}), O("peek").addEventListener("click", (e) => {
+	B.state !== "preview" || e.target.closest("button, a, label, textarea, input") || (U("open"), mi());
+}), O("island").addEventListener("pointerdown", () => ci()), document.addEventListener("pointerdown", (e) => {
+	!O("island").contains(e.target) && !O("handle").contains(e.target) && U("outside");
 }), window.addEventListener("blur", () => {
-	L || Y.active || (zr = !1, W("outside"));
+	F || X.active || (ti = !1, U("outside"));
 }), window.addEventListener("focus", () => {
 	setTimeout(() => {
-		L = !1;
+		F = !1;
 	}, 300);
 });
-var Wr = {
-	f: () => Si(),
-	o: () => vi(),
-	p: () => Gr(),
-	h: () => W("hide"),
-	m: () => Yr()
+var pi = !1;
+function mi() {
+	A && k.focus().then(() => {
+		pi = !0;
+	}, (e) => {
+		pi || console.warn("[StudyHub] keyboard focus refused", e);
+	});
+}
+var hi = {
+	f: () => ta(),
+	o: () => Yi(),
+	p: () => gi(),
+	h: () => U("dock"),
+	m: () => bi()
 };
 document.addEventListener("keydown", (e) => {
+	ci();
 	let t = e.target.closest?.("textarea, input");
 	if (e.key === "Escape") {
 		if (t && e.target.id === "paste-box") {
-			Ti(), e.preventDefault();
+			ia(), e.preventDefault();
 			return;
 		}
-		W("escape") && e.preventDefault();
+		U("escape") && e.preventDefault();
 		return;
 	}
 	if (t || e.altKey || e.ctrlKey || e.metaKey) return;
 	if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-		if (e.target !== j("pill")) return;
+		if (e.target !== O("pill") && e.target !== O("handle")) return;
 		e.preventDefault();
-		let t = Nn(J()) === "up" ? "ArrowUp" : "ArrowDown";
-		W(e.key === t ? "step-down" : "step-up");
+		let t = Rn(Y()) === "up" ? "ArrowUp" : "ArrowDown";
+		U(e.key === t ? "step-down" : "step-up");
 		return;
 	}
-	let n = Wr[e.key.toLowerCase()];
-	n && !e.repeat && V.state !== "hidden" && (e.preventDefault(), n());
+	let n = hi[e.key.toLowerCase()];
+	n && !e.repeat && B.state !== "docked" && (e.preventDefault(), n());
 });
-function Gr() {
-	W("pin"), Q(V.pinned ? "Angeheftet: bleibt offen, bis du es schliesst." : "Nicht mehr angeheftet.");
+function gi() {
+	U("pin"), $(B.pinned ? "Angeheftet: bleibt offen, bis du es schliesst." : "Nicht mehr angeheftet.");
 }
-var K = {
-	edge: "top",
-	offset: .5,
-	gap: 12
-}, q = [], Kr = null;
-function J() {
-	return kn({
-		...R(lr, {}) || {},
-		...K,
-		edge: Kr || K.edge
+var J = [], _i = null;
+function Y() {
+	let e = I(yr, {}) || {}, t = j.monitorMode === "primary" ? null : e.monitorId;
+	return Pn({
+		...e,
+		monitorId: t,
+		edge: _i || j.edge,
+		offset: j.offset,
+		gap: j.gap
 	});
 }
-function qr() {
-	return jn(q, J().monitorId);
+function vi() {
+	return In(J, Y().monitorId);
 }
-function Jr(e) {
-	z(lr, {
-		...R(lr, {}) || {},
+function yi(e) {
+	L(yr, {
+		...I(yr, {}) || {},
 		...e
 	});
 }
-function Yr() {
-	let e = Mn(q, qr()?.id);
-	e && (Jr({ monitorId: e.id }), X = null, Z(), Q("Auf Bildschirm " + (q.indexOf(e) + 1) + " verschoben."));
+function bi() {
+	let e = Ln(J, vi()?.id);
+	e && (yi({ monitorId: e.id }), j.monitorMode === "primary" && $("In Seelen ist «Hauptbildschirm» gewählt. Dort auf «Zuletzt gewählt» stellen.", !0), Z = null, Q(), $("Auf Bildschirm " + (J.indexOf(e) + 1) + " verschoben."));
 }
-function Xr() {
-	let e = J(), t = j("sh");
-	t.dataset.edge = e.edge, t.dataset.grow = Nn(e), j("move-screen").hidden = q.length < 2;
+function xi() {
+	let e = Y(), t = O("sh"), n = Rn(e);
+	t.dataset.edge = e.edge, t.dataset.grow = n;
+	let r = Un(e.edge, n);
+	t.style.padding = `${r.top}px ${r.right}px ${r.bottom}px ${r.left}px`, O("move-screen").hidden = J.length < 2, O("seelen-settings").hidden = !A;
 }
-var Y = {
+var X = {
 	start: null,
 	active: !1,
 	suppressClick: !1,
 	settle: 0
 };
-j("pill").addEventListener("pointerdown", (e) => {
-	e.button === 0 && N && J().edge === "free" && (Y.start = {
+O("pill").addEventListener("pointerdown", (e) => {
+	e.button === 0 && A && Y().edge === "free" && (X.start = {
 		x: e.screenX,
 		y: e.screenY
 	});
-}), j("pill").addEventListener("pointermove", (e) => {
-	Y.start && !Y.active && e.buttons & 1 && (Math.hypot(e.screenX - Y.start.x, e.screenY - Y.start.y) < Cr || (Y.start = null, Y.active = !0, Y.suppressClick = !0, Vr(), V.state !== "compact" && W("outside"), M.window.startDragging().catch((e) => {
-		console.warn("[StudyHub] dragging not allowed", e), Q("Ziehen erlaubt diese Seelen-Version nicht. Position in den Seelen-Einstellungen wählen.", !0), Zr();
+}), O("pill").addEventListener("pointermove", (e) => {
+	X.start && !X.active && e.buttons & 1 && (Math.hypot(e.screenX - X.start.x, e.screenY - X.start.y) < Fr || (X.start = null, X.active = !0, X.suppressClick = !0, ri(), B.state !== "compact" && U("outside"), k.window.startDragging().catch((e) => {
+		console.warn("[StudyHub] dragging not allowed", e), $("Ziehen erlaubt diese Seelen-Version nicht. Position in den Seelen-Einstellungen wählen.", !0), Si();
 	})));
 }), window.addEventListener("pointerup", () => {
-	Y.start = null, setTimeout(() => {
-		Y.suppressClick = !1;
+	X.start = null, setTimeout(() => {
+		X.suppressClick = !1;
 	}, 0);
 });
-function Zr() {
-	Y.active = !1, Y.start = null, setTimeout(() => {
-		Y.suppressClick = !1;
-	}, 250);
+function Si() {
+	X.active = !1, X.start = null, setTimeout(() => {
+		X.suppressClick = !1;
+	}, 250), q();
 }
-async function Qr() {
+async function Ci() {
 	try {
-		let e = await M.window.outerPosition(), t = X ? {
-			width: X.right - X.left,
-			height: X.bottom - X.top
+		let e = await k.window.outerPosition(), t = Z ? {
+			width: Z.right - Z.left,
+			height: Z.bottom - Z.top
 		} : {
 			width: 0,
 			height: 0
-		}, n = In(J(), q, e, t);
-		Jr({
+		}, n = Vn(Y(), J, e, t);
+		yi({
 			monitorId: n.monitorId,
 			anchorX: n.anchorX,
 			anchorY: n.anchorY
@@ -2517,88 +2658,127 @@ async function Qr() {
 	} catch (e) {
 		console.warn("[StudyHub] could not read the new position", e);
 	}
-	Zr(), X = null, Xr(), Z();
+	Si(), Z = null, Q();
 }
-var X = null, $r = null, ei = 0, ti = null;
-function ni() {
-	let e = j("pill"), t = e.cloneNode(!0);
+var Z = null, wi = null, Ti = 0, Ei = null, Di = Cr;
+function Oi() {
+	let e = O("pill"), t = e.cloneNode(!0);
 	t.removeAttribute("id"), t.classList.add("probe"), e.parentElement.append(t);
-	let n = t.scrollWidth;
-	return t.remove(), Math.min(mr, Math.max(pr, Math.ceil(n / 8) * 8));
+	let n = Math.ceil(t.getBoundingClientRect().width) + 4;
+	return t.remove(), Math.min(wr, Math.max(Cr, Math.ceil(n / 8) * 8));
 }
-function ri(e) {
+function ki(e) {
 	return Math.ceil(e.scrollHeight);
 }
-function Z() {
-	Xr();
-	let e = wn(V.state), t = J().edge, n = t === "left" || t === "right", r = qr(), i = r ? (r.rect.bottom - r.rect.top) / (r.scaleFactor || 1) : window.screen?.availHeight || 900;
+function Q() {
+	xi();
+	let e = On(B.state), t = Y(), n = t.edge === "left" || t.edge === "right", r = vi(), i = r ? (r.rect.bottom - r.rect.top) / (r.scaleFactor || 1) : window.screen?.availHeight || 900;
 	document.documentElement.style.setProperty("--scroll-max", Math.max(160, Math.min(420, Math.round(i * .62) - 200)) + "px");
-	let a = e >= 1 ? ri(j("peek")) : 0, o = e >= 2 ? ri(j("panel")) : 0;
-	j("peek").style.height = a + "px", j("panel").style.height = o + "px";
+	let a = e >= 1 ? ki(O("peek")) : 0, o = e >= 2 ? ki(O("panel")) : 0;
+	O("peek").style.height = a + "px", O("panel").style.height = o + "px";
 	let s, c;
-	if (e < 0) {
-		let e = t === "free";
-		s = e ? 14 : n ? vr : _r, c = e ? 14 : n ? _r : vr;
-	} else e === 0 ? (s = n ? hr : ni(), c = n ? gr : fr) : (s = dr, c = fr + a + o);
-	let l = j("sh");
-	l.style.setProperty("--island-w", s + "px"), l.style.setProperty("--island-h", c + "px");
-	let u = n ? hr : e === 0 ? s : ii;
-	e === 0 && !n && (ii = s), ai({
-		width: s + 16 + 2,
-		height: c + 16 + 2
+	e < 0 ? (s = n ? Or : Dr, c = n ? Dr : Or) : e === 0 ? (s = n ? Tr : Oi(), c = n ? Er : Sr) : (s = xr, c = Sr + a + o);
+	let l = O("sh");
+	l.style.setProperty("--island-w", s + "px"), l.style.setProperty("--island-h", c + "px"), e === 0 && !n && (Di = s);
+	let u = Un(t.edge, Rn(t)), d = u.left + u.right, f = u.top + u.bottom;
+	Ai({
+		width: s + d,
+		height: c + f
 	}, {
-		width: u + 16 + 2,
-		height: (n ? gr : fr) + 16 + 2
+		width: (n ? Tr : Di) + d,
+		height: (n ? Er : Sr) + f
 	});
 }
-var ii = pr;
-function ai(e, t) {
-	let n = ++ei;
-	clearTimeout(ti);
-	let r = $r || e, i = {
+function Ai(e, t) {
+	let n = ++Ti;
+	clearTimeout(Ei);
+	let r = wi || e, i = {
 		width: Math.max(r.width, e.width),
 		height: Math.max(r.height, e.height)
 	};
-	$r = e, oi(i, t), (i.width !== e.width || i.height !== e.height) && (ti = setTimeout(() => {
-		n === ei && oi(e, t);
-	}, Rr() ? 0 : 380));
+	wi = e, ji(i, t), (i.width !== e.width || i.height !== e.height) && (Ei = setTimeout(() => {
+		n === Ti && ji(e, t);
+	}, Qr() ? 0 : 380));
 }
-function oi(e, t) {
-	if (!N) {
+function ji(e, t) {
+	if (!A) {
 		window.parent !== window && window.parent.postMessage({
 			type: "studyhub:size",
 			width: e.width,
 			height: e.height,
-			edge: J().edge
+			edge: Y().edge
 		}, window.location.origin);
 		return;
 	}
-	if (!Or || Y.active) return;
-	let n = qr();
+	if (!zr || X.active) return;
+	let n = vi();
 	if (!n) return;
-	let r = Pn(J(), n, e, t);
-	Ln(r, X) || (X = r, M.setPosition(r).catch((e) => console.warn("[StudyHub] move failed", e)));
+	let r = zn(Y(), n, e, t);
+	Hn(r, Z) || (Z = r, k.setPosition(r).catch((e) => console.warn("[StudyHub] move failed", e)));
 }
-function si() {
-	document.documentElement.style.setProperty("--accent", B().accent);
+var Mi = !1, Ni = null;
+async function Pi() {
+	if (!A) return;
+	let e = j.layer === "top" || j.layer === "auto" && !Mi;
+	if (Ni !== e) {
+		Ni = e;
+		try {
+			await k.window.setAlwaysOnTop(e);
+		} catch (t) {
+			console.warn("[StudyHub] layer change refused", t), e && $("Diese Seelen-Version lässt das Widget nicht über andere Fenster.", !0);
+		}
+	}
 }
-function ci(e, t) {
+function Fi() {
+	try {
+		ee(p.GlobalFocusChanged, ({ payload: e }) => {
+			let t = k?.runtimeState?.hwnd;
+			if (t && (e?.hwnd === t || e?.ownerHwnd === t)) return;
+			let n = vi(), r = !e?.monitor || !n || e.monitor === n.id, i = Mi;
+			Mi = r && e?.isFullscreened === !0, Mi && !i && U("dock"), Pi(), j.dockOnMaximized && r && e?.isMaximized && B.state === "compact" && U("idle"), t && !X.active && !F && !K() && U("outside");
+		});
+	} catch (e) {
+		console.warn("[StudyHub] focus events unavailable", e);
+	}
+}
+var Ii = 0;
+function Li() {
+	try {
+		ee(p.GlobalMouseMove, ({ payload: e }) => {
+			Array.isArray(e) && (G = {
+				x: e[0],
+				y: e[1],
+				t: Date.now()
+			}, Ii ||= requestAnimationFrame(() => {
+				Ii = 0, Ri();
+			}));
+		});
+	} catch (e) {
+		console.warn("[StudyHub] global mouse unavailable", e);
+	}
+}
+function Ri() {
+	if (!Z || !G) return;
+	let e = vi()?.scaleFactor || 1, t = oi;
+	oi = Wn(Z, G, 0), B.state === "docked" ? Wn(Z, G, Pr * e) ? fi() : H("wake") : oi ? (ci(), H("hoverClose"), t || ui()) : t && di();
+}
+function zi(e, t) {
 	let n = document.createElement("li");
 	n.className = "empty", n.textContent = t, e.append(n);
 }
-function li(e) {
-	let t = k(e), n = document.createElement("li"), r = document.createElement("button");
-	r.type = "button", r.className = "row", r.title = e.title + " · in Study Hub öffnen", r.addEventListener("click", () => vi(e.kind === "exam" ? "/exams" : "/homework"));
+function Bi(e) {
+	let t = E(e), n = document.createElement("li"), r = document.createElement("button");
+	r.type = "button", r.className = "row", r.title = e.title + " · in Study Hub öffnen", r.addEventListener("click", () => Yi(e.kind === "exam" ? "/exams" : "/homework"));
 	let i = document.createElement("span");
 	i.className = "row-dot" + (e.kind === "exam" ? " exam" : "") + (t !== null && t < 0 ? " overdue" : "");
 	let a = document.createElement("span");
 	a.className = "row-title", a.textContent = e.title;
 	let o = document.createElement("span");
-	return o.className = "row-due" + (t !== null && t < 0 ? " overdue" : ""), o.textContent = e.kind === "exam" ? "Prüfung " + Yn(t) : Yn(t), r.append(i, a, o), n.append(r), n;
+	return o.className = "row-due" + (t !== null && t < 0 ? " overdue" : ""), o.textContent = e.kind === "exam" ? "Prüfung " + ar(t) : ar(t), r.append(i, a, o), n.append(r), n;
 }
-function ui(e) {
+function Vi(e) {
 	let t = document.createElement("li"), n = document.createElement("button");
-	n.type = "button", n.className = "row check" + (e.checked ? " is-checked" : "") + (e.pending ? " is-pending" : ""), n.setAttribute("role", "checkbox"), n.setAttribute("aria-checked", String(e.checked)), n.addEventListener("click", () => di(e.id));
+	n.type = "button", n.className = "row check" + (e.checked ? " is-checked" : "") + (e.pending ? " is-pending" : ""), n.setAttribute("role", "checkbox"), n.setAttribute("aria-checked", String(e.checked)), n.addEventListener("click", () => Hi(e.id));
 	let r = document.createElement("span");
 	r.className = "box", r.setAttribute("aria-hidden", "true"), r.innerHTML = "<svg viewBox=\"0 0 24 24\"><path d=\"M5 12.5l4.5 4.5L19 7.5\" /></svg>";
 	let i = document.createElement("span");
@@ -2608,90 +2788,90 @@ function ui(e) {
 	}
 	return t.append(n), t;
 }
-function di(e) {
-	let t = P?.checklist?.items?.find((t) => t.id === e);
+function Hi(e) {
+	let t = M?.checklist?.items?.find((t) => t.id === e);
 	if (!t) return;
-	let n = !(Object.hasOwn(I, e) ? I[e] : t.checked);
-	n === t.checked ? delete I[e] : I[e] = n, z(ur, I), fi(), mi(), Z();
+	let n = !(Object.hasOwn(P, e) ? P[e] : t.checked);
+	n === t.checked ? delete P[e] : P[e] = n, L(br, P), Ui(), Gi(), Q();
 }
-function fi() {
-	let e = B(), t = j("today-list");
+function Ui() {
+	let e = z(), t = O("today-list");
 	t.replaceChildren();
-	let n = $n(P, I);
+	let n = lr(M, P);
 	if (n && e.sections.checklist) {
 		let e = n.filter((e) => e.checked).length;
-		j("today-count").textContent = n.length ? e + " von " + n.length : "", n.length ? n.forEach((e) => t.append(ui(e))) : ci(t, "Heute steht nichts an.");
+		O("today-count").textContent = n.length ? e + " von " + n.length : "", n.length ? n.forEach((e) => t.append(Vi(e))) : zi(t, "Heute steht nichts an.");
 	} else {
-		let e = Qn(P);
-		j("today-count").textContent = e.length ? String(e.length) : "", e.length ? e.forEach((e) => t.append(li(e))) : ci(t, "Heute ist nichts fällig.");
+		let e = cr(M);
+		O("today-count").textContent = e.length ? String(e.length) : "", e.length ? e.forEach((e) => t.append(Bi(e))) : zi(t, "Heute ist nichts fällig.");
 	}
-	let r = er(P, I);
-	j("sync").hidden = !r.length, j("sync-text").textContent = r.length === 1 ? "1 Änderung noch nicht in Study Hub" : r.length + " Änderungen noch nicht in Study Hub";
+	let r = ur(M, P);
+	O("sync").hidden = !r.length, O("sync-text").textContent = r.length === 1 ? "1 Änderung noch nicht in Study Hub" : r.length + " Änderungen noch nicht in Study Hub";
 }
-function pi() {
-	let e = B(), t = j("deadline-list");
+function Wi() {
+	let e = z(), t = O("deadline-list");
 	t.replaceChildren();
-	let n = (P?.deadlines || []).filter((e) => (k(e) ?? 1) > 0);
+	let n = (M?.deadlines || []).filter((e) => (E(e) ?? 1) > 0);
 	e.sections.exam || (n = n.filter((e) => e.kind !== "exam"));
-	let r = P?.nextExam;
+	let r = M?.nextExam;
 	e.sections.exam && r && !n.some((e) => e.kind === "exam" && e.title === r.title && e.date === r.date) && (n = [...n, {
 		...r,
 		kind: "exam"
-	}]), j("open-count").textContent = P ? P.openHomeworkCount + " offen" : "", n.length ? n.slice(0, 4).forEach((e) => t.append(li(e))) : ci(t, "Keine weiteren Fristen.");
+	}]), O("open-count").textContent = M ? M.openHomeworkCount + " offen" : "", n.length ? n.slice(0, 4).forEach((e) => t.append(Bi(e))) : zi(t, "Keine weiteren Fristen.");
 }
-function mi() {
-	let e = nr({
-		snapshot: P,
-		timer: F,
-		pin: B().pillPin
-	}), t = j("sh");
-	t.dataset.tone = e.tone, t.classList.toggle("stale", Lr());
-	let n = j("pill-text").textContent !== e.text;
-	return j("pill-text").textContent = e.text, j("pill-side").textContent = e.side, j("pill-short").textContent = e.short, j("pill").title = e.side ? e.text + " · " + e.side : e.text, j("pill").setAttribute("aria-label", "Study Hub: " + j("pill").title), n && e.tone !== "live" && (j("pill").classList.remove("swap"), j("pill").offsetWidth, j("pill").classList.add("swap")), n;
+function Gi() {
+	let e = fr({
+		snapshot: M,
+		timer: N,
+		pin: z().pillPin
+	}), t = O("sh");
+	t.dataset.tone = e.tone, t.classList.toggle("stale", Xr());
+	let n = O("pill-text").textContent !== e.text;
+	return O("pill-text").textContent = e.text, O("pill-side").textContent = e.side, O("pill-short").textContent = e.short, O("pill").title = e.side ? e.text + " · " + e.side : e.text, O("pill").setAttribute("aria-label", "Study Hub: " + O("pill").title), O("handle").setAttribute("aria-label", "Study Hub einblenden: " + O("pill").title), n && e.tone !== "live" && (O("pill").classList.remove("swap"), O("pill").offsetWidth, O("pill").classList.add("swap")), n;
 }
-function hi() {
-	si();
-	let e = B(), t = P?.startHere, n = t ? k(t) : null, r = n !== null && n < 0;
-	j("next-label").textContent = t ? r ? "Überfällig" : t.kind === "exam" ? "Prüfung" : "Als Nächstes" : "Als Nächstes", j("next-label").classList.toggle("overdue", r), j("next-title").textContent = t ? t.title : P ? "Nichts Dringendes" : "Noch keine Daten", j("next-meta").textContent = t ? [t.date ? Fr.format(/* @__PURE__ */ new Date(t.date + "T00:00:00")) : null, Yn(n)].filter(Boolean).join(" · ") : P ? "Keine offenen Aufgaben und keine Prüfung in Sicht." : "In Study Hub «Daten kopieren», dann hier Strg+V.";
-	let i = $n(P, I), a = P?.checklist, o = i ? i.filter((e) => e.checked).length : a?.done || 0, s = i ? i.length : a?.total || 0, c = s ? Math.round(o / s * 100) : 0;
-	j("ring").hidden = !a || !s || !e.sections.checklist, j("ring-value").style.strokeDashoffset = String(94.25 * (1 - c / 100)), j("ring-text").textContent = s ? o + "/" + s : "", j("ring").setAttribute("aria-label", "Checkliste: " + o + " von " + s + " erledigt"), j("live").hidden = !e.sections.focus, j("timer-progress").hidden = !e.sections.focus;
-	for (let t of Rn) {
+function Ki() {
+	$r();
+	let e = z(), t = M?.startHere, n = t ? E(t) : null, r = n !== null && n < 0;
+	O("next-label").textContent = t ? r ? "Überfällig" : t.kind === "exam" ? "Prüfung" : "Als Nächstes" : "Als Nächstes", O("next-label").classList.toggle("overdue", r), O("next-title").textContent = t ? t.title : M ? "Nichts Dringendes" : "Noch keine Daten", O("next-meta").textContent = t ? [t.date ? Jr.format(/* @__PURE__ */ new Date(t.date + "T00:00:00")) : null, ar(n)].filter(Boolean).join(" · ") : M ? "Keine offenen Aufgaben und keine Prüfung in Sicht." : "In Study Hub «Daten kopieren», dann hier Strg+V.";
+	let i = lr(M, P), a = M?.checklist, o = i ? i.filter((e) => e.checked).length : a?.done || 0, s = i ? i.length : a?.total || 0, c = s ? Math.round(o / s * 100) : 0;
+	O("ring").hidden = !a || !s || !e.sections.checklist, O("ring-value").style.strokeDashoffset = String(94.25 * (1 - c / 100)), O("ring-text").textContent = s ? o + "/" + s : "", O("ring").setAttribute("aria-label", "Checkliste: " + o + " von " + s + " erledigt"), O("live").hidden = !e.sections.focus, O("timer-progress").hidden = !e.sections.focus;
+	for (let t of Kn) {
 		let n = document.querySelector(".panel [data-section=\"" + t + "\"]");
-		n && (n.hidden = !e.sections[t] || !P);
+		n && (n.hidden = !e.sections[t] || !M);
 	}
-	!e.sections.today && e.sections.checklist && P && (document.querySelector(".panel [data-section=\"today\"]").hidden = !1), fi(), pi(), gi(), _i(), Z();
+	!e.sections.today && e.sections.checklist && M && (document.querySelector(".panel [data-section=\"today\"]").hidden = !1), Ui(), Wi(), qi(), Ji(), Q();
 }
-function gi() {
-	let e = A(P), t, n, r, i = j("timer-toggle"), a = P?.focus?.minutesToday;
+function qi() {
+	let e = D(M), t = R(), n, r, i, a = O("timer-toggle"), o = M?.focus?.minutesToday;
 	if (e) {
-		t = e.remaining, n = !0;
-		let a = (e.durationMs || 0) / 1e3;
-		r = a ? Math.min(100, (a - t) / a * 100) : 0, j("timer-mode").textContent = e.phase === "work" ? "Läuft in Study Hub" : "Pause in Study Hub", i.dataset.icon = "open", j("timer-toggle-label").textContent = "Timer in Study Hub öffnen", j("timer-reset").hidden = !0;
+		n = e.remaining, r = !0;
+		let t = (e.durationMs || 0) / 1e3;
+		i = t ? Math.min(100, (t - n) / t * 100) : 0, O("timer-mode").textContent = e.phase === "work" ? "Läuft in Study Hub" : "Pause in Study Hub", a.dataset.icon = "open", O("timer-toggle-label").textContent = "Timer in Study Hub öffnen", O("timer-reset").hidden = !0;
 	} else {
-		t = F.remaining, n = F.running;
-		let e = E[F.mode];
-		r = (e - F.remaining) / e * 100, j("timer-mode").textContent = F.running ? F.mode === "focus" ? "Fokus läuft" : "Pause läuft" : F.mode === "focus" ? F.remaining < e ? "Fokus pausiert" : a ? a + " Min heute" : "Bereit für 25 Min" : "Pause, 5 Min", i.dataset.icon = F.running ? "pause" : "play", j("timer-toggle-label").textContent = F.running ? "Timer pausieren" : F.remaining < e ? "Fortsetzen" : "Fokus starten", j("timer-reset").hidden = !F.running && F.remaining === e && F.mode === "focus";
+		n = N.remaining, r = N.running;
+		let e = t[N.mode];
+		i = (e - N.remaining) / e * 100, O("timer-mode").textContent = N.running ? N.mode === "focus" ? "Fokus läuft" : "Pause läuft" : N.mode === "focus" ? N.remaining < e ? "Fokus pausiert" : o ? o + " Min heute" : "Bereit für " + Math.round(e / 60) + " Min" : "Pause, " + Math.round(e / 60) + " Min", a.dataset.icon = N.running ? "pause" : "play", O("timer-toggle-label").textContent = N.running ? "Timer pausieren" : N.remaining < e ? "Fortsetzen" : "Fokus starten", O("timer-reset").hidden = !N.running && N.remaining === e && N.mode === "focus";
 	}
-	i.title = j("timer-toggle-label").textContent + " (F)", j("focus-task").textContent = e?.task || P?.focus?.task || "", j("timer-display").textContent = Zn(t), j("live").classList.toggle("running", n), j("timer-progress").style.setProperty("--value", Math.round(r) + "%"), j("timer-progress").setAttribute("aria-valuenow", String(Math.round(r))), mi() && V.state === "compact" && Z();
+	a.title = O("timer-toggle-label").textContent + " (F)", O("focus-task").textContent = e?.task || M?.focus?.task || "", O("timer-display").textContent = sr(n), O("live").classList.toggle("running", r), O("timer-progress").style.setProperty("--value", Math.round(i) + "%"), O("timer-progress").setAttribute("aria-valuenow", String(Math.round(i))), O("sh").style.setProperty("--progress", r ? Math.round(i) + "%" : "0%"), Gi() && B.state === "compact" && Q();
 }
-function _i() {
-	let e = j("stamp");
-	if (!P) {
-		e.textContent = "Keine Daten · v3.0.0", e.classList.remove("stale");
+function Ji() {
+	let e = O("stamp");
+	if (!M) {
+		e.textContent = "Keine Daten · v3.1.0", e.classList.remove("stale");
 		return;
 	}
-	let t = Date.parse(P.generatedAt), n = Lr(), r = Jn(new Date(t)) === Jn();
-	e.textContent = (n ? "Veraltet · " : "Stand ") + (r ? Ir(P.generatedAt) : Fr.format(new Date(t))), e.title = "Daten von " + new Date(t).toLocaleString("de-CH") + " · Widget v3.0.0", e.classList.toggle("stale", n);
+	let t = Date.parse(M.generatedAt), n = Xr(), r = ir(new Date(t)) === ir();
+	e.textContent = (n ? "Veraltet · " : "Stand ") + (r ? Yr(M.generatedAt) : Jr.format(new Date(t))), e.title = "Daten von " + new Date(t).toLocaleString("de-CH") + " · Widget v3.1.0", e.classList.toggle("stale", n);
 }
-function Q(e, t = !1) {
-	let n = j("status");
-	n.textContent = e, n.classList.toggle("error", t), clearTimeout(Dr), Dr = setTimeout(() => {
-		n.textContent = "", Z();
-	}, 5e3), Z();
+function $(e, t = !1) {
+	let n = O("status");
+	n.textContent = e, n.classList.toggle("error", t), clearTimeout(Rr), Rr = setTimeout(() => {
+		n.textContent = "", Q();
+	}, 5e3), Q();
 }
-async function vi(e = "") {
-	let t = wr + (e ? "#" + e : "");
-	if (N) try {
+async function Yi(e = "") {
+	let t = j.appUrl + (e ? "#" + e : "");
+	if (A) try {
 		await h(m.OpenFile, { path: t });
 		return;
 	} catch (e) {
@@ -2699,176 +2879,220 @@ async function vi(e = "") {
 	}
 	window.open(t, "_blank", "noopener,noreferrer");
 }
-function yi() {
-	z(or, F);
+async function Xi() {
+	try {
+		await h(m.TriggerWidget, { payload: { id: pn } }), $("Seelen-Einstellungen: Widgets › Study Hub.");
+	} catch (e) {
+		console.warn("[StudyHub] could not open Seelen settings", e), $("Seelen-Einstellungen bitte selbst öffnen: Widgets › Study Hub.", !0);
+	}
 }
-function bi() {
-	if (F.running && Number.isFinite(F.endsAt)) {
-		if (F.remaining = Math.max(0, Math.ceil((F.endsAt - Date.now()) / 1e3)), F.remaining === 0) {
-			let e = F.mode, t = e === "focus" ? "break" : "focus";
-			F = {
+function Zi() {
+	L(gr, {
+		mode: N.mode,
+		remaining: N.remaining,
+		running: N.running,
+		endsAt: N.endsAt
+	});
+}
+function Qi() {
+	if (N.running && Number.isFinite(N.endsAt)) {
+		if (N.remaining = Math.max(0, Math.ceil((N.endsAt - Date.now()) / 1e3)), N.remaining === 0) {
+			let e = N.mode, t = e === "focus" ? "break" : "focus";
+			N = {
 				mode: t,
-				remaining: E[t],
+				remaining: R()[t],
+				full: R()[t],
 				running: !1,
 				endsAt: null
-			}, yi(), gi();
+			}, Zi(), qi();
 			let n = e === "focus" ? "Runde geschafft. Zeit für eine Pause." : "Pause vorbei. Bereit für die nächste Runde.";
-			B().autoPeek ? G(n) : Q(n);
+			z().autoPeek ? W(n) : $(n);
 		}
-		yi();
+		Zi();
 	}
-	let e = P?.focus;
-	e?.status === "running" && e.endsAt && e.endsAt <= Date.now() && kr !== e.endsAt && (kr = e.endsAt, B().autoPeek && G(e.phase === "work" ? "Die Runde in Study Hub ist vorbei." : "Die Pause in Study Hub ist vorbei.")), gi(), !F.running && !A(P) && xi();
+	let e = M?.focus;
+	e?.status === "running" && e.endsAt && e.endsAt <= Date.now() && Br !== e.endsAt && (Br = e.endsAt, z().autoPeek && W(e.phase === "work" ? "Die Runde in Study Hub ist vorbei." : "Die Pause in Study Hub ist vorbei.")), qi(), !N.running && !D(M) && ea();
 }
-function $() {
-	Tr ||= setInterval(bi, 1e3);
+function $i() {
+	Ir ||= setInterval(Qi, 1e3);
 }
-function xi() {
-	clearInterval(Tr), Tr = null;
+function ea() {
+	clearInterval(Ir), Ir = null;
 }
-function Si() {
-	A(P) ? vi("/focus") : (F.running ? (F.remaining = Math.max(0, Math.ceil((F.endsAt - Date.now()) / 1e3)), F.running = !1, F.endsAt = null) : (F.remaining <= 0 && (F.remaining = E[F.mode]), F.running = !0, F.endsAt = Date.now() + F.remaining * 1e3, $()), yi(), gi());
+function ta() {
+	D(M) ? Yi("/focus") : (N.running ? (N.remaining = Math.max(0, Math.ceil((N.endsAt - Date.now()) / 1e3)), N.running = !1, N.endsAt = null) : (N.remaining <= 0 && (N.remaining = R()[N.mode]), N.running = !0, N.endsAt = Date.now() + N.remaining * 1e3, $i()), Zi(), qi());
 }
-function Ci() {
-	F = {
+function na() {
+	let e = R();
+	N = {
 		mode: "focus",
-		remaining: E.focus,
+		remaining: e.focus,
+		full: e.focus,
 		running: !1,
 		endsAt: null
-	}, yi(), gi(), Z();
+	}, Zi(), qi(), Q();
 }
-function wi(e, t) {
+function ra(e, t) {
 	try {
-		return Pr(e, t), Ti(), !0;
+		return qr(e, t), ia(), !0;
 	} catch (e) {
-		return G(e instanceof SyntaxError ? Kn : e.message, !0), !1;
+		return W(e instanceof SyntaxError ? nr : e.message, !0), !1;
 	}
 }
-function Ti() {
-	j("paste-box").hidden || (j("paste-box").hidden = !0, j("paste").focus({ preventScroll: !0 }), Z());
+function ia() {
+	O("paste-box").hidden || (O("paste-box").hidden = !0, O("paste").focus({ preventScroll: !0 }), Q());
 }
 document.addEventListener("paste", (e) => {
 	let t = e.clipboardData?.getData("text/plain");
-	t && (e.preventDefault(), wi(t, "paste"));
-}), j("paste").addEventListener("click", async () => {
+	t && (e.preventDefault(), ra(t, "paste"));
+}), O("paste").addEventListener("click", async () => {
 	try {
 		let e = await navigator.clipboard.readText();
-		if (e && wi(e, "clipboard")) return;
+		if (e && ra(e, "clipboard")) return;
 	} catch {}
-	let e = j("paste-box");
-	e.hidden = !1, e.value = "", e.focus(), Z();
-}), j("paste-box").addEventListener("blur", () => {
+	let e = O("paste-box");
+	e.hidden = !1, e.value = "", e.focus(), Q();
+}), O("paste-box").addEventListener("blur", () => {
 	setTimeout(() => {
-		document.activeElement !== j("paste-box") && (j("paste-box").hidden = !0, Z());
+		document.activeElement !== O("paste-box") && (O("paste-box").hidden = !0, Q());
 	}, 0);
-}), j("file-label").addEventListener("click", () => {
-	L = !0;
-}), j("snapshot-file").addEventListener("change", async (e) => {
-	L = !1;
+}), O("file-label").addEventListener("click", () => {
+	F = !0;
+}), O("snapshot-file").addEventListener("change", async (e) => {
+	F = !1;
 	let t = e.target.files?.[0];
-	t && wi(await t.text(), "file"), e.target.value = "";
-}), j("file-label").addEventListener("keydown", (e) => {
-	(e.key === "Enter" || e.key === " ") && (e.preventDefault(), e.stopPropagation(), L = !0, j("snapshot-file").click());
-}), j("sync-apply").addEventListener("click", () => {
-	let e = er(P, I);
-	e.length && (vi(tr(e)), Q("Study Hub übernimmt die Häkchen. Danach dort «Daten kopieren» und hier Strg+V."));
-}), j("open-app").addEventListener("click", () => vi()), j("timer-toggle").addEventListener("click", Si), j("timer-reset").addEventListener("click", Ci), j("pin").addEventListener("click", Gr), j("hide").addEventListener("click", () => W("hide")), j("move-screen").addEventListener("click", Yr);
-function Ei() {
-	clearInterval(Er), Er = setInterval(() => {
-		let e = Ar();
-		N && e && e.generatedAt !== P?.generatedAt && (P = e, Nr()), V.state === "preview" && V.source === "hover" && !Ur() && W("hover-close"), hi(), A(P) && $();
-	}, B().refreshMinutes * 6e4);
+	t && ra(await t.text(), "file"), e.target.value = "";
+}), O("file-label").addEventListener("keydown", (e) => {
+	(e.key === "Enter" || e.key === " ") && (e.preventDefault(), e.stopPropagation(), F = !0, O("snapshot-file").click());
+}), O("sync-apply").addEventListener("click", () => {
+	let e = ur(M, P);
+	e.length && (Yi(dr(e)), $("Study Hub übernimmt die Häkchen. Danach dort «Daten kopieren» und hier Strg+V."));
+}), O("open-app").addEventListener("click", () => Yi()), O("timer-toggle").addEventListener("click", ta), O("timer-reset").addEventListener("click", na), O("pin").addEventListener("click", gi), O("dock").addEventListener("click", () => U("dock")), O("move-screen").addEventListener("click", bi), O("seelen-settings").addEventListener("click", Xi);
+function aa() {
+	clearInterval(Lr), Lr = setInterval(() => {
+		let e = Hr();
+		A && e && e.generatedAt !== M?.generatedAt && (M = e, Gr()), B.state === "preview" && B.source === "hover" && !K() && U("hover-close"), Ki(), D(M) && $i();
+	}, z().refreshMinutes * 6e4);
 }
-function Di() {
-	if (!P || !B().autoPeek) return;
-	let e = Qn(P);
+function oa() {
+	if (!M || !z().autoPeek) return;
+	let e = cr(M);
 	if (!e.length) return;
-	let t = Jn();
-	if (R(cr, null) === t) return;
-	z(cr, t);
-	let n = e.filter((e) => (k(e) ?? 0) < 0).length;
-	G(n ? n + " überfällig, " + (e.length - n) + " heute fällig." : e.length + " heute fällig.");
+	let t = ir();
+	if (I(vr, null) === t) return;
+	L(vr, t);
+	let n = e.filter((e) => (E(e) ?? 0) < 0).length;
+	W(n ? n + " überfällig, " + (e.length - n) + " heute fällig." : e.length + " heute fällig.");
 }
-var Oi = {
+var sa = {
 	mini: "preview",
-	full: "expanded"
-};
-N || window.addEventListener("message", (e) => {
+	full: "expanded",
+	hidden: "docked"
+}, ca = [
+	"docked",
+	"compact",
+	"preview",
+	"expanded"
+];
+A || window.addEventListener("message", (e) => {
 	if (e.origin !== window.location.origin) return;
 	let t = e.data;
 	if (t?.type === "studyhub:snapshot") try {
-		P = qn(t.snapshot), Tn.includes(t.edge) && (Kr = t.edge);
-		let e = Oi[t.state] || t.state || (typeof t.expanded == "boolean" ? t.expanded ? "expanded" : "compact" : null);
-		e && e !== V.state && (V = {
-			...V,
+		M = rr(t.snapshot), Kr(), An.includes(t.edge) && (_i = t.edge), t.look && typeof t.look == "object" && ([
+			"soft",
+			"strong",
+			"none"
+		].includes(t.look.shadow) && (j.shadow = t.look.shadow), typeof t.look.hoverPeek == "boolean" && (j.hoverPeek = t.look.hoverPeek), Number.isFinite(t.look.collapseMs) && t.look.collapseMs >= 0 && (j.collapseMs = t.look.collapseMs), $r());
+		let e = sa[t.state] || t.state || (typeof t.expanded == "boolean" ? t.expanded ? "expanded" : "compact" : null);
+		ca.includes(e) && e !== B.state && (B = {
+			...B,
 			state: e,
-			source: e === "compact" || e === "hidden" ? null : "user"
-		}, Vr(), Hr()), hi(), Ei(), A(P) && $();
+			source: e === "compact" || e === "docked" ? null : "user"
+		}, ri(), ei = Date.now(), ai()), Ki(), aa(), B.state === "compact" && q(), D(M) && $i();
 	} catch (e) {
-		Q(e.message, !0);
+		$(e.message, !0);
 	}
 }), window.addEventListener("beforeunload", () => {
-	clearInterval(Er), xi(), Vr();
+	clearInterval(Lr), ea(), ri();
 });
-function ki(e) {
+var la = {
+	3: 3e3,
+	5: 5e3,
+	10: 1e4,
+	30: 3e4,
+	never: 0
+};
+function ua(e) {
 	try {
-		let t = new URL(String(e["app-url"] || ir));
-		wr = ["https:", "http:"].includes(t.protocol) ? t.href.replace(/\/$/, "") : ir;
+		let t = new URL(String(e["app-url"] || mr));
+		j.appUrl = ["https:", "http:"].includes(t.protocol) ? t.href.replace(/\/$/, "") : mr;
 	} catch {
-		wr = ir;
+		j.appUrl = mr;
 	}
-	let t = Tn.includes(e.position) ? e.position : "top", n = Number(e["edge-offset"]), r = Number(e["edge-gap"]), i = t !== K.edge || n / 100 !== K.offset || r !== K.gap;
-	K.edge = t, K.offset = Number.isFinite(n) ? n / 100 : .5, K.gap = Number.isFinite(r) ? r : 12, Fi(e["always-on-top"] === !0), i && Or && (X = null, Z());
+	let t = (e, t, n) => t.includes(e) ? e : n, n = Number(e["edge-offset"]), r = Number(e["edge-gap"]), i = JSON.stringify([
+		j.edge,
+		j.offset,
+		j.gap,
+		j.monitorMode
+	]);
+	j.edge = t(e.position, An, "top"), j.offset = Number.isFinite(n) ? Math.min(100, Math.max(0, n)) / 100 : .5, j.gap = Number.isFinite(r) ? r : 12, j.monitorMode = t(e.monitor, ["last", "primary"], "last"), j.collapseMs = la[String(e["collapse-after"])] ?? 3e3, j.hoverPeek = e["hover-preview"] !== !1, j.stayWhileTimer = e["stay-while-timer"] !== !1, j.layer = t(e.layer, [
+		"auto",
+		"top",
+		"desktop"
+	], e["always-on-top"] === !0 ? "top" : "auto"), j.dockOnMaximized = e["dock-on-maximized"] === !0, j.shadow = t(e.shadow, [
+		"soft",
+		"strong",
+		"none"
+	], "soft"), j.motion = t(e.motion, [
+		"system",
+		"full",
+		"reduced"
+	], "system"), $r(), Pi(), B.state === "compact" && q(), i !== JSON.stringify([
+		j.edge,
+		j.offset,
+		j.gap,
+		j.monitorMode
+	]) && zr && (Z = null, Q());
 }
-async function Ai() {
-	if (N) try {
-		let e = (e) => ki(e.getCurrentWidgetConfig?.() || {});
-		e(await Ft.getAsync()), await Ft.onChange(e);
+async function da() {
+	if (A) try {
+		let e = (e) => ua(e.getCurrentWidgetConfig?.() || {});
+		e(await It.getAsync()), await It.onChange(e);
 	} catch (e) {
 		console.warn("[StudyHub] settings unavailable, using defaults", e);
 	}
 }
-async function ji() {
+async function fa() {
 	try {
-		q = (await vn.getAsync()).all(), await vn.onChange((e) => {
-			q = e.all(), X = null, V.state !== "compact" && V.state !== "hidden" && W("outside"), Z();
+		J = (await xn.getAsync()).all(), await xn.onChange((e) => {
+			J = e.all(), Z = null, B.state !== "compact" && B.state !== "docked" && U("outside"), Q();
 		});
 	} catch (e) {
-		console.warn("[StudyHub] monitors unavailable", e), q = [];
+		console.warn("[StudyHub] monitors unavailable", e), J = [];
 	}
 }
-function Mi() {
+function pa() {
 	try {
-		ee(p.GlobalFocusChanged, ({ payload: e }) => {
-			let t = M?.runtimeState?.hwnd;
-			!t || Y.active || L || Ur() || e?.hwnd !== t && e?.ownerHwnd !== t && W("outside");
+		ee(p.StatePerformanceModeChanged, ({ payload: e }) => {
+			Vr = e === "Extreme", $r();
 		});
 	} catch (e) {
-		console.warn("[StudyHub] focus events unavailable", e);
+		console.warn("[StudyHub] performance events unavailable", e);
 	}
 }
-function Ni() {
-	M.window.onMoved(() => {
-		Y.active && (clearTimeout(Y.settle), Y.settle = setTimeout(Qr, 350));
+function ma() {
+	k.window.onMoved(() => {
+		X.active && (clearTimeout(X.settle), X.settle = setTimeout(Ci, 350));
 	}).catch((e) => console.warn("[StudyHub] move events unavailable", e));
 }
-var Pi = null;
-async function Fi(e) {
-	if (N && Pi !== e) {
-		Pi = e;
-		try {
-			await M.window.setAlwaysOnTop(e);
-		} catch (t) {
-			console.warn("[StudyHub] always on top not available", t), e && Q("«Immer im Vordergrund» erlaubt diese Seelen-Version nicht.", !0);
-		}
-	}
-}
-async function Ii() {
-	if (P = Ar(), I = Mr(), Nr(), Hr(), hi(), (F.running || A(P)) && $(), Ei(), !N) document.documentElement.classList.add("preview");
+async function ha() {
+	if (M = Hr(), N = Ur(), N.full = R()[N.mode], P = Wr(), Gr(), ai(), Ki(), (N.running || D(M)) && $i(), aa(), !A) document.documentElement.classList.add("preview");
 	else try {
-		await Ai(), await ji(), await M.init({ saveAndRestoreLastRect: !1 }), Or = !0, X = null, $r = null, Z(), Mi(), Ni(), M.onTrigger(() => W("hotkey")), await M.ready(), console.info("[StudyHub] widget ready", rr), Di();
+		await da(), await fa(), await k.init({ saveAndRestoreLastRect: !1 }), zr = !0, Z = null, wi = null, Q(), Fi(), Li(), pa(), ma(), Pi(), k.onTrigger(() => {
+			U("hotkey"), B.state === "expanded" && mi();
+		}), await k.ready(), console.info("[StudyHub] widget ready", pr), q(), oa();
 	} catch (e) {
-		console.error("[StudyHub] widget start failed", e), G("Widget konnte nicht starten: " + (e?.message || e), !0);
+		console.error("[StudyHub] widget start failed", e), W("Widget konnte nicht starten: " + (e?.message || e), !0);
 	}
 }
-Ii();
+ha();

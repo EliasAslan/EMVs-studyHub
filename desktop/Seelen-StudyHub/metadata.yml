@@ -2,7 +2,7 @@ id: "@eliasaslan/studyhub-card"
 
 metadata:
   displayName: Study Hub
-  description: Ein ruhiger Begleiter am Bildschirmrand. Zeigt Fokus-Timer, Prüfungen und Fristen, wenn es zählt, und klappt zur kleinen App auf. Daten aus Study Hub.
+  description: Ein ruhiger Begleiter am Bildschirmrand. Ruht als kleiner Balken, zeigt Fokus-Timer, Prüfungen und Fristen, wenn es zählt, und klappt zur kleinen App auf. Daten aus Study Hub.
   tags:
     - study
     - productivity
@@ -18,50 +18,141 @@ html: !include index.html
 js: !include dist/index.js
 css: !include dist/index.css
 
-# Look, sections, hover and pill behaviour are chosen in Study Hub
-# (Einstellungen › Desktop-Widget) and travel with the data. Position is
-# per computer, so it lives here.
+# Everything about this computer and this window lives here: position,
+# behaviour, layer, look. What the companion shows (sections, pill, accent,
+# events, Pomodoro lengths) is chosen in Study Hub and travels with the data.
 settings:
-  - type: Select
-    key: position
-    label: Position
-    description: An welchem Bildschirmrand der Begleiter sitzt. «Frei» lässt ihn mit der Maus verschieben.
-    subtype: List
-    defaultValue: top
-    options:
-      - value: top
-        label: Oben
-      - value: bottom
-        label: Unten
-      - value: left
-        label: Links
-      - value: right
-        label: Rechts
-      - value: free
-        label: Frei verschiebbar
-  - type: Range
-    key: edge-offset
-    label: Lage am Rand (%)
-    description: 0 = Anfang, 50 = Mitte, 100 = Ende des Randes.
-    min: 0
-    max: 100
-    step: 5
-    defaultValue: 50
-  - type: Range
-    key: edge-gap
-    label: Abstand zum Rand (px)
-    description: Unten zählt die Taskleiste (48 px) automatisch dazu.
-    min: 0
-    max: 120
-    step: 2
-    defaultValue: 12
-  - type: Switch
-    key: always-on-top
-    label: Immer im Vordergrund
-    description: Der Begleiter bleibt über anderen Fenstern sichtbar. Aus bedeutet, er liegt auf dem Desktop.
-    defaultValue: false
-  - type: InputText
-    key: app-url
-    label: Adresse von Study Hub
-    description: Wird mit «Öffnen» im Browser geöffnet.
-    defaultValue: https://em-vs-study-hub.vercel.app
+  - group:
+      label: Position
+      items:
+        - type: Select
+          key: position
+          label: Rand
+          description: Wo der Begleiter sitzt. «Frei» lässt dich die Pille mit der Maus verschieben.
+          subtype: List
+          defaultValue: top
+          options:
+            - value: top
+              label: Oben
+            - value: bottom
+              label: Unten
+            - value: left
+              label: Links
+            - value: right
+              label: Rechts
+            - value: free
+              label: Frei verschiebbar
+        - type: Range
+          key: edge-offset
+          label: Lage am Rand (%)
+          description: 0 = Anfang, 50 = Mitte, 100 = Ende des Randes.
+          min: 0
+          max: 100
+          step: 5
+          defaultValue: 50
+        - type: Range
+          key: edge-gap
+          label: Abstand zum Rand (px)
+          description: Unten zählt die Taskleiste (48 px) automatisch dazu.
+          min: 0
+          max: 120
+          step: 2
+          defaultValue: 12
+        - type: Select
+          key: monitor
+          label: Bildschirm
+          description: «Zuletzt gewählt» merkt sich, wohin du ihn verschoben hast.
+          subtype: Inline
+          defaultValue: last
+          options:
+            - value: last
+              label: Zuletzt gewählt
+            - value: primary
+              label: Hauptbildschirm
+  - group:
+      label: Verhalten
+      items:
+        - type: Select
+          key: collapse-after
+          label: Zum Balken einklappen nach
+          description: So lange ohne Maus oder Klick bleibt die Pille sichtbar, dann ruht sie als kleiner Balken am Rand.
+          subtype: Inline
+          defaultValue: "3"
+          options:
+            - value: "3"
+              label: 3 s
+            - value: "5"
+              label: 5 s
+            - value: "10"
+              label: 10 s
+            - value: "30"
+              label: 30 s
+            - value: never
+              label: Nie
+        - type: Switch
+          key: hover-preview
+          label: Vorschau bei Maus
+          description: Kurz darauf zeigen öffnet einen Überblick. Aus heisst, nur ein Klick öffnet.
+          defaultValue: true
+        - type: Switch
+          key: stay-while-timer
+          label: Bei laufendem Timer sichtbar bleiben
+          description: Die Pille mit der Restzeit klappt nicht ein, solange eine Runde läuft.
+          defaultValue: true
+  - group:
+      label: Ebene
+      items:
+        - type: Select
+          key: layer
+          label: Über anderen Fenstern
+          description: «Automatisch» liegt oben und tritt zurück, wenn auf diesem Bildschirm etwas im Vollbild läuft.
+          subtype: List
+          defaultValue: auto
+          options:
+            - value: auto
+              label: Automatisch
+            - value: top
+              label: Immer sichtbar
+            - value: desktop
+              label: Nur auf dem Desktop
+        - type: Switch
+          key: dock-on-maximized
+          label: Bei maximierten Fenstern einklappen
+          description: Ruht als Balken, sobald ein Fenster auf diesem Bildschirm maximiert den Fokus hat.
+          defaultValue: false
+  - group:
+      label: Aussehen
+      items:
+        - type: Select
+          key: shadow
+          label: Schatten
+          subtype: Inline
+          defaultValue: soft
+          options:
+            - value: soft
+              label: Weich
+            - value: strong
+              label: Kräftig
+            - value: none
+              label: Aus
+        - type: Select
+          key: motion
+          label: Bewegung
+          description: «System» folgt der Windows-Einstellung «Animationen anzeigen».
+          subtype: Inline
+          defaultValue: system
+          options:
+            - value: system
+              label: System
+            - value: full
+              label: Voll
+            - value: reduced
+              label: Reduziert
+  - group:
+      label: Verbindung
+      items:
+        - type: InputText
+          key: app-url
+          label: Adresse von Study Hub
+          description: Wird mit «Öffnen» und «In Study Hub übernehmen» geöffnet.
+          defaultValue: https://em-vs-study-hub.vercel.app

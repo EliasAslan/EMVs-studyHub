@@ -69,6 +69,12 @@ describe('widget snapshot for Seelen UI', () => {
     expect(normalizeWidgetDisplay({ hoverPeek: false, autoPeek: 'nein' })).toMatchObject({ hoverPeek: false, autoPeek: true });
   });
 
+  it('sends the Pomodoro round length for the widget timer', () => {
+    const snap = buildSnapshot(state, NOW, { focus: { minutesToday: 0, workMinutes: 45, breakMinutes: 5 } });
+    expect(snap.focus).toMatchObject({ workMinutes: 45, breakMinutes: 5 });
+    expect(buildSnapshot(state, NOW, { focus: { workMinutes: 999 } }).focus.workMinutes).toBeNull();
+  });
+
   it('keeps the pill pin and rejects unknown ones', () => {
     expect(normalizeWidgetDisplay(undefined).pillPin).toBe('auto');
     expect(normalizeWidgetDisplay({ pillPin: 'exam' }).pillPin).toBe('exam');
@@ -106,16 +112,20 @@ describe('Seelen widget bundle in public/seelen', () => {
     expect(yml).toMatch(/^html: \|2-$/m);
     expect(yml).toMatch(/^js: \|2-$/m);
     expect(yml).toMatch(/^css: \|2-$/m);
-    for (const key of ['position', 'edge-offset', 'edge-gap', 'always-on-top', 'app-url']) expect(yml).toContain('key: ' + key);
+    for (const key of ['position', 'edge-offset', 'edge-gap', 'monitor', 'collapse-after', 'hover-preview', 'stay-while-timer', 'layer', 'dock-on-maximized', 'shadow', 'motion', 'app-url']) {
+      expect(yml).toContain('key: ' + key);
+    }
+    expect(yml.match(/- group:/g)).toHaveLength(5);
     // Seelen reads the setting kinds by their exact names (Switch, Select, ...).
     expect(yml).not.toMatch(/^\s*- type: [a-z]/m);
   });
 
   it('builds the three island layers and keeps the closed ones inert', () => {
     const html = widgetFile('index.html');
-    for (const id of ['pill', 'peek', 'panel', 'handle', 'sync-apply', 'hide']) expect(html).toContain(`id="${id}"`);
+    for (const id of ['pill', 'peek', 'panel', 'handle', 'sync-apply', 'dock', 'seelen-settings']) expect(html).toContain(`id="${id}"`);
     expect(html).toMatch(/id="peek"[^>]*\binert\b/);
     expect(html).toMatch(/id="panel"[^>]*\binert\b/);
     expect(widgetFile('index.css')).toMatch(/prefers-reduced-motion: reduce/);
+    expect(widgetFile('index.css')).toMatch(/:root\[data-motion="reduced"\]/);
   });
 });

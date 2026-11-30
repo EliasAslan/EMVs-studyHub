@@ -11,7 +11,7 @@ import { buildSnapshot, snapshotToJson, snapshotToText, widgetSnapshotFilename }
 import { get } from 'svelte/store';
 import { getState } from '../stores/app.js';
 import { widgetPrefs, focusTask } from '../stores/viewPrefs.js';
-import { getPomodoro, remainingMs } from './pomodoroEngine.js';
+import { getPomodoro, getPomodoroPrefs, remainingMs, POMODORO_DEFAULTS } from './pomodoroEngine.js';
 import { loadPomodoroHistoryState, getTodaySessions, summarizeSessions } from './store.js';
 
 /** Timer, today's focus minutes and the picked task, for the widget. */
@@ -35,7 +35,15 @@ function focusExtras(state) {
   const ref = get(focusTask);
   const list = ref?.kind === 'exam' ? state.exams || [] : state.homework || [];
   const task = ref?.id ? list.find((x) => x.id === ref.id)?.title || null : null;
-  return { timer, minutesToday, task };
+  // The widget's own timer uses the same round length as Focus.
+  let workMinutes = POMODORO_DEFAULTS.workMinutes;
+  try {
+    const saved = Number(getPomodoroPrefs().workMinutes);
+    if (Number.isFinite(saved) && saved >= 5 && saved <= 120) workMinutes = Math.round(saved);
+  } catch {
+    workMinutes = POMODORO_DEFAULTS.workMinutes;
+  }
+  return { timer, minutesToday, task, workMinutes, breakMinutes: POMODORO_DEFAULTS.shortBreakMinutes };
 }
 
 /** The snapshot every export path uses, including the widget look. */

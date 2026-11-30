@@ -20,7 +20,7 @@
  *     // Optional, added for the Seelen UI widget (older readers ignore them):
  *     today: [{id, kind, title, date, days, overdue}],      // due today or overdue, max 5
  *     checklist: {done, total, items: [{id, text, checked, kind}]}, // today's checklist, max 8 items
- *     focus: {phase, status, endsAt, remainingMs, durationMs, minutesToday, task} | null,
+ *     focus: {phase, status, endsAt, remainingMs, durationMs, minutesToday, task, workMinutes, breakMinutes} | null,
  *     display: {sections, accent, refreshMinutes, staleHours, hoverPeek, autoPeek, pillPin} // chosen in Study Hub
  *   }
  */
@@ -212,7 +212,11 @@ function focusEntry(focus) {
   const timer = focus.timer && typeof focus.timer === 'object' ? focus.timer : null;
   const minutesToday = Math.max(0, Math.round(Number(focus.minutesToday) || 0));
   const task = typeof focus.task === 'string' && focus.task.trim() ? cleanTitle(focus.task) : null;
-  if (!timer) return { phase: null, status: 'idle', endsAt: null, remainingMs: null, durationMs: null, minutesToday, task };
+  const lengths = {
+    workMinutes: inRange(focus.workMinutes, 5, 120),
+    breakMinutes: inRange(focus.breakMinutes, 1, 60),
+  };
+  if (!timer) return { phase: null, status: 'idle', endsAt: null, remainingMs: null, durationMs: null, minutesToday, task, ...lengths };
   const running = timer.status === 'running';
   const remaining = Math.max(0, Math.round(Number(timer.remainingMs) || 0));
   return {
@@ -223,7 +227,13 @@ function focusEntry(focus) {
     durationMs: Math.max(0, Math.round(Number(timer.durationMs) || 0)),
     minutesToday,
     task,
+    ...lengths,
   };
+}
+
+function inRange(value, min, max) {
+  const n = Number(value);
+  return Number.isFinite(n) && n >= min && n <= max ? Math.round(n) : null;
 }
 
 /**
