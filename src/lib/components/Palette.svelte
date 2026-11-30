@@ -2,7 +2,7 @@
   import { createEventDispatcher } from 'svelte';
   import { appState, createNote } from '../stores/app.js';
   import { aiReady } from '../stores/ai.js';
-  import { searchAll, totalResults } from '../data/search.js';
+  import { searchAll, searchSettings, totalResults, matchesQuery } from '../data/search.js';
   import { norm } from '../data/wikiLinks.js';
   import { navigate, notePath, modulePath } from '../router.js';
   import { persistedStore } from '../stores/viewPrefs.js';
@@ -81,23 +81,9 @@
     return String(v || '').toLowerCase();
   }
 
-  /** English aliases for the German command labels. */
-  const COMMAND_ALIASES = {
-    'new note': 'neue notiz', note: 'notiz', notes: 'notizen',
-    'new homework': 'neue hausaufgabe', homework: 'hausaufgaben', task: 'hausaufgaben',
-    'new exam': 'neue prüfung', exam: 'prüfungen', exams: 'prüfungen',
-    'new module': 'neues modul', module: 'module', modules: 'module',
-    'new link': 'neuer link', link: 'links', links: 'links',
-    today: 'heute', calendar: 'kalender', focus: 'fokus', settings: 'einstellungen',
-    export: 'json exportieren', save: 'speichern', search: 'suche',
-  };
-
+  /** Label or group, literally or through synonyms (German and English). */
   function matchesCommand(item, query) {
-    const q = normText(query);
-    const alias = COMMAND_ALIASES[q];
-    const label = normText(item.label);
-    const group = normText(item.group);
-    return label.includes(q) || group.includes(q) || (alias ? label.includes(alias) || group.includes(alias) : false);
+    return matchesQuery(`${item.label} ${item.group}`, query);
   }
 
   $: recentItems = [...($appState.notes || [])]
@@ -129,6 +115,11 @@
         .filter((item) => !q || matchesCommand(item, q))
         .sort((a, b) => (usageCounts[b.id] || 0) - (usageCounts[a.id] || 0));
   $: results = q ? searchAll($appState, query, notesOnly ? 8 : 5) : { notes: [], homework: [], modules: [], exams: [], links: [] };
+  $: settingItems = notesOnly || !q
+    ? []
+    : searchSettings(query, 4)
+        .map((s) => ({ id: `setting-${s.id}`, label: s.label, group: 'Einstellungen', icon: 'settings', href: s.href }))
+        .filter((s) => !commandItems.some((c) => c.href === s.href));
   $: resultItems = notesOnly
     ? results.notes.map((n) => ({ id: `note-${n.id}`, label: n.title || 'Ohne Titel', group: 'Notizen', icon: 'notes', href: `#${notePath(n.id)}` }))
     : [
@@ -151,7 +142,7 @@
       ? [...resultItems, ...(createItem ? [createItem] : [])]
       : recentItems
     : q
-      ? [...commandItems, ...resultItems]
+      ? [...commandItems, ...settingItems, ...resultItems]
       : [
           ...suggestedItems,
           ...creates.filter((i) => !suggestedItems.some((s) => s.id === i.id)),
@@ -289,7 +280,7 @@
         <span><kbd>↵</kbd> öffnen</span>
         <span><kbd>1–9</kbd> direkt</span>
         <span><kbd>Esc</kbd> schliessen</span>
-        <span class="muted count">{q ? `${notesOnly ? results.notes.length : totalResults(results)} Treffer` : notesOnly ? 'Zuletzt bearbeitet' : 'Für dich'}</span>
+        <span class="muted count">{q ? `${notesOnly ? results.notes.length : totalResults(results) + settingItems.length} Treffer` : notesOnly ? 'Zuletzt bearbeitet' : 'Für dich'}</span>
       </footer>
     </div>
   </div>
