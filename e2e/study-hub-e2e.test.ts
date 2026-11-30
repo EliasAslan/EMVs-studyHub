@@ -222,7 +222,7 @@ test.describe('Study Hub v2 — Core Flows', () => {
   });
 
   test('Schedule: quick-add a lesson on a day and undo its deletion', async ({ page }) => {
-    await page.goto(`${BASE_URL}/#/settings`);
+    await page.goto(`${BASE_URL}/#/settings/schedule`);
     const section = page.locator('#settings-schedule');
 
     await page.getByRole('button', { name: 'Lektion am Montag erfassen' }).click();
@@ -261,19 +261,19 @@ test.describe('Study Hub v2 — Core Flows', () => {
     await previewBox.getByRole('button', { name: 'Links' }).click();
     await expect(preview.locator('#sh')).toHaveAttribute('data-edge', 'left');
     await expect(preview.locator('#pill-short')).toBeVisible();
-    await previewBox.getByRole('button', { name: 'Aus' }).click();
-    await expect(preview.locator('#sh')).toHaveAttribute('data-state', 'hidden');
+    await previewBox.getByRole('button', { name: 'Balken' }).click();
+    await expect(preview.locator('#sh')).toHaveAttribute('data-state', 'docked');
     await previewBox.getByRole('button', { name: 'Oben' }).click();
 
     await page.getByRole('radio', { name: /^Nächste Prüfung/ }).check();
-    await page.getByLabel('Bei Maus öffnen').uncheck();
+    // Hover behaviour moved to the Seelen settings; Study Hub explains where.
+    await expect(page.getByRole('heading', { name: 'In Seelen eingestellt' })).toBeVisible();
     await page.getByRole('button', { name: 'Daten kopieren' }).click();
     const copied = JSON.parse(await page.evaluate(() => navigator.clipboard.readText()));
     expect(copied.version).toBe(1);
     expect(copied.display.accent).toBe('#3987f6');
     expect(copied.display.pillPin).toBe('exam');
     expect(Array.isArray(copied.checklist.items)).toBe(true);
-    expect(copied.display.hoverPeek).toBe(false);
     expect(copied.display.autoPeek).toBe(true);
   });
 
@@ -306,7 +306,7 @@ test.describe('Study Hub v2 — Core Flows', () => {
   });
 
   test('Settings: design reset restores defaults and can be undone', async ({ page }) => {
-    await page.goto(`${BASE_URL}/#/settings`);
+    await page.goto(`${BASE_URL}/#/settings/appearance`);
     await page.getByRole('button', { name: 'Dunkel', exact: true }).click();
     await page.locator('.reset-row').getByRole('button', { name: 'Zurücksetzen' }).click();
     await expect(page.getByRole('button', { name: 'Hell', exact: true })).toHaveAttribute('aria-pressed', 'true');
@@ -321,9 +321,26 @@ test.describe('Study Hub v2 — Core Flows', () => {
         JSON.stringify({ enabled: true, baseUrl: 'https://ai.example.com', model: 'qwen3:8b', numCtx: 8192 }),
       );
     });
-    await page.goto(`${BASE_URL}/#/settings`);
+    await page.goto(`${BASE_URL}/#/settings/data`);
     await expect(page.locator('#sync-title')).toHaveText('Cloud');
+    await page.goto(`${BASE_URL}/#/settings/ai`);
     await expect(page.locator('text=Daten gehen an dieses Gerät im Netzwerk')).toBeVisible();
+  });
+
+  test('Settings: one page per category, overview links and old links still land', async ({ page }) => {
+    await page.goto(`${BASE_URL}/#/settings`);
+    await expect(page.getByRole('heading', { name: 'Übersicht', level: 1 })).toBeVisible();
+    const nav = page.getByRole('navigation', { name: 'Einstellungsbereiche' });
+    await nav.getByRole('link', { name: 'Lernen' }).click();
+    await expect(page).toHaveURL(/#\/settings\/study$/);
+    await page.getByRole('button', { name: '45', exact: true }).click();
+    await expect(page.getByRole('button', { name: '45', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await nav.getByRole('link', { name: 'Übersicht' }).click();
+    await expect(page.getByText('45 Min pro Runde')).toBeVisible();
+    // Old search links still find their card.
+    await page.goto(`${BASE_URL}/#/settings?section=settings-schedule`);
+    await expect(page).toHaveURL(/#\/settings\/schedule$/);
+    await expect(page.locator('#settings-schedule')).toBeVisible();
   });
 
   test('Fullscreen toggle is not part of the shell', async ({ page }) => {

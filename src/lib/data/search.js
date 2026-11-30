@@ -4,6 +4,7 @@
  */
 
 import { expandQuery, containsTerm } from './synonyms.js';
+import { categoryForSection, categoryHref } from './settingsNav.js';
 
 function norm(value) {
   return String(value || '').toLowerCase().trim();
@@ -111,7 +112,9 @@ export const SETTINGS_INDEX = [
   { id: 'ai', label: 'Lokale KI', section: 'settings-ai', keywords: ['ki', 'ai', 'assistent', 'ollama', 'modell', 'model', 'llm', 'künstliche intelligenz'] },
   { id: 'schedule', label: 'Stundenplan', section: 'settings-schedule', keywords: ['lektion', 'lektionen', 'schedule', 'timetable', 'unterricht', 'stunden', 'lessons'] },
   { id: 'backup', label: 'Backup', section: 'settings-data', keywords: ['export', 'import', 'sicherung', 'datensicherung', 'json', 'daten exportieren', 'daten importieren'] },
-  { id: 'widget', label: 'Desktop-Widget', section: 'settings-desktop-widgets', keywords: ['widget', 'rainmeter', 'desktop', 'snapshot'] },
+  { id: 'widget', label: 'Desktop-Widget', href: '#/settings/widget', keywords: ['widget', 'rainmeter', 'desktop', 'snapshot'] },
+  { id: 'focus', label: 'Fokus und Pomodoro', section: 'settings-focus', keywords: ['pomodoro', 'fokus', 'focus', 'timer', 'runde', 'pause', 'ton', 'sound', 'lernzeit'] },
+  { id: 'overview', label: 'Übersicht der Einstellungen', href: '#/settings', keywords: ['status', 'übersicht', 'overview', 'zustand'] },
   { id: 'seelen', label: 'Seelen-UI-Widget einrichten', href: '#/settings/widget', keywords: ['seelen', 'widget', 'insel', 'dynamic island', 'desktop', 'installieren', 'install'] },
   { id: 'email', label: 'Erinnerungen', section: 'settings-email', keywords: ['e-mail', 'email', 'mail', 'benachrichtigung', 'benachrichtigungen', 'reminder', 'notification'] },
   { id: 'cloud', label: 'Cloud', section: 'settings-cloud', keywords: ['sync', 'synchronisieren', 'synchronisation', 'konto', 'account', 'anmelden', 'login', 'abmelden', 'registrieren'] },
@@ -137,7 +140,7 @@ export function searchSettings(query, limit = 4) {
     .map(({ entry }) => ({
       id: entry.id,
       label: entry.label,
-      href: entry.href || `#/settings?section=${entry.section}`,
+      href: entry.href || `${categoryHref(categoryForSection(entry.section))}?section=${entry.section}`,
     }));
 }
 

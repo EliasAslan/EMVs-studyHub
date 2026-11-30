@@ -146,3 +146,30 @@ export function placementAfterDrag(placement, monitors, position, windowSize) {
 export function sameFrame(a, b) {
   return Boolean(a && b) && a.left === b.left && a.top === b.top && a.right === b.right && a.bottom === b.bottom;
 }
+
+/**
+ * Transparent room around the island, in logical px, so its shadow is not
+ * cut off by the window. Little on the side that faces the screen edge,
+ * more where the shadow falls. Kept small: this band cannot be clicked
+ * through (WebView2 windows are rectangles).
+ */
+export function marginsFor(edge, grow = "down") {
+  switch (edge) {
+    case "top":
+      return { top: 6, right: 16, bottom: 24, left: 16 };
+    case "bottom":
+      return { top: 20, right: 16, bottom: 6, left: 16 };
+    case "left":
+      return { top: 16, right: 24, bottom: 24, left: 6 };
+    case "right":
+      return { top: 16, right: 6, bottom: 24, left: 24 };
+    default:
+      return grow === "up" ? { top: 20, right: 16, bottom: 24, left: 16 } : { top: 16, right: 16, bottom: 24, left: 16 };
+  }
+}
+
+/** Is a physical point inside a window rect, grown by `pad` physical px? */
+export function isNear(frame, point, pad = 0) {
+  if (!frame || !point) return false;
+  return point.x >= frame.left - pad && point.x < frame.right + pad && point.y >= frame.top - pad && point.y < frame.bottom + pad;
+}

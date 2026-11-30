@@ -1,8 +1,8 @@
 # Study Hub companion for Seelen UI
 
 A quiet companion at the edge of the Windows desktop, inspired by the Dynamic
-Island but with Study Hub's own look: a pill while nothing is going on, a
-glance on hover, and a small app on click. It sits at the top, bottom, left
+Island but with Study Hub's own look: a short status bar at rest, a pill when
+you come near, a glance on hover, and a small app on click. It sits at the top, bottom, left
 or right edge, or wherever the user drags it.
 Users set it up from inside Study Hub (**Einstellungen › Desktop-Widget**),
 which offers the install file, a live preview for every edge and a guide.
@@ -25,33 +25,37 @@ pill priorities, the tick link).
 
 | State | Shows | Opens by | Closes by |
 | --- | --- | --- | --- |
-| hidden | a thin handle at the edge | Esc on the pill, H, «Verbergen» | resting the mouse on it, a click |
-| compact | the pill (side edges: a slim tab with a short value) | start, reveal | |
-| preview | next task, checklist ring, timer with start button | hover ~220 ms, an event, arrow | mouse leaving (~450 ms), by itself after 6 s for an event, Esc, click outside |
+| docked | a 36 × 5 px bar in the status colour; a running round fills it | 3 s without interaction (Seelen setting), Esc on the pill, «Einklappen», a fullscreen app on the same screen | mouse within 24 px (global mouse) or on it, a click, arrow down |
+| compact | the pill (side edges: a slim tab with a short value) | waking, closing the panel | |
+| preview | next task, checklist ring, timer with start button | hover ~220 ms, an event, arrow | mouse leaving the window (~450 ms), by itself after 6 s for an event, Esc, click outside |
 | expanded | today's checklist to tick, deadlines and exams, actions | click on the pill or the glance, Enter, arrow, a Seelen trigger | Esc, click on the pill, click outside or focus loss (not while pinned) |
 
 Rules that keep it predictable:
 
-- All changes go through `dispatch()` → `transition()`. It is synchronous;
-  CSS transitions retarget, so fast clicks and keys never leave half states.
-- *Why* it is open (`hover`, `announce`, `user`) decides how it closes. A panel
-  the user opened never closes because the mouse left it.
-- A mouse passing by opens nothing; leaving has a grace period; after closing
-  under the mouse, or after coming back from the handle, it does not open the
-  glance again until the mouse has left.
-- The window always hugs the island (plus 8 px for the shadow), so the rest of
-  the desktop stays clickable. It grows before the animation and shrinks after
-  it; each move carries a generation number, so a late shrink never undoes a
-  newer expand. The island is pinned to the side facing the screen edge, so it
-  stays still while the window changes around it.
-- Closed parts are `inert`; focus inside a closing part moves to the pill (or
-  the handle).
-- Click outside: a click in the window margin, the window losing focus, or
-  Seelen's global focus event (also works when the widget never had focus).
-- After a restart only a pinned panel comes back; nothing stays stuck open or
-  hidden.
-- `prefers-reduced-motion` drops travel and scaling and keeps short fades.
-  Seelen's "Extreme" performance mode disables CSS animations itself.
+- All changes go through `dispatch()` → `transition()`; mouse-driven ones
+  through `dispatchHover()`, which waits until the current state has stood
+  for 120 ms and re-checks that the change still applies. No ping-pong while
+  the window grows and shrinks under the mouse.
+- **Where the mouse is** has two sources: DOM hover (instant) and Seelen's
+  `global-mouse-move` with the window rect (works without focus). The window
+  margin counts as the island, so the way from the pill into the panel never
+  closes anything.
+- **Idle:** one timer, reset by any mouse movement over the window, a key or
+  a click. It only docks the plain pill: never while open, pinned, under the
+  mouse, or (default) while a round runs. Pure rule: `mayDock()`.
+- *Why* it is open (`hover`, `announce`, `user`) decides how it closes. A
+  panel the user opened never closes because the mouse left it.
+- The window always hugs the island plus a margin for the shadow (6 px toward
+  the screen edge, up to 24 px where the shadow falls, `marginsFor()`). It
+  grows before the animation and shrinks after it; during a change it holds
+  both shapes; each move carries a generation number.
+- **Keys** are an extra. Seelen does not activate a widget window on click, so
+  `keydown` never arrived; a click on the pill now asks for focus
+  (`widget.focus()`, as Seelen's own popups do). Everything works with the
+  mouse alone.
+- After a restart only a pinned panel comes back.
+- Motion: `data-motion` on `<html>` from the Seelen setting, the system
+  preference and Seelen's "Extreme" performance mode.
 
 ## Placement
 
@@ -120,28 +124,43 @@ Bump `version` in `package.json` for every release.
 - **Update:** the same steps; data, timer and position stay.
 - **Remove:** disable it in Seelen, delete the file.
 
-## Seelen settings
+## Settings: who owns what
 
-`position`, `edge-offset`, `edge-gap`, `always-on-top`, `app-url`. The setting
-kinds are written as Seelen's types name them (`Select`, `Range`, `Switch`,
-`InputText`). Look, sections, hover, events and what the pill shows are set
-in Study Hub and travel with the data.
+One owner per setting, no two-way sync. Study Hub is a website and can neither
+read nor write Seelen; the widget could write with `Settings.save()`, but that
+rewrites Seelen's whole settings file and would race with the settings
+window. So:
+
+| Owner | Settings |
+| --- | --- |
+| **Seelen** (this computer, groups in `metadata.yml`) | Position: edge, offset, gap, monitor · Behaviour: collapse after, preview on hover, stay while a timer runs · Layer: auto / always / desktop, dock on maximised windows · Look: shadow, motion · Connection: app URL |
+| **Study Hub** (travels with the data) | sections, what the pill shows, accent, event announcements, stale threshold, Pomodoro round length |
+
+Older installs had one switch `always-on-top`; it is read as layer «Immer
+sichtbar». `display.hoverPeek` in the snapshot is ignored since 3.1 (hover is
+a Seelen setting now). The panel's **Einstellen** opens Seelen's settings
+window (`trigger_widget` with `@seelen/settings`).
+
+**Layer «Automatisch»:** above other windows, but while an app is fullscreen
+on the same monitor (`global-focus-changed` → `isFullscreened`, `monitor`)
+it docks and steps back (`setAlwaysOnTop(false)`).
 
 ## Known limits
 
 - **No global hotkey.** Widget shortcuts in Seelen run CLI commands, and there
   is no documented command that reaches a third-party widget. If Seelen
-  triggers the widget (`onTrigger`), it toggles the panel. Keys work while the
-  widget has focus.
-- **Not yet checked in a real Seelen UI install:** dragging
-  (`startDragging` may need a permission the widget lacks; the widget then
-  says so and the position stays settable), hover in an unfocused WebView2
-  window, the global focus event, `setPosition` across monitors with
-  different DPI, and the setting kinds' spelling. Everything else is tested
-  in the browser with the same build: all states on all edges, hover, keys,
-  rapid input, bad and stale data, reduced motion.
+  triggers the widget (`onTrigger`), it toggles the panel.
+- **Not yet checked in a real Seelen UI install** (all guarded; failures are
+  caught and reported once):
+  - `widget.focus()` brings keys to a Desktop-preset widget,
+  - rate of `global-mouse-move` (handled once per frame),
+  - `isFullscreened` / `isMaximized` and `monitor` in `global-focus-changed`,
+  - Seelen renders setting groups and the type names (`Select`, `Range`, …),
+  - `setAlwaysOnTop(false)` returns a Desktop-preset widget behind windows,
+  - `startDragging`, opening the settings window by trigger,
+  - `setPosition` across monitors with different DPI.
+- The shadow margin cannot be clicked through (WebView2 windows are rectangles).
 - Monitor rects include the taskbar; Seelen does not report the work area,
   hence the fixed 48 px at the bottom and the gap setting.
-- The widget's own timer is separate from Study Hub's. While Study Hub's timer
-  was running at the moment of copying, the widget counts that one down.
-- New homework reaches the widget only with the next copy and paste.
+- The widget's own timer is separate from Study Hub's, with the same round
+  length. New homework reaches the widget only with the next copy and paste.

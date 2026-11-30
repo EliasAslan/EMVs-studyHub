@@ -12,7 +12,7 @@
 <main class="sh" id="sh" data-state="compact" data-edge="top" data-grow="down" aria-label="Study Hub">
   <!--
     One island, four states (see src/state.js):
-      hidden   = a thin handle at the edge
+      docked   = a short status bar at the edge
       compact  = the pill
       preview  = pill + glance
       expanded = pill + glance + panel (the mini app)
@@ -90,11 +90,6 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6v3H9zM8 5H6a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-2" /></svg>
           <span>Einfügen</span>
         </button>
-        <label class="action" for="snapshot-file" tabindex="0" role="button" id="file-label" title="Daten aus einer Datei">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4" /></svg>
-          <span>Datei</span>
-        </label>
-        <input id="snapshot-file" type="file" accept=".json,application/json" tabindex="-1" />
         <button type="button" class="action" id="pin" aria-pressed="false" aria-keyshortcuts="P" title="Offen lassen (P)">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17v5M9 3h6l-1 6 3 3H7l3-3-1-6z" /></svg>
           <span>Anheften</span>
@@ -103,20 +98,25 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h12v9H3zM7 18h4M9 14v4M17 9h4v9h-6" /></svg>
           <span>Bildschirm</span>
         </button>
-        <button type="button" class="action" id="hide" aria-keyshortcuts="H" title="Bis auf einen Strich am Rand ausblenden (H)">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /></svg>
-          <span>Verbergen</span>
+        <button type="button" class="action" id="seelen-settings" title="Position und Verhalten in Seelen einstellen" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8" /><circle cx="16" cy="7" r="2" /><circle cx="10" cy="17" r="2" /></svg>
+          <span>Einstellen</span>
+        </button>
+        <button type="button" class="action" id="dock" aria-keyshortcuts="H" title="Zum Balken am Rand einklappen (H)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 15l5-5 5 5" /></svg>
+          <span>Einklappen</span>
         </button>
       </div>
       <textarea class="paste-box" id="paste-box" aria-label="Study-Hub-Daten hier mit Strg+V einfügen" placeholder="Strg+V drücken" hidden></textarea>
       <footer class="foot">
         <span class="stamp" id="stamp">Keine Daten</span>
-        <span class="keys" aria-hidden="true">Esc · F · O · P · H</span>
+        <label class="foot-link" for="snapshot-file" tabindex="0" role="button" id="file-label" title="Daten aus einer Datei laden">Datei…</label>
+        <input id="snapshot-file" type="file" accept=".json,application/json" tabindex="-1" />
       </footer>
     </section>
   </div>
 
-  <!-- Hidden: the way back -->
+  <!-- Docked: the way back (covers the small window) -->
   <button type="button" class="handle" id="handle" aria-label="Study Hub einblenden" tabindex="-1"></button>
 </main>
 

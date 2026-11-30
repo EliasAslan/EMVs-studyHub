@@ -1,9 +1,8 @@
 import "./index.css";
-import { ConnectedMonitorList, Settings, SeelenCommand, SeelenEvent, Widget, invoke, subscribe } from "@seelen-ui/lib";
-import { createUi, level, persistable, transition } from "./src/state.js";
-import { EDGES, frameFor, growDirection, nextMonitor, normalizePlacement, pickMonitor, placementAfterDrag, sameFrame } from "./src/placement.js";
+import { ConnectedMonitorList, SeelenCommand, SeelenEvent, SeelenSettingsWidgetId, Settings, Widget, invoke, subscribe } from "@seelen-ui/lib";
+import { HOVER_EVENTS, createUi, level, mayDock, persistable, transition } from "./src/state.js";
+import { EDGES, frameFor, growDirection, isNear, marginsFor, nextMonitor, normalizePlacement, pickMonitor, placementAfterDrag, sameFrame } from "./src/placement.js";
 import {
-  DURATIONS,
   NOT_STUDY_HUB,
   SECTIONS,
   appFocus,
@@ -13,6 +12,7 @@ import {
   dayLabel,
   daysFrom,
   dueToday,
+  durationsFor,
   pendingChanges,
   pillContent,
   todayKey,
@@ -32,26 +32,24 @@ const ANNOUNCED_KEY = "studyhub-seelen-announced-v1";
 const PLACE_KEY = "studyhub-seelen-place-v1";
 const PENDING_KEY = "studyhub-seelen-pending-v1";
 
-/*
- * Geometry in logical (CSS) px. The window always hugs the island plus a
- * margin for its shadow, so the rest of the desktop stays clickable.
- */
-const MARGIN = 8;
+/* Geometry in logical (CSS) px. */
 const OPEN_WIDTH = 340;
 const PILL_H = 40;
 const PILL_MIN = 168;
 const PILL_MAX = 300;
 const TAB_W = 44;
 const TAB_H = 104;
-const HANDLE_LONG = 56;
-const HANDLE_THIN = 6;
+const DOCK_LONG = 36;
+const DOCK_THIN = 5;
 const MOTION_MS = 340; // keep in sync with --motion in index.css
 
 /* Interaction timing: long enough to ignore a mouse passing by, short enough to feel direct. */
 const HOVER_OPEN_MS = 220;
 const HOVER_CLOSE_MS = 450;
-const REVEAL_MS = 160;
+const WAKE_MS = 150;
 const ANNOUNCE_MS = 6000;
+const DWELL_MS = 120; // a state stays at least this long before the mouse may change it
+const NEAR_PX = 24; // how close the mouse must come to wake the docked bar
 const DRAG_THRESHOLD = 4;
 
 // Outside Seelen UI (the preview inside Study Hub, tests) there is no widget
@@ -64,9 +62,27 @@ try {
 }
 const inSeelen = Boolean(widget);
 
-let appUrl = DEFAULT_APP_URL;
+/*
+ * Settings that belong to this computer come from Seelen (metadata.yml).
+ * Content settings travel with the Study Hub data (snapshot.display).
+ */
+const config = {
+  appUrl: DEFAULT_APP_URL,
+  edge: "top",
+  offset: 0.5,
+  gap: 12,
+  monitorMode: "last",
+  collapseMs: inSeelen ? 3000 : 0, // the preview in Study Hub never docks by itself
+  hoverPeek: true,
+  stayWhileTimer: true,
+  layer: "auto",
+  dockOnMaximized: false,
+  shadow: "soft",
+  motion: "system",
+};
+
 let snapshot = null;
-let timer = loadTimer();
+let timer = null;
 let pending = {};
 let timerInterval = null;
 let refreshHandle = null;
@@ -74,6 +90,7 @@ let statusTimeout = null;
 let widgetReady = false;
 let filePicking = false;
 let announcedAppEnd = null;
+let performanceExtreme = false;
 
 /* ------------------------------------------------------------------ */
 /* Storage                                                             */
@@ -107,8 +124,13 @@ function loadSnapshot() {
   }
 }
 
+function durations() {
+  return durationsFor(snapshot);
+}
+
 function loadTimer() {
-  const fallback = { mode: "focus", remaining: DURATIONS.focus, running: false, endsAt: null };
+  const d = durations();
+  const fallback = { mode: "focus", remaining: d.focus, running: false, endsAt: null };
   const saved = read(TIMER_KEY, null);
   if (!saved || !["focus", "break"].includes(saved.mode)) return fallback;
   const endsAt = Number(saved.endsAt);
@@ -116,9 +138,9 @@ function loadTimer() {
     const remaining = Math.max(0, Math.ceil((endsAt - Date.now()) / 1000));
     if (remaining > 0) return { mode: saved.mode, remaining, running: true, endsAt };
     const next = saved.mode === "focus" ? "break" : "focus";
-    return { mode: next, remaining: DURATIONS[next], running: false, endsAt: null };
+    return { mode: next, remaining: d[next], running: false, endsAt: null };
   }
-  const duration = DURATIONS[saved.mode];
+  const duration = d[saved.mode];
   const remaining = Number.isFinite(saved.remaining) ? Math.min(duration, Math.max(0, Math.floor(saved.remaining))) : duration;
   return { mode: saved.mode, remaining, running: false, endsAt: null };
 }
@@ -141,12 +163,20 @@ function prunePending() {
   write(PENDING_KEY, pending);
 }
 
+/** A resting timer follows new Pomodoro lengths from Study Hub. */
+function alignIdleTimer() {
+  const d = durations();
+  if (!timer.running && timer.remaining === timer.full) timer.remaining = d[timer.mode];
+  timer.full = d[timer.mode];
+}
+
 function acceptSnapshot(raw, source) {
   const parsed = typeof raw === "string" ? JSON.parse(raw) : raw;
   snapshot = validateSnapshot(parsed);
   announcedAppEnd = null;
   write(SNAPSHOT_KEY, snapshot);
   prunePending();
+  alignIdleTimer();
   render();
   scheduleRefresh();
   if (appFocus(snapshot)) startTicking();
@@ -155,7 +185,7 @@ function acceptSnapshot(raw, source) {
 }
 
 /* ------------------------------------------------------------------ */
-/* Formatting                                                          */
+/* Formatting, motion                                                  */
 /* ------------------------------------------------------------------ */
 
 const shortDate = new Intl.DateTimeFormat("de-CH", { weekday: "short", day: "numeric", month: "short" });
@@ -173,13 +203,28 @@ function isStale() {
   return (Date.now() - Date.parse(snapshot.generatedAt)) / 3600000 >= display().staleHours;
 }
 
-function prefersReducedMotion() {
+const reduceQuery = (() => {
   try {
-    return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    return window.matchMedia("(prefers-reduced-motion: reduce)");
   } catch {
-    return false;
+    return null;
   }
+})();
+
+function reducedMotion() {
+  if (config.motion === "reduced" || performanceExtreme) return true;
+  if (config.motion === "full") return false;
+  return Boolean(reduceQuery?.matches);
 }
+
+function applyLook() {
+  const root = document.documentElement;
+  root.dataset.motion = reducedMotion() ? "reduced" : "full";
+  root.dataset.shadow = config.shadow;
+  root.style.setProperty("--accent", display().accent);
+}
+
+reduceQuery?.addEventListener?.("change", applyLook);
 
 /* ------------------------------------------------------------------ */
 /* State                                                               */
@@ -192,9 +237,10 @@ function prefersReducedMotion() {
  * shrink can never undo a newer expand.
  */
 let ui = createUi(read(STATE_KEY, null));
-const timers = { hoverOpen: 0, hoverClose: 0, announce: 0, reveal: 0 };
-let hoverLatch = false; // set after closing under the mouse: no re-open until it leaves
-let revealLatch = false; // set when the pill comes back from the handle: no glance until the mouse leaves the window
+let lastChangeAt = 0;
+const timers = { hoverOpen: 0, hoverClose: 0, announce: 0, wake: 0, idle: 0, dwell: 0 };
+let hoverLatch = false; // set after closing under the mouse: no glance until it leaves
+let wakeLatch = false; // set when the pill wakes from the bar: no glance until the mouse leaves the window
 
 function clearTimer(name) {
   clearTimeout(timers[name]);
@@ -206,15 +252,39 @@ function clearAllTimers() {
 }
 
 function dispatch(event) {
-  const next = transition(ui, event, { hoverPeek: display().hoverPeek });
+  const next = transition(ui, event, { hoverPeek: config.hoverPeek });
   if (next === ui) return false;
   const stateChanged = next.state !== ui.state;
   ui = next;
-  if (stateChanged) clearAllTimers();
+  if (stateChanged) {
+    clearAllTimers();
+    lastChangeAt = Date.now();
+  }
   syncDom();
   write(STATE_KEY, persistable(ui));
-  if (stateChanged) layout();
+  if (stateChanged) {
+    layout();
+    if (ui.state === "compact") scheduleIdle();
+  }
   return true;
+}
+
+/**
+ * Mouse-driven changes wait until the current state has stood for DWELL_MS,
+ * then re-check that they still apply. This stops ping-pong at the window
+ * edge while the window grows and shrinks under the mouse.
+ */
+function dispatchHover(event, stillValid) {
+  if (!HOVER_EVENTS.has(event)) return dispatch(event);
+  const wait = DWELL_MS - (Date.now() - lastChangeAt);
+  if (wait > 0) {
+    clearTimer("dwell");
+    timers.dwell = setTimeout(() => {
+      if (stillValid()) dispatchHover(event, stillValid);
+    }, wait);
+    return false;
+  }
+  return dispatch(event);
 }
 
 function syncDom() {
@@ -245,19 +315,84 @@ function announce(message, isError = false) {
   if (message) showStatus(message, isError);
   if (!dispatch("announce")) return;
   timers.announce = setTimeout(() => {
-    if (!isHovered()) dispatch("announce-end");
+    if (!pointerInside()) dispatch("announce-end");
   }, ANNOUNCE_MS);
 }
 
-function isHovered() {
+/* ---------- where the mouse is ---------- */
+/*
+ * Two sources, one answer. DOM hover is instant but needs the webview to
+ * receive mouse events; Seelen's global mouse position works even when the
+ * widget never had focus. pointerInside() trusts either.
+ */
+let globalMouse = null; // {x, y, t} in physical px
+let globalInside = false;
+
+function domHovered() {
   try {
-    return $("island").matches(":hover");
+    return $("island").matches(":hover") || $("sh").matches(":hover");
   } catch {
     return false;
   }
 }
 
-/* ---------- mouse ---------- */
+function pointerInside() {
+  if (domHovered()) return true;
+  return Boolean(globalMouse && Date.now() - globalMouse.t < 1500 && globalInside);
+}
+
+function noteActivity() {
+  if (ui.state === "compact") scheduleIdle();
+}
+
+function scheduleIdle() {
+  clearTimer("idle");
+  if (!(config.collapseMs > 0) || ui.state !== "compact") return;
+  timers.idle = setTimeout(tryIdle, config.collapseMs);
+}
+
+function tryIdle() {
+  const timerRunning = Boolean(timer?.running || appFocus(snapshot));
+  if (mayDock({ ui, delayMs: config.collapseMs, pointerInside: pointerInside() || drag.active, timerRunning, stayWhileTimer: config.stayWhileTimer })) {
+    dispatchHover("idle", () => ui.state === "compact" && !pointerInside());
+  } else if (ui.state === "compact") {
+    scheduleIdle();
+  }
+}
+
+function startHoverOpen() {
+  if (ui.state !== "compact" || hoverLatch || wakeLatch || !config.hoverPeek || drag.active) return;
+  if (timers.hoverOpen) return;
+  timers.hoverOpen = setTimeout(() => {
+    timers.hoverOpen = 0;
+    if (pointerInside() && !drag.active) dispatchHover("hover-open", () => pointerInside() && !hoverLatch && !wakeLatch);
+  }, HOVER_OPEN_MS);
+}
+
+function pointerGone() {
+  hoverLatch = false;
+  wakeLatch = false;
+  clearTimer("hoverOpen");
+  clearTimer("wake");
+  if (ui.state === "preview" && ui.source !== "user") {
+    clearTimer("hoverClose");
+    timers.hoverClose = setTimeout(() => dispatchHover("hover-close", () => !pointerInside()), HOVER_CLOSE_MS);
+  }
+  noteActivity();
+}
+
+function startWake() {
+  if (ui.state !== "docked" || timers.wake) return;
+  timers.wake = setTimeout(() => {
+    timers.wake = 0;
+    // Show the pill, not the glance, until the mouse has left the window once
+    // (the island grows under the mouse, which can fire leave/enter on it).
+    wakeLatch = true;
+    dispatchHover("wake", () => ui.state === "docked");
+  }, WAKE_MS);
+}
+
+/* ---------- mouse in the window ---------- */
 
 $("island").addEventListener("pointerenter", (event) => {
   if (event.pointerType === "touch" || drag.active) return;
@@ -267,53 +402,48 @@ $("island").addEventListener("pointerenter", (event) => {
     dispatch("watched");
     return;
   }
-  if (ui.state !== "compact" || hoverLatch || revealLatch || !display().hoverPeek) return;
-  clearTimer("hoverOpen");
-  timers.hoverOpen = setTimeout(() => {
-    if (isHovered() && !drag.active) dispatch("hover-open");
-  }, HOVER_OPEN_MS);
+  noteActivity();
+  startHoverOpen();
 });
 
 $("island").addEventListener("pointerleave", () => {
-  hoverLatch = false;
-  clearTimer("hoverOpen");
-  if (ui.state === "preview" && ui.source !== "user") {
-    clearTimer("hoverClose");
-    timers.hoverClose = setTimeout(() => dispatch("hover-close"), HOVER_CLOSE_MS);
-  }
+  // Still inside the window margin: the shadow area counts as the island,
+  // so the way from the pill to the panel never closes anything.
+  if (!domHovered()) pointerGone();
 });
 
-// Hidden: resting on the handle (or anywhere in the small window) brings the pill back.
 document.documentElement.addEventListener("pointerenter", () => {
-  if (ui.state !== "hidden") return;
-  clearTimer("reveal");
-  timers.reveal = setTimeout(() => {
-    // Show the pill, not the glance, until the mouse has left the window once.
-    // (The island grows under the mouse, which can fire leave/enter on it.)
-    revealLatch = true;
-    dispatch("reveal");
-  }, REVEAL_MS);
+  if (ui.state === "docked") startWake();
 });
 
 document.documentElement.addEventListener("pointerleave", () => {
-  clearTimer("reveal");
-  revealLatch = false;
+  pointerGone();
 });
 
-$("handle").addEventListener("click", () => dispatch("reveal"));
+document.addEventListener("pointermove", () => noteActivity(), { passive: true });
+
+$("handle").addEventListener("click", () => {
+  wakeLatch = true;
+  dispatch("wake");
+});
 
 $("pill").addEventListener("click", () => {
   if (drag.suppressClick) return;
   const wasOpen = ui.state === "expanded";
   dispatch("pill");
   if (wasOpen) hoverLatch = true; // the mouse is still on the pill: do not peek again right away
+  else requestKeyboard();
 });
 
 // A click on the glance (not on a button) opens the mini app.
 $("peek").addEventListener("click", (event) => {
   if (ui.state !== "preview" || event.target.closest("button, a, label, textarea, input")) return;
   dispatch("open");
+  requestKeyboard();
 });
+
+// Clicks inside the panel keep it open and count as activity.
+$("island").addEventListener("pointerdown", () => noteActivity());
 
 // Click outside the island, but still inside the widget window (its margin).
 document.addEventListener("pointerdown", (event) => {
@@ -334,17 +464,36 @@ window.addEventListener("focus", () => {
   }, 300);
 });
 
-/* ---------- keyboard (works while the widget has focus) ---------- */
+/**
+ * Seelen does not activate a widget window on click, so keys never arrive.
+ * Ask for focus explicitly (what Seelen's own popups do). Keys stay an extra:
+ * everything works with the mouse alone.
+ */
+let keyboardAsked = false;
+function requestKeyboard() {
+  if (!inSeelen) return;
+  widget.focus().then(
+    () => {
+      keyboardAsked = true;
+    },
+    (error) => {
+      if (!keyboardAsked) console.warn("[StudyHub] keyboard focus refused", error);
+    },
+  );
+}
+
+/* ---------- keyboard (an extra, once the widget has focus) ---------- */
 
 const ACTION_KEYS = {
   f: () => toggleTimer(),
   o: () => openApp(),
   p: () => togglePin(),
-  h: () => dispatch("hide"),
+  h: () => dispatch("dock"),
   m: () => moveToNextMonitor(),
 };
 
 document.addEventListener("keydown", (event) => {
+  noteActivity();
   const typing = event.target.closest?.("textarea, input");
   if (event.key === "Escape") {
     if (typing && event.target.id === "paste-box") {
@@ -358,14 +507,14 @@ document.addEventListener("keydown", (event) => {
   if (typing || event.altKey || event.ctrlKey || event.metaKey) return;
   if (event.key === "ArrowDown" || event.key === "ArrowUp") {
     // Arrows only resize from the pill, so they never fight scrolling in the panel.
-    if (event.target !== $("pill")) return;
+    if (event.target !== $("pill") && event.target !== $("handle")) return;
     event.preventDefault();
     const inward = growDirection(placement()) === "up" ? "ArrowUp" : "ArrowDown";
     dispatch(event.key === inward ? "step-down" : "step-up");
     return;
   }
   const action = ACTION_KEYS[event.key.toLowerCase()];
-  if (action && !event.repeat && ui.state !== "hidden") {
+  if (action && !event.repeat && ui.state !== "docked") {
     event.preventDefault();
     action();
   }
@@ -380,13 +529,13 @@ function togglePin() {
 /* Placement: edge, monitor, free position                             */
 /* ------------------------------------------------------------------ */
 
-const config = { edge: "top", offset: 0.5, gap: 12 };
 let monitors = [];
 let previewEdge = null;
 
 function placement() {
   const local = read(PLACE_KEY, {}) || {};
-  return normalizePlacement({ ...local, ...config, edge: previewEdge || config.edge });
+  const monitorId = config.monitorMode === "primary" ? null : local.monitorId;
+  return normalizePlacement({ ...local, monitorId, edge: previewEdge || config.edge, offset: config.offset, gap: config.gap });
 }
 
 function currentMonitor() {
@@ -402,6 +551,7 @@ function moveToNextMonitor() {
   const next = nextMonitor(monitors, currentMonitor()?.id);
   if (!next) return;
   savePlace({ monitorId: next.id });
+  if (config.monitorMode === "primary") showStatus("In Seelen ist «Hauptbildschirm» gewählt. Dort auf «Zuletzt gewählt» stellen.", true);
   lastFrame = null;
   layout();
   showStatus("Auf Bildschirm " + (monitors.indexOf(next) + 1) + " verschoben.");
@@ -410,9 +560,13 @@ function moveToNextMonitor() {
 function syncEdge() {
   const p = placement();
   const sh = $("sh");
+  const grow = growDirection(p);
   sh.dataset.edge = p.edge;
-  sh.dataset.grow = growDirection(p);
+  sh.dataset.grow = grow;
+  const m = marginsFor(p.edge, grow);
+  sh.style.padding = `${m.top}px ${m.right}px ${m.bottom}px ${m.left}px`;
   $("move-screen").hidden = monitors.length < 2;
+  $("seelen-settings").hidden = !inSeelen;
 }
 
 /* ---------- drag (free position only) ---------- */
@@ -452,6 +606,7 @@ function endDrag() {
   setTimeout(() => {
     drag.suppressClick = false;
   }, 250);
+  scheduleIdle();
 }
 
 async function finishDrag() {
@@ -465,7 +620,6 @@ async function finishDrag() {
   }
   endDrag();
   lastFrame = null; // the window is where the user left it; place it properly from there
-  syncEdge();
   layout();
 }
 
@@ -477,6 +631,7 @@ let lastFrame = null;
 let lastSize = null;
 let moveGeneration = 0;
 let shrinkHandle = null;
+let lastCompactWidth = PILL_MIN;
 
 /** The pill's natural width: what its words need, within limits, in 8 px steps. */
 function compactWidth() {
@@ -485,7 +640,8 @@ function compactWidth() {
   probe.removeAttribute("id");
   probe.classList.add("probe");
   pill.parentElement.append(probe);
-  const width = probe.scrollWidth;
+  // + the island's 1 px border on both sides, + 2 px for subpixel text widths.
+  const width = Math.ceil(probe.getBoundingClientRect().width) + 4;
   probe.remove();
   return Math.min(PILL_MAX, Math.max(PILL_MIN, Math.ceil(width / 8) * 8));
 }
@@ -501,8 +657,8 @@ function layerHeight(el) {
 function layout() {
   syncEdge();
   const lv = level(ui.state);
-  const edge = placement().edge;
-  const side = edge === "left" || edge === "right";
+  const p = placement();
+  const side = p.edge === "left" || p.edge === "right";
   const monitor = currentMonitor();
   const screenH = monitor ? (monitor.rect.bottom - monitor.rect.top) / (monitor.scaleFactor || 1) : window.screen?.availHeight || 900;
   document.documentElement.style.setProperty("--scroll-max", Math.max(160, Math.min(420, Math.round(screenH * 0.62) - 200)) + "px");
@@ -515,9 +671,8 @@ function layout() {
   let width;
   let height;
   if (lv < 0) {
-    const free = edge === "free";
-    width = free ? 14 : side ? HANDLE_THIN : HANDLE_LONG;
-    height = free ? 14 : side ? HANDLE_LONG : HANDLE_THIN;
+    width = side ? DOCK_THIN : DOCK_LONG;
+    height = side ? DOCK_LONG : DOCK_THIN;
   } else if (lv === 0) {
     width = side ? TAB_W : compactWidth();
     height = side ? TAB_H : PILL_H;
@@ -528,26 +683,28 @@ function layout() {
   const sh = $("sh");
   sh.style.setProperty("--island-w", width + "px");
   sh.style.setProperty("--island-h", height + "px");
-  const compactW = side ? TAB_W : lv === 0 ? width : lastCompactWidth;
   if (lv === 0 && !side) lastCompactWidth = width;
+  const m = marginsFor(p.edge, growDirection(p));
+  const mx = m.left + m.right;
+  const my = m.top + m.bottom;
   sizeWindow(
-    { width: width + 2 * MARGIN + 2, height: height + 2 * MARGIN + 2 },
-    { width: compactW + 2 * MARGIN + 2, height: (side ? TAB_H : PILL_H) + 2 * MARGIN + 2 },
+    { width: width + mx, height: height + my },
+    { width: (side ? TAB_W : lastCompactWidth) + mx, height: (side ? TAB_H : PILL_H) + my },
   );
 }
-let lastCompactWidth = PILL_MIN;
 
 function sizeWindow(size, compact) {
   const generation = ++moveGeneration;
   clearTimeout(shrinkHandle);
   const prev = lastSize || size;
+  // During a change the window holds both the old and the new shape.
   const union = { width: Math.max(prev.width, size.width), height: Math.max(prev.height, size.height) };
   lastSize = size;
   applyWindow(union, compact);
   if (union.width !== size.width || union.height !== size.height) {
     shrinkHandle = setTimeout(() => {
       if (generation === moveGeneration) applyWindow(size, compact);
-    }, prefersReducedMotion() ? 0 : MOTION_MS + 40);
+    }, reducedMotion() ? 0 : MOTION_MS + 40);
   }
 }
 
@@ -568,12 +725,90 @@ function applyWindow(size, compact) {
 }
 
 /* ------------------------------------------------------------------ */
-/* Rendering                                                           */
+/* Desktop integration: layer, fullscreen, global mouse                */
 /* ------------------------------------------------------------------ */
 
-function applyAccent() {
-  document.documentElement.style.setProperty("--accent", display().accent);
+let fullscreenHere = false;
+let onTop = null;
+
+/**
+ * desktop  behind other windows (Seelen's Desktop preset)
+ * top      always above other windows
+ * auto     above, but steps back while a fullscreen app has focus on the
+ *          same monitor (games, videos, presentations)
+ */
+async function applyLayer() {
+  if (!inSeelen) return;
+  const wanted = config.layer === "top" || (config.layer === "auto" && !fullscreenHere);
+  if (onTop === wanted) return;
+  onTop = wanted;
+  try {
+    await widget.window.setAlwaysOnTop(wanted);
+  } catch (error) {
+    console.warn("[StudyHub] layer change refused", error);
+    if (wanted) showStatus("Diese Seelen-Version lässt das Widget nicht über andere Fenster.", true);
+  }
 }
+
+function watchForeground() {
+  try {
+    subscribe(SeelenEvent.GlobalFocusChanged, ({ payload }) => {
+      const own = widget?.runtimeState?.hwnd;
+      if (own && (payload?.hwnd === own || payload?.ownerHwnd === own)) return;
+      const mon = currentMonitor();
+      const sameScreen = !payload?.monitor || !mon || payload.monitor === mon.id;
+      const wasFullscreen = fullscreenHere;
+      fullscreenHere = sameScreen && payload?.isFullscreened === true;
+      if (fullscreenHere && !wasFullscreen) dispatch("dock");
+      applyLayer();
+      if (config.dockOnMaximized && sameScreen && payload?.isMaximized && ui.state === "compact") dispatch("idle");
+      // Another app got focus: that is a click outside, even if we never had focus.
+      if (own && !drag.active && !filePicking && !pointerInside()) dispatch("outside");
+    });
+  } catch (error) {
+    console.warn("[StudyHub] focus events unavailable", error);
+  }
+}
+
+let mouseFrame = 0;
+function watchGlobalMouse() {
+  try {
+    subscribe(SeelenEvent.GlobalMouseMove, ({ payload }) => {
+      if (!Array.isArray(payload)) return;
+      globalMouse = { x: payload[0], y: payload[1], t: Date.now() };
+      if (mouseFrame) return; // one check per frame is plenty
+      mouseFrame = requestAnimationFrame(() => {
+        mouseFrame = 0;
+        onGlobalMouse();
+      });
+    });
+  } catch (error) {
+    console.warn("[StudyHub] global mouse unavailable", error);
+  }
+}
+
+function onGlobalMouse() {
+  if (!lastFrame || !globalMouse) return;
+  const scale = currentMonitor()?.scaleFactor || 1;
+  const wasInside = globalInside;
+  globalInside = isNear(lastFrame, globalMouse, 0);
+  if (ui.state === "docked") {
+    if (isNear(lastFrame, globalMouse, NEAR_PX * scale)) startWake();
+    else clearTimer("wake");
+    return;
+  }
+  if (globalInside) {
+    noteActivity();
+    clearTimer("hoverClose");
+    if (!wasInside) startHoverOpen();
+  } else if (wasInside) {
+    pointerGone();
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Rendering                                                           */
+/* ------------------------------------------------------------------ */
 
 function emptyRow(el, message) {
   const li = document.createElement("li");
@@ -691,6 +926,7 @@ function renderPill() {
   $("pill-short").textContent = content.short;
   $("pill").title = content.side ? content.text + " · " + content.side : content.text;
   $("pill").setAttribute("aria-label", "Study Hub: " + $("pill").title);
+  $("handle").setAttribute("aria-label", "Study Hub einblenden: " + $("pill").title);
   // A new message fades in; a ticking clock does not.
   if (changed && content.tone !== "live") {
     $("pill").classList.remove("swap");
@@ -701,7 +937,7 @@ function renderPill() {
 }
 
 function render() {
-  applyAccent();
+  applyLook();
   const d = display();
   const start = snapshot?.startHere;
   const startDays = start ? daysFrom(start) : null;
@@ -744,6 +980,7 @@ function render() {
 
 function renderFocus() {
   const app = appFocus(snapshot);
+  const d = durations();
   let seconds;
   let running;
   let progress;
@@ -761,13 +998,13 @@ function renderFocus() {
   } else {
     seconds = timer.remaining;
     running = timer.running;
-    const total = DURATIONS[timer.mode];
+    const total = d[timer.mode];
     progress = ((total - timer.remaining) / total) * 100;
     $("timer-mode").textContent = timer.running
       ? timer.mode === "focus" ? "Fokus läuft" : "Pause läuft"
       : timer.mode === "focus"
-        ? timer.remaining < total ? "Fokus pausiert" : minutes ? minutes + " Min heute" : "Bereit für 25 Min"
-        : "Pause, 5 Min";
+        ? timer.remaining < total ? "Fokus pausiert" : minutes ? minutes + " Min heute" : "Bereit für " + Math.round(total / 60) + " Min"
+        : "Pause, " + Math.round(total / 60) + " Min";
     toggle.dataset.icon = timer.running ? "pause" : "play";
     $("timer-toggle-label").textContent = timer.running ? "Timer pausieren" : timer.remaining < total ? "Fortsetzen" : "Fokus starten";
     $("timer-reset").hidden = !timer.running && timer.remaining === total && timer.mode === "focus";
@@ -778,6 +1015,8 @@ function renderFocus() {
   $("live").classList.toggle("running", running);
   $("timer-progress").style.setProperty("--value", Math.round(progress) + "%");
   $("timer-progress").setAttribute("aria-valuenow", String(Math.round(progress)));
+  // The docked bar fills with the running round.
+  $("sh").style.setProperty("--progress", running ? Math.round(progress) + "%" : "0%");
   // Only a different message can change the pill's width.
   if (renderPill() && ui.state === "compact") layout();
 }
@@ -810,7 +1049,7 @@ function showStatus(message, error = false) {
 }
 
 async function openApp(path = "") {
-  const url = appUrl + (path ? "#" + path : "");
+  const url = config.appUrl + (path ? "#" + path : "");
   if (inSeelen) {
     try {
       await invoke(SeelenCommand.OpenFile, { path: url });
@@ -822,12 +1061,23 @@ async function openApp(path = "") {
   window.open(url, "_blank", "noopener,noreferrer");
 }
 
+/** Opens Seelen's settings window, where position and behaviour live. */
+async function openSeelenSettings() {
+  try {
+    await invoke(SeelenCommand.TriggerWidget, { payload: { id: SeelenSettingsWidgetId } });
+    showStatus("Seelen-Einstellungen: Widgets › Study Hub.");
+  } catch (error) {
+    console.warn("[StudyHub] could not open Seelen settings", error);
+    showStatus("Seelen-Einstellungen bitte selbst öffnen: Widgets › Study Hub.", true);
+  }
+}
+
 /* ------------------------------------------------------------------ */
 /* Own timer (used when Study Hub's timer is not running)              */
 /* ------------------------------------------------------------------ */
 
 function saveTimer() {
-  write(TIMER_KEY, timer);
+  write(TIMER_KEY, { mode: timer.mode, remaining: timer.remaining, running: timer.running, endsAt: timer.endsAt });
 }
 
 function tick() {
@@ -836,7 +1086,7 @@ function tick() {
     if (timer.remaining === 0) {
       const done = timer.mode;
       const next = done === "focus" ? "break" : "focus";
-      timer = { mode: next, remaining: DURATIONS[next], running: false, endsAt: null };
+      timer = { mode: next, remaining: durations()[next], full: durations()[next], running: false, endsAt: null };
       saveTimer();
       renderFocus();
       const message = done === "focus" ? "Runde geschafft. Zeit für eine Pause." : "Pause vorbei. Bereit für die nächste Runde.";
@@ -873,7 +1123,7 @@ function toggleTimer() {
     timer.running = false;
     timer.endsAt = null;
   } else {
-    if (timer.remaining <= 0) timer.remaining = DURATIONS[timer.mode];
+    if (timer.remaining <= 0) timer.remaining = durations()[timer.mode];
     timer.running = true;
     timer.endsAt = Date.now() + timer.remaining * 1000;
     startTicking();
@@ -883,7 +1133,8 @@ function toggleTimer() {
 }
 
 function resetTimer() {
-  timer = { mode: "focus", remaining: DURATIONS.focus, running: false, endsAt: null };
+  const d = durations();
+  timer = { mode: "focus", remaining: d.focus, full: d.focus, running: false, endsAt: null };
   saveTimer();
   renderFocus();
   layout();
@@ -972,11 +1223,12 @@ $("open-app").addEventListener("click", () => openApp());
 $("timer-toggle").addEventListener("click", toggleTimer);
 $("timer-reset").addEventListener("click", resetTimer);
 $("pin").addEventListener("click", togglePin);
-$("hide").addEventListener("click", () => dispatch("hide"));
+$("dock").addEventListener("click", () => dispatch("dock"));
 $("move-screen").addEventListener("click", moveToNextMonitor);
+$("seelen-settings").addEventListener("click", openSeelenSettings);
 
 /* ------------------------------------------------------------------ */
-/* Refresh, preview, startup                                           */
+/* Refresh, preview, settings, startup                                 */
 /* ------------------------------------------------------------------ */
 
 /** Re-render on the chosen interval so "heute/morgen" and the stamp stay right. */
@@ -989,7 +1241,7 @@ function scheduleRefresh() {
       prunePending();
     }
     // Watchdog: a hover glance must never outlive the hover (e.g. a lost pointerleave).
-    if (ui.state === "preview" && ui.source === "hover" && !isHovered()) dispatch("hover-close");
+    if (ui.state === "preview" && ui.source === "hover" && !pointerInside()) dispatch("hover-close");
     render();
     if (appFocus(snapshot)) startTicking();
   }, display().refreshMinutes * 60000);
@@ -1007,7 +1259,8 @@ function announceUrgentOncePerDay() {
   announce(overdue ? overdue + " überfällig, " + (due.length - overdue) + " heute fällig." : due.length + " heute fällig.");
 }
 
-const LEGACY_STATES = { mini: "preview", full: "expanded" };
+const LEGACY_STATES = { mini: "preview", full: "expanded", hidden: "docked" };
+const STATE_NAMES = ["docked", "compact", "preview", "expanded"];
 
 // Preview inside Study Hub: the settings page sends its current data here.
 if (!inSeelen) {
@@ -1017,15 +1270,24 @@ if (!inSeelen) {
     if (msg?.type !== "studyhub:snapshot") return;
     try {
       snapshot = validateSnapshot(msg.snapshot);
+      alignIdleTimer();
       if (EDGES.includes(msg.edge)) previewEdge = msg.edge;
+      if (msg.look && typeof msg.look === "object") {
+        if (["soft", "strong", "none"].includes(msg.look.shadow)) config.shadow = msg.look.shadow;
+        if (typeof msg.look.hoverPeek === "boolean") config.hoverPeek = msg.look.hoverPeek;
+        if (Number.isFinite(msg.look.collapseMs) && msg.look.collapseMs >= 0) config.collapseMs = msg.look.collapseMs;
+        applyLook();
+      }
       const wanted = LEGACY_STATES[msg.state] || msg.state || (typeof msg.expanded === "boolean" ? (msg.expanded ? "expanded" : "compact") : null);
-      if (wanted && wanted !== ui.state) {
-        ui = { ...ui, state: wanted, source: wanted === "compact" || wanted === "hidden" ? null : "user" };
+      if (STATE_NAMES.includes(wanted) && wanted !== ui.state) {
+        ui = { ...ui, state: wanted, source: wanted === "compact" || wanted === "docked" ? null : "user" };
         clearAllTimers();
+        lastChangeAt = Date.now();
         syncDom();
       }
       render();
       scheduleRefresh();
+      if (ui.state === "compact") scheduleIdle();
       if (appFocus(snapshot)) startTicking();
     } catch (error) {
       showStatus(error.message, true);
@@ -1039,22 +1301,36 @@ window.addEventListener("beforeunload", () => {
   clearAllTimers();
 });
 
+const COLLAPSE = { 3: 3000, 5: 5000, 10: 10000, 30: 30000, never: 0 };
+
+/** Reads the Seelen settings of this widget; unknown values fall back to the defaults. */
 function applyConfig(raw) {
   try {
     const url = new URL(String(raw["app-url"] || DEFAULT_APP_URL));
-    appUrl = ["https:", "http:"].includes(url.protocol) ? url.href.replace(/\/$/, "") : DEFAULT_APP_URL;
+    config.appUrl = ["https:", "http:"].includes(url.protocol) ? url.href.replace(/\/$/, "") : DEFAULT_APP_URL;
   } catch {
-    appUrl = DEFAULT_APP_URL;
+    config.appUrl = DEFAULT_APP_URL;
   }
-  const edge = EDGES.includes(raw.position) ? raw.position : "top";
+  const pick = (value, allowed, fallback) => (allowed.includes(value) ? value : fallback);
   const offset = Number(raw["edge-offset"]);
   const gap = Number(raw["edge-gap"]);
-  const changed = edge !== config.edge || offset / 100 !== config.offset || gap !== config.gap;
-  config.edge = edge;
-  config.offset = Number.isFinite(offset) ? offset / 100 : 0.5;
+  const before = JSON.stringify([config.edge, config.offset, config.gap, config.monitorMode]);
+  config.edge = pick(raw.position, EDGES, "top");
+  config.offset = Number.isFinite(offset) ? Math.min(100, Math.max(0, offset)) / 100 : 0.5;
   config.gap = Number.isFinite(gap) ? gap : 12;
-  applyOnTop(raw["always-on-top"] === true);
-  if (changed && widgetReady) {
+  config.monitorMode = pick(raw.monitor, ["last", "primary"], "last");
+  config.collapseMs = COLLAPSE[String(raw["collapse-after"])] ?? 3000;
+  config.hoverPeek = raw["hover-preview"] !== false;
+  config.stayWhileTimer = raw["stay-while-timer"] !== false;
+  // Older installs had a single switch; it meant "always on top".
+  config.layer = pick(raw.layer, ["auto", "top", "desktop"], raw["always-on-top"] === true ? "top" : "auto");
+  config.dockOnMaximized = raw["dock-on-maximized"] === true;
+  config.shadow = pick(raw.shadow, ["soft", "strong", "none"], "soft");
+  config.motion = pick(raw.motion, ["system", "full", "reduced"], "system");
+  applyLook();
+  applyLayer();
+  if (ui.state === "compact") scheduleIdle();
+  if (before !== JSON.stringify([config.edge, config.offset, config.gap, config.monitorMode]) && widgetReady) {
     lastFrame = null;
     layout();
   }
@@ -1079,7 +1355,7 @@ async function loadMonitors() {
       // A monitor came or went: re-place from scratch, on the saved monitor
       // if it is back, else on the main one. Only the pill moves screens.
       lastFrame = null;
-      if (ui.state !== "compact" && ui.state !== "hidden") dispatch("outside");
+      if (ui.state !== "compact" && ui.state !== "docked") dispatch("outside");
       layout();
     });
   } catch (error) {
@@ -1088,16 +1364,14 @@ async function loadMonitors() {
   }
 }
 
-/** Click outside, even when the widget never had keyboard focus. */
-function watchGlobalFocus() {
+function watchPerformance() {
   try {
-    subscribe(SeelenEvent.GlobalFocusChanged, ({ payload }) => {
-      const own = widget?.runtimeState?.hwnd;
-      if (!own || drag.active || filePicking || isHovered()) return;
-      if (payload?.hwnd !== own && payload?.ownerHwnd !== own) dispatch("outside");
+    subscribe(SeelenEvent.StatePerformanceModeChanged, ({ payload }) => {
+      performanceExtreme = payload === "Extreme";
+      applyLook();
     });
   } catch (error) {
-    console.warn("[StudyHub] focus events unavailable", error);
+    console.warn("[StudyHub] performance events unavailable", error);
   }
 }
 
@@ -1111,21 +1385,10 @@ function watchMoves() {
     .catch((error) => console.warn("[StudyHub] move events unavailable", error));
 }
 
-let onTop = null;
-/** Optional: keep the island above other windows. Reports honestly if Seelen refuses. */
-async function applyOnTop(value) {
-  if (!inSeelen || onTop === value) return;
-  onTop = value;
-  try {
-    await widget.window.setAlwaysOnTop(value);
-  } catch (error) {
-    console.warn("[StudyHub] always on top not available", error);
-    if (value) showStatus("«Immer im Vordergrund» erlaubt diese Seelen-Version nicht.", true);
-  }
-}
-
 async function start() {
   snapshot = loadSnapshot();
+  timer = loadTimer();
+  timer.full = durations()[timer.mode];
   pending = loadPending();
   prunePending();
   syncDom();
@@ -1145,13 +1408,20 @@ async function start() {
     lastFrame = null;
     lastSize = null;
     layout();
-    watchGlobalFocus();
+    watchForeground();
+    watchGlobalMouse();
+    watchPerformance();
     watchMoves();
+    applyLayer();
     // A trigger from Seelen (a shortcut, if your Seelen version can bind one
     // to this widget) toggles the mini app.
-    widget.onTrigger(() => dispatch("hotkey"));
+    widget.onTrigger(() => {
+      dispatch("hotkey");
+      if (ui.state === "expanded") requestKeyboard();
+    });
     await widget.ready();
     console.info("[StudyHub] widget ready", VERSION);
+    scheduleIdle();
     announceUrgentOncePerDay();
   } catch (error) {
     console.error("[StudyHub] widget start failed", error);

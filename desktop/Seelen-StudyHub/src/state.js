@@ -1,8 +1,9 @@
 /**
  * The companion's state machine. Pure: no DOM, no timers, no Seelen.
  *
- *   hidden    a thin handle at the edge; hover or click brings the pill back
- *   compact   the pill, always there while enabled
+ *   docked    a short status bar at the edge; the companion's resting state
+ *             after a few seconds without interaction, or when put away
+ *   compact   the pill
  *   preview   pill + a short glance, opened by hover or by an event
  *   expanded  the mini app, opened on purpose (click, key, trigger)
  *
@@ -16,13 +17,16 @@
  * skip work with a cheap identity check.
  */
 
-export const STATES = ["hidden", "compact", "preview", "expanded"];
+export const STATES = ["docked", "compact", "preview", "expanded"];
 const LEVELS = ["compact", "preview", "expanded"];
+
+/** Events a resting mouse can cause. They respect a short dwell time (see index.js). */
+export const HOVER_EVENTS = new Set(["hover-open", "hover-close", "wake", "idle"]);
 
 export function createUi(saved) {
   const pinned = saved?.pinned === true;
   // Only a pinned panel comes back after a restart. Anything else starts as
-  // the pill, so a crash can never leave the island stuck open or hidden.
+  // the pill (and docks after the idle delay), so nothing stays stuck open.
   const state = pinned && saved?.state === "expanded" ? "expanded" : "compact";
   return { state, source: state === "expanded" ? "user" : null, pinned };
 }
@@ -33,7 +37,7 @@ export function persistable(ui) {
 }
 
 function to(ui, state, source = "user", extra = {}) {
-  const next = { ...ui, ...extra, state, source: state === "compact" || state === "hidden" ? null : source };
+  const next = { ...ui, ...extra, state, source: state === "compact" || state === "docked" ? null : source };
   if (next.state === ui.state && next.source === ui.source && next.pinned === ui.pinned) return ui;
   return next;
 }
@@ -53,7 +57,7 @@ export function transition(ui, event, options = {}) {
     case "pill":
       // The pill is the one big toggle: open the app, or put it away.
       if (state === "expanded") return to(ui, "compact");
-      if (state === "hidden") return to(ui, "compact");
+      if (state === "docked") return to(ui, "compact");
       return to(ui, "expanded", "user");
     case "open":
       return to(ui, "expanded", "user");
@@ -61,18 +65,23 @@ export function transition(ui, event, options = {}) {
       if (state === "expanded" && pinned) return ui;
       return state === "expanded" || state === "preview" ? to(ui, "compact") : ui;
     case "escape":
-      // One level per press: panel or glance -> pill -> handle.
+      // One level per press: panel or glance -> pill -> bar.
       if (state === "expanded" || state === "preview") return to(ui, "compact");
-      if (state === "compact") return to(ui, "hidden", null, { pinned: false });
+      if (state === "compact") return to(ui, "docked", null, { pinned: false });
       return ui;
     case "hotkey":
       return state === "expanded" ? to(ui, "compact") : to(ui, "expanded", "user");
-    case "hide":
-      return to(ui, "hidden", null, { pinned: false });
-    case "reveal":
-      return state === "hidden" ? to(ui, "compact") : ui;
+    case "dock":
+      // Put away on purpose (button, key).
+      return to(ui, "docked", null, { pinned: false });
+    case "idle":
+      // Nobody touched the pill for a while: rest at the edge. Never from an
+      // open state and never while pinned.
+      return state === "compact" && !pinned ? to(ui, "docked") : ui;
+    case "wake":
+      return state === "docked" ? to(ui, "compact") : ui;
     case "announce":
-      return state === "compact" ? to(ui, "preview", "announce") : ui;
+      return state === "compact" || state === "docked" ? to(ui, "preview", "announce") : ui;
     case "announce-end":
       return state === "preview" && source === "announce" ? to(ui, "compact") : ui;
     case "watched":
@@ -83,7 +92,7 @@ export function transition(ui, event, options = {}) {
       return to(ui, "expanded", "user", { pinned: true });
     case "step-up":
     case "step-down": {
-      if (state === "hidden") return event === "step-down" ? to(ui, "compact") : ui;
+      if (state === "docked") return event === "step-down" ? to(ui, "compact") : ui;
       const level = LEVELS.indexOf(state) + (event === "step-down" ? 1 : -1);
       if (level < 0 || level >= LEVELS.length) return ui;
       return to(ui, LEVELS[level], "user");
@@ -93,7 +102,18 @@ export function transition(ui, event, options = {}) {
   }
 }
 
-/** How far open the island is: hidden -1, compact 0, preview 1, expanded 2. */
+/** How far open the island is: docked -1, compact 0, preview 1, expanded 2. */
 export function level(state) {
   return STATES.indexOf(state) - 1;
+}
+
+/**
+ * Whether the pill may dock now. Pure so the rules are testable:
+ * not while open, pinned, under the mouse, or (optionally) while a timer runs.
+ */
+export function mayDock({ ui, delayMs, pointerInside, timerRunning, stayWhileTimer }) {
+  if (!Number.isFinite(delayMs) || delayMs <= 0) return false;
+  if (ui.state !== "compact" || ui.pinned || pointerInside) return false;
+  if (timerRunning && stayWhileTimer) return false;
+  return true;
 }

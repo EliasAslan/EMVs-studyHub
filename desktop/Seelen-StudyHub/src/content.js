@@ -66,6 +66,21 @@ function cleanFocus(raw) {
     durationMs: num(raw.durationMs),
     minutesToday: Math.max(0, Math.round(num(raw.minutesToday) || 0)),
     task: text(raw.task) || null,
+    workMinutes: minutes(raw.workMinutes, 5, 120),
+    breakMinutes: minutes(raw.breakMinutes, 1, 60),
+  };
+}
+
+function minutes(value, min, max) {
+  return Number.isFinite(value) && value >= min && value <= max ? Math.round(value) : null;
+}
+
+/** Focus and break length in seconds: Study Hub's Pomodoro settings, else 25/5. */
+export function durationsFor(snapshot) {
+  const f = snapshot?.focus;
+  return {
+    focus: (f?.workMinutes || DURATIONS.focus / 60) * 60,
+    break: (f?.breakMinutes || DURATIONS.break / 60) * 60,
   };
 }
 
@@ -211,7 +226,7 @@ export function pillContent({ snapshot, timer, pin = "auto", now = new Date() })
   const left = cl && cl.total ? cl.total - cl.done : due.length;
 
   if (pin === "focus") {
-    const idle = timer || { mode: "focus", remaining: DURATIONS.focus };
+    const idle = timer || { mode: "focus", remaining: durationsFor(snapshot).focus };
     return { tone: "calm", text: idle.mode === "break" ? "Pause bereit" : "Fokus bereit", side: clock(idle.remaining), short: clock(idle.remaining) };
   }
   if (pin === "exam") {

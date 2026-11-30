@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createUi, persistable, transition, STATES } from '../desktop/Seelen-StudyHub/src/state.js';
+import { createUi, persistable, transition, mayDock, STATES } from '../desktop/Seelen-StudyHub/src/state.js';
 import {
   frameFor,
   growDirection,
@@ -8,11 +8,13 @@ import {
   pickMonitor,
   placementAfterDrag,
   TASKBAR,
+  marginsFor,
+  isNear,
 } from '../desktop/Seelen-StudyHub/src/placement.js';
-import { checklistRows, pendingChanges, pillContent, validateSnapshot, widgetActionsPath } from '../desktop/Seelen-StudyHub/src/content.js';
+import { checklistRows, durationsFor, pendingChanges, pillContent, validateSnapshot, widgetActionsPath } from '../desktop/Seelen-StudyHub/src/content.js';
 import { parseWidgetActions, planWidgetActions } from '../src/lib/data/widgetActions.js';
 
-const EVENTS = ['hover-open', 'hover-close', 'pill', 'open', 'outside', 'escape', 'hotkey', 'hide', 'reveal', 'announce', 'announce-end', 'watched', 'pin', 'step-up', 'step-down', 'nonsense'];
+const EVENTS = ['hover-open', 'hover-close', 'pill', 'open', 'outside', 'escape', 'hotkey', 'dock', 'idle', 'wake', 'announce', 'announce-end', 'watched', 'pin', 'step-up', 'step-down', 'nonsense'];
 
 const at = (state, source = null, pinned = false) => ({ state, source, pinned });
 
@@ -37,26 +39,44 @@ describe('companion state machine', () => {
     expect(transition(at('preview', 'hover'), 'outside').state).toBe('compact');
   });
 
-  it('steps back one level per Escape, down to the handle', () => {
+  it('steps back one level per Escape, down to the bar', () => {
     let ui = at('expanded', 'user', true);
     ui = transition(ui, 'escape');
     expect(ui.state).toBe('compact');
     ui = transition(ui, 'escape');
-    expect(ui).toMatchObject({ state: 'hidden', pinned: false });
+    expect(ui).toMatchObject({ state: 'docked', pinned: false });
     expect(transition(ui, 'escape')).toBe(ui);
-    expect(transition(ui, 'reveal').state).toBe('compact');
+    expect(transition(ui, 'wake').state).toBe('compact');
     expect(transition(ui, 'pill').state).toBe('compact');
   });
 
+  it('docks only the plain pill when idle', () => {
+    expect(transition(at('compact'), 'idle').state).toBe('docked');
+    expect(transition(at('compact', null, true), 'idle').state).toBe('compact');
+    expect(transition(at('preview', 'hover'), 'idle').state).toBe('preview');
+    expect(transition(at('expanded', 'user'), 'idle').state).toBe('expanded');
+    expect(transition(at('docked'), 'announce')).toMatchObject({ state: 'preview', source: 'announce' });
+  });
+
+  it('decides when the pill may rest', () => {
+    const base = { ui: at('compact'), delayMs: 3000, pointerInside: false, timerRunning: false, stayWhileTimer: true };
+    expect(mayDock(base)).toBe(true);
+    expect(mayDock({ ...base, delayMs: 0 })).toBe(false);
+    expect(mayDock({ ...base, pointerInside: true })).toBe(false);
+    expect(mayDock({ ...base, timerRunning: true })).toBe(false);
+    expect(mayDock({ ...base, timerRunning: true, stayWhileTimer: false })).toBe(true);
+    expect(mayDock({ ...base, ui: at('expanded', 'user') })).toBe(false);
+    expect(mayDock({ ...base, ui: at('compact', null, true) })).toBe(false);
+  });
+
   it('toggles with the hotkey from any state', () => {
-    expect(transition(at('hidden'), 'hotkey').state).toBe('expanded');
+    expect(transition(at('docked'), 'hotkey').state).toBe('expanded');
     expect(transition(at('preview', 'hover'), 'hotkey').state).toBe('expanded');
     expect(transition(at('expanded', 'user'), 'hotkey').state).toBe('compact');
   });
 
   it('announces only from the plain pill and only closes its own announcement', () => {
     expect(transition(at('compact'), 'announce')).toMatchObject({ state: 'preview', source: 'announce' });
-    expect(transition(at('hidden'), 'announce').state).toBe('hidden');
     expect(transition(at('expanded', 'user'), 'announce').state).toBe('expanded');
     expect(transition(at('preview', 'hover'), 'announce-end').state).toBe('preview');
     expect(transition(at('preview', 'announce'), 'watched').source).toBe('hover');
@@ -82,15 +102,15 @@ describe('companion state machine', () => {
     for (let i = 0; i < 5000; i++) {
       ui = transition(ui, EVENTS[Math.floor(random() * EVENTS.length)], { hoverPeek: random() > 0.2 });
       expect(STATES).toContain(ui.state);
-      if (ui.state === 'compact' || ui.state === 'hidden') expect(ui.source).toBeNull();
-      if (ui.state === 'hidden') expect(ui.pinned).toBe(false);
+      if (ui.state === 'compact' || ui.state === 'docked') expect(ui.source).toBeNull();
+      if (ui.state === 'docked') expect(ui.pinned).toBe(false);
     }
   });
 
   it('only brings a pinned panel back after a restart', () => {
     expect(createUi(persistable(at('expanded', 'user', true))).state).toBe('expanded');
     expect(createUi(persistable(at('expanded', 'user', false))).state).toBe('compact');
-    expect(createUi(persistable(at('hidden'))).state).toBe('compact');
+    expect(createUi(persistable(at('docked'))).state).toBe('compact');
     expect(createUi({ state: 'expanded', pinned: 'yes' }).state).toBe('compact');
   });
 });
@@ -150,6 +170,22 @@ describe('companion placement', () => {
     expect(open.bottom).toBe(pill.bottom);
     const high = { edge: 'free', anchorX: 0.5, anchorY: 0.1 };
     expect(frameFor(high, primary, { width: 356, height: 400 }, compact).top).toBe(frameFor(high, primary, compact, compact).top);
+  });
+
+  it('leaves room for the shadow away from the edge', () => {
+    const top = marginsFor('top');
+    expect(top.bottom).toBeGreaterThan(top.top);
+    const left = marginsFor('left');
+    expect(left.right).toBeGreaterThan(left.left);
+    expect(marginsFor('free', 'up').top).toBeGreaterThan(marginsFor('free', 'down').top);
+  });
+
+  it('knows when the mouse is near the bar', () => {
+    const frame = { left: 100, top: 0, right: 160, bottom: 20 };
+    expect(isNear(frame, { x: 130, y: 10 })).toBe(true);
+    expect(isNear(frame, { x: 130, y: 40 })).toBe(false);
+    expect(isNear(frame, { x: 130, y: 40 }, 24)).toBe(true);
+    expect(isNear(null, { x: 1, y: 1 })).toBe(false);
   });
 
   it('turns a drag into anchor fractions on the monitor it landed on', () => {
@@ -212,6 +248,12 @@ describe('companion content', () => {
     expect(pillContent({ snapshot: snap(), pin: 'tasks', now: NOW }).text).toBe('4 offen');
     expect(pillContent({ snapshot: snap(), pin: 'focus', now: NOW }).side).toBe('25:00');
     expect(pillContent({ snapshot: snap({ nextExam: null }), pin: 'exam', now: NOW }).text).toBe('Keine Prüfung geplant');
+  });
+
+  it('uses the Pomodoro length from Study Hub', () => {
+    expect(durationsFor(snap({ focus: { workMinutes: 50, breakMinutes: 10 } }))).toEqual({ focus: 3000, break: 600 });
+    expect(durationsFor(snap())).toEqual({ focus: 1500, break: 300 });
+    expect(durationsFor(null)).toEqual({ focus: 1500, break: 300 });
   });
 
   it('asks for data when there is none', () => {

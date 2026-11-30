@@ -39,6 +39,10 @@
   import Icon from '../components/Icon.svelte';
   import NumberStepper from '../components/NumberStepper.svelte';
   import ColorPicker from '../components/ColorPicker.svelte';
+  import SettingsLayout from '../components/SettingsLayout.svelte';
+  import { categoryForSection, categoryHref } from '../data/settingsNav.js';
+  import { getPomodoroPrefs, subscribePomodoro, updatePomodoroPrefs, notificationStatus, requestNotificationPermission } from '../services/pomodoroEngine.js';
+  import { copyWidgetSnapshot } from '../services/widgetSnapshot.js';
 
   let importInput;
   let resetOpen = false;
@@ -120,7 +124,12 @@
   let scheduleOpen = true;
   let lessonFormOpen = false;
   let widgetsOpen = false;
-  let remindersOpen = false;
+  let remindersOpen = true;
+
+  // One page per category (see data/settingsNav.js).
+  // An old link (?section=) decides the page itself, so it never depends on
+  // the route store updating mid-render.
+  $: category = ($route.query?.section && categoryForSection($route.query.section)) || $route.section || 'overview';
 
   function goToSection(id) {
     activeSection = id;
@@ -131,10 +140,11 @@
   $: if ($route.name === 'settings' && $route.query?.section) revealSection($route.query.section);
 
   async function revealSection(id) {
-    if (id === 'settings-desktop-widgets') widgetsOpen = true;
     if (id === 'settings-email') remindersOpen = true;
     if (id === 'settings-schedule') scheduleOpen = true;
-    replacePath('/settings');
+    // Old links (#/settings?section=...) land on the page that holds the card.
+    const target = categoryForSection(id);
+    replacePath(target ? categoryHref(target).slice(1) : '/settings');
     await tick();
     const el = document.getElementById(id);
     if (!el) return;
@@ -309,6 +319,149 @@
     aiProbed = true;
     probeAi();
   }
+
+  /* ---------- Lernen: Fokus und Pomodoro (same store as the Focus page) ---------- */
+  const ROUND_LENGTHS = [15, 25, 30, 45, 50, 60];
+  let focusPrefs = getPomodoroPrefs();
+  let notifyStatus = 'default';
+  $: roundMinutes = Number(focusPrefs.workMinutes) || 25;
+
+  function setRound(minutes) {
+    focusPrefs = updatePomodoroPrefs({ workMinutes: minutes });
+  }
+
+  async function askNotify() {
+    try {
+      notifyStatus = await requestNotificationPermission();
+    } catch {
+      notifyStatus = notificationStatus();
+    }
+  }
+
+  /* ---------- Darstellung: presets ---------- */
+  const DESIGN_PRESETS = [
+    { id: 'standard', label: 'Standard', text: 'Hell, Blau, Zen', theme: 'light', accent: 'blue', layout: 'zen' },
+    { id: 'night', label: 'Nacht', text: 'Dunkel, Indigo, Zen', theme: 'dark', accent: 'indigo', layout: 'zen' },
+    { id: 'graphite', label: 'Graphit', text: 'System, Graphit, Klassisch', theme: 'system', accent: 'ink', layout: 'classic' },
+    { id: 'warm', label: 'Warm', text: 'Hell, Ocker, Klassisch', theme: 'light', accent: 'ochre', layout: 'classic' },
+  ];
+  $: activePreset = DESIGN_PRESETS.find((p) => p.theme === settings.theme && p.accent === (settings.accent || 'ink') && p.layout === $layoutPref.mode)?.id || null;
+
+  function applyPreset(preset) {
+    const before = { settings: { theme: settings.theme, accent: settings.accent }, layout: $layoutPref };
+    updateSettings({ theme: preset.theme, accent: preset.accent });
+    layoutPref.set({ mode: preset.layout });
+    toast(`Voreinstellung «${preset.label}»`, {
+      action: {
+        label: 'Rückgängig',
+        fn: () => {
+          updateSettings(before.settings);
+          layoutPref.set(before.layout);
+        },
+      },
+    });
+  }
+
+  /* ---------- Übersicht ---------- */
+  let widgetVersion = null;
+
+  async function copyForWidget() {
+    try {
+      await copyWidgetSnapshot();
+      toast('Daten kopiert. Im Widget jetzt Strg+V drücken.');
+    } catch {
+      toast('Kopieren nicht erlaubt. Unter Desktop-Widget als Datei speichern.');
+    }
+  }
+
+  const THEME_LABELS = { light: 'Hell', dark: 'Dunkel', system: 'System' };
+  $: backupDue = settings.changeCount >= 25;
+  $: overviewRows = [
+    {
+      id: 'appearance',
+      icon: 'palette',
+      title: 'Darstellung',
+      detail: `${THEME_LABELS[settings.theme] || 'System'} · ${currentAccent.label} · ${$layoutPref.mode === 'classic' ? 'Klassisch' : 'Zen'}`,
+      tone: 'neutral',
+    },
+    {
+      id: 'data',
+      icon: 'database',
+      title: 'Synchronisierung',
+      detail: !$cloud.configured
+        ? 'Cloud nicht eingerichtet. Daten bleiben auf diesem Gerät.'
+        : !signedIn
+          ? 'Nicht angemeldet. Daten bleiben auf diesem Gerät.'
+          : $cloud.lastError
+            ? $cloud.lastError.title
+            : `${syncStateLabel} · zuletzt ${$cloud.lastSynced}`,
+      tone: $cloud.lastError ? 'error' : signedIn ? 'ok' : 'neutral',
+      action: signedIn && $cloud.online ? { label: $cloud.syncing ? 'Läuft…' : 'Jetzt synchronisieren', fn: () => syncNow(true), disabled: $cloud.syncing } : null,
+    },
+    {
+      id: 'data',
+      icon: 'file',
+      title: 'Backup',
+      detail: backupDue ? `${settings.changeCount} Änderungen seit dem letzten Backup` : `Zuletzt: ${lastExport}`,
+      tone: backupDue && !signedIn ? 'warn' : 'neutral',
+      action: { label: busy ? 'Exportiert…' : 'Exportieren', fn: doExport, disabled: busy },
+    },
+    {
+      id: 'study',
+      icon: 'focus',
+      title: 'Fokus',
+      detail: `${roundMinutes} Min pro Runde · Ton ${focusPrefs.sound === false ? 'aus' : 'an'}`,
+      tone: 'neutral',
+    },
+    {
+      id: 'schedule',
+      icon: 'calendar',
+      title: 'Stundenplan',
+      detail: lessons.length ? `${lessons.length} ${lessons.length === 1 ? 'Lektion' : 'Lektionen'} pro Woche` : 'Noch keine Lektionen',
+      tone: 'neutral',
+    },
+    {
+      id: 'notifications',
+      icon: 'bell',
+      title: 'Erinnerungen',
+      detail: remindersOptIn ? 'E-Mail-Erinnerungen an' : 'Aus',
+      tone: remindersOptIn ? 'ok' : 'neutral',
+    },
+    {
+      id: 'widget',
+      icon: 'monitor',
+      title: 'Desktop-Widget',
+      detail: widgetVersion ? `Seelen-Widget ${widgetVersion} · Daten per Kopieren` : 'Seelen UI oder Rainmeter',
+      tone: 'neutral',
+      action: { label: 'Daten kopieren', fn: copyForWidget },
+    },
+    {
+      id: 'ai',
+      icon: 'sparkle',
+      title: 'Lokale KI',
+      detail: ai.enabled ? `An · ${ai.model || 'kein Modell'}` : 'Aus',
+      tone: ai.enabled ? (aiStatusKind === 'error' ? 'error' : 'ok') : 'neutral',
+    },
+  ];
+  $: navStatus = {
+    data: $cloud.lastError ? 'error' : backupDue && !signedIn ? 'warn' : signedIn ? 'ok' : null,
+    notifications: remindersOptIn ? 'ok' : null,
+    ai: ai.enabled ? (aiStatusKind === 'error' ? 'error' : 'ok') : null,
+  };
+
+  onMount(() => {
+    notifyStatus = notificationStatus();
+    const stopFocus = subscribePomodoro((detail) => {
+      if (detail.prefs) focusPrefs = detail.prefs;
+    });
+    fetch('/seelen/version.json', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        widgetVersion = data?.version || null;
+      })
+      .catch(() => {});
+    return () => stopFocus();
+  });
 
   onMount(() => {
     const timer = setInterval(() => (now = new Date()), 60_000);
@@ -626,53 +779,54 @@
   }
 </script>
 
-<div class="page">
-  <header class="page-head">
-    <div>
-      <h1>Einstellungen</h1>
-    </div>
-  </header>
-
-  <nav class="subnav" aria-label="Einstellungsbereiche">
-    {#each sectionLinks as [id, label] (id)}
-      <a
-        href={`#${id}`}
-        class:active={activeSection === id}
-        aria-current={activeSection === id ? 'location' : undefined}
-        on:click|preventDefault={() => goToSection(id)}
-      >{label}</a>
-    {/each}
-    <button class="subnav-help" type="button" on:click={openShortcuts} title="Tastaturkürzel anzeigen" aria-label="Tastaturkürzel anzeigen">
-      <Icon name="keyboard" size={15} />
-    </button>
-  </nav>
-
-  <section class="card section" id="settings-programs" aria-labelledby="programs-title">
-    <div class="section-title">
-      <h2 id="programs-title">Programme</h2>
-      <span class="hint">EMVs und BM</span>
-    </div>
-    <div class="program-list">
-      {#each programs as program (program.id)}
-        <div class="program-row">
-          <span class="dot" style:--dot={program.accent} aria-hidden="true"></span>
-          <span class="program-text">
-            <span class="program-name">{program.name}</span>
-            <span class="program-code mono">{program.code}</span>
-          </span>
-          <button class="btn btn-sm btn-ghost" type="button" on:click={() => openProgram(program)}>
-            <Icon name="edit" size={14} /> Bearbeiten
-          </button>
-        </div>
+<div class="page settings-page">
+<SettingsLayout active={category} status={navStatus}>
+  {#if category === 'overview'}
+  <section class="card section" id="settings-overview" aria-label="Status">
+    <ul class="status-list">
+      {#each overviewRows as row (row.title)}
+        <li class="status-row">
+          <span class="status-icon {row.tone}" aria-hidden="true"><Icon name={row.icon} size={16} /></span>
+          <a class="status-text" href={categoryHref(row.id)}>
+            <strong>{row.title}</strong>
+            <span>{row.detail}</span>
+          </a>
+          {#if row.action}
+            <button class="btn btn-sm" type="button" on:click={row.action.fn} disabled={row.action.disabled}>{row.action.label}</button>
+          {/if}
+          <a class="status-go" href={categoryHref(row.id)} aria-label={`${row.title} öffnen`}><Icon name="chevronRight" size={16} /></a>
+        </li>
       {/each}
-    </div>
+    </ul>
   </section>
-
+  {:else if category === 'appearance'}
   <section class="card section compact-section" id="settings-theme" aria-labelledby="theme-title">
     <div class="section-title">
-      <h2 id="theme-title">Darstellung</h2>
+      <h2 id="theme-title">Thema und Farbe</h2>
       <span class="hint">Hell, dunkel oder automatisch</span>
     </div>
+    <div class="preset-row" role="group" aria-label="Voreinstellungen">
+      {#each DESIGN_PRESETS as preset (preset.id)}
+        <button class="preset" class:active={activePreset === preset.id} type="button" aria-pressed={activePreset === preset.id} on:click={() => applyPreset(preset)}>
+          <span class="preset-swatch {preset.theme}" style:--swatch={accentOptions.find((a) => a.value === preset.accent)?.swatch} aria-hidden="true"><i></i></span>
+          <span class="preset-text"><strong>{preset.label}</strong><span>{preset.text}</span></span>
+        </button>
+      {/each}
+    </div>
+
+    <figure class="live-preview {$layoutPref.mode}" aria-label="Vorschau mit der aktuellen Darstellung">
+      <span class="lp2-side">
+        <i class="lp2-brand"></i>
+        <i class="lp2-nav active"></i><i class="lp2-nav"></i><i class="lp2-nav"></i>
+      </span>
+      <span class="lp2-main">
+        <span class="lp2-head"><b>Heute</b><em>Fokus starten</em></span>
+        <span class="lp2-card"><i class="lp2-check on"></i><span>Aufsatz Geschichte</span></span>
+        <span class="lp2-card"><i class="lp2-check"></i><span>Vokabeln Englisch</span></span>
+      </span>
+      <figcaption>Live mit deiner Auswahl</figcaption>
+    </figure>
+
     <div class="theme-grid">
       <div class="segmented" role="group" aria-label="Design wählen" style:--seg-index={['light', 'dark', 'system'].indexOf(settings.theme)}>
       {#each [{ value: 'light', label: 'Hell' }, { value: 'dark', label: 'Dunkel' }, { value: 'system', label: 'System' }] as option (option.value)}
@@ -745,61 +899,76 @@
     </div>
   </section>
 
-  <section class="card section" id="settings-ai" aria-labelledby="ai-title">
+  {:else if category === 'study'}
+  <section class="card section" id="settings-programs" aria-labelledby="programs-title">
     <div class="section-title">
-      <h2 id="ai-title">Lokale KI</h2>
-      <span class="hint">optional</span>
+      <h2 id="programs-title">Programme</h2>
+      <span class="hint">EMVs und BM</span>
     </div>
-    <label class="check-row">
-      <input type="checkbox" checked={ai.enabled} on:change={toggleAi} />
-      Lokale KI verwenden
-    </label>
-    {#if !ai.enabled}
-      <p class="muted small">Die KI bleibt aus, bis du sie hier aktivierst. Es wird nichts gesendet.</p>
-    {:else}
-      <div class="ai-grid">
-        <label class="field">
-          <span>Adresse</span>
-          <input class="input" bind:value={aiBase} on:change={saveAiBase} placeholder="http://localhost:11434" />
-        </label>
-        <label class="field">
-          <span>Modell</span>
-          <select class="select" bind:value={aiModel} on:change={() => saveAiSettings({ model: aiModel })}>
-            {#each aiModelOptions as name (name)}
-              <option value={name}>{name}</option>
-            {/each}
-          </select>
-        </label>
-        <label class="field">
-          <span>Kontextfenster</span>
-          <NumberStepper
-            bind:value={aiNumCtx}
-            min={1024}
-            max={32768}
-            step={1024}
-            label="Kontextfenster"
-            on:change={() => saveAiSettings({ numCtx: Number(aiNumCtx) })}
-          />
-        </label>
-      </div>
-      {#if !aiIsLocal}
-        <p class="ai-warn">Nicht lokal: Daten gehen an dieses Gerät im Netzwerk.</p>
-      {/if}
-      <div class="ai-actions">
-        <button class="btn btn-sm" type="button" on:click={testAiConnection} disabled={aiBusy || aiRefreshing}>
-          {aiBusy || aiRefreshing ? 'Prüfe…' : 'Verbindung testen'}
-        </button>
-        <button class="btn btn-sm btn-ghost" type="button" on:click={() => { aiProbed = true; probeAi(); }} disabled={aiBusy || aiRefreshing}>
-          Modelle aktualisieren
-        </button>
-      </div>
-      {#if aiStatus}
-        <p class="ai-status" class:ok={aiStatusKind === 'ok'} class:error={aiStatusKind === 'error'} role="status">{aiStatus}</p>
-      {/if}
-      <p class="muted small">Diese Einstellungen bleiben auf diesem Gerät.</p>
-    {/if}
+    <div class="program-list">
+      {#each programs as program (program.id)}
+        <div class="program-row">
+          <span class="dot" style:--dot={program.accent} aria-hidden="true"></span>
+          <span class="program-text">
+            <span class="program-name">{program.name}</span>
+            <span class="program-code mono">{program.code}</span>
+          </span>
+          <button class="btn btn-sm btn-ghost" type="button" on:click={() => openProgram(program)}>
+            <Icon name="edit" size={14} /> Bearbeiten
+          </button>
+        </div>
+      {/each}
+    </div>
   </section>
 
+  <section class="card section" id="settings-focus" aria-labelledby="focus-title">
+    <div class="section-title">
+      <h2 id="focus-title">Fokus und Pomodoro</h2>
+      <span class="hint">auch im Desktop-Widget</span>
+    </div>
+    <div class="setting-rows">
+      <div class="setting-row">
+        <span class="setting-text"><strong id="round-label">Länge einer Runde</strong><span>Gilt für Fokus und den Timer im Widget</span></span>
+        <div class="chip-row" role="group" aria-labelledby="round-label">
+          {#each ROUND_LENGTHS as minutes (minutes)}
+            <button class="chip" type="button" aria-pressed={roundMinutes === minutes} on:click={() => setRound(minutes)}>{minutes}</button>
+          {/each}
+        </div>
+      </div>
+      <div class="setting-row">
+        <label class="setting-text" for="long-break"><strong>Lange Pause nach</strong><span>Danach empfiehlt Fokus eine längere Pause</span></label>
+        <select id="long-break" class="select setting-select" value={focusPrefs.longBreakEvery || 4} on:change={(e) => (focusPrefs = updatePomodoroPrefs({ longBreakEvery: Number(e.target.value) }))}>
+          {#each [2, 3, 4, 6] as rounds (rounds)}<option value={rounds}>{rounds} Runden</option>{/each}
+        </select>
+      </div>
+      <label class="setting-row">
+        <span class="setting-text"><strong>Ton am Ende</strong><span>Ein kurzer Klang, wenn eine Runde oder Pause endet</span></span>
+        <input class="switch" type="checkbox" checked={focusPrefs.sound !== false} on:change={(e) => (focusPrefs = updatePomodoroPrefs({ sound: e.target.checked }))} />
+      </label>
+      <label class="setting-row">
+        <span class="setting-text"><strong>Pause automatisch starten</strong><span>Nach einer Runde läuft die Pause gleich los</span></span>
+        <input class="switch" type="checkbox" checked={focusPrefs.autoStartBreak === true} on:change={(e) => (focusPrefs = updatePomodoroPrefs({ autoStartBreak: e.target.checked }))} />
+      </label>
+      <label class="setting-row">
+        <span class="setting-text"><strong>Verlauf anzeigen</strong><span>Statistik der letzten Tage auf der Fokus-Seite</span></span>
+        <input class="switch" type="checkbox" checked={focusPrefs.showStatistics !== false} on:change={(e) => (focusPrefs = updatePomodoroPrefs({ showStatistics: e.target.checked }))} />
+      </label>
+      <div class="setting-row">
+        <span class="setting-text"><strong>Browser-Benachrichtigungen</strong><span>Melden das Ende einer Runde, auch in einem anderen Tab</span></span>
+        {#if notifyStatus === 'granted'}
+          <span class="badge is-on"><span class="sync-dot" aria-hidden="true"></span>aktiv</span>
+        {:else if notifyStatus === 'denied'}
+          <span class="badge">im Browser blockiert</span>
+        {:else if notifyStatus === 'unsupported'}
+          <span class="badge">nicht verfügbar</span>
+        {:else}
+          <button class="btn btn-sm" type="button" on:click={askNotify}>Erlauben</button>
+        {/if}
+      </div>
+    </div>
+    <p class="muted small">Diese Werte bleiben auf diesem Gerät.</p>
+  </section>
+  {:else if category === 'schedule'}
   <section class="card section" id="settings-schedule" aria-labelledby="schedule-title">
     <div class="section-title">
       <h2 id="schedule-title">Stundenplan</h2>
@@ -985,90 +1154,7 @@
     {/if}
   </section>
 
-  <section class="card section" id="settings-data" aria-labelledby="backup-title">
-    <div class="section-title">
-      <h2 id="backup-title">Backup</h2>
-      <span class="hint">Zuletzt: {lastExport}</span>
-    </div>
-    <p class="muted small">
-      JSON enthält alle Daten. Dateien (PDF, Fotos) bleiben lokal auf diesem Gerät.
-    </p>
-    <div class="button-row">
-      <button class="btn btn-primary" type="button" on:click={doExport} disabled={busy}>
-        <Icon name="file" size={15} /> Exportieren
-      </button>
-      <button class="btn" type="button" on:click={() => importInput?.click()} disabled={busy}>
-        Importieren
-      </button>
-      <input
-        class="sr-only"
-        type="file"
-        accept="application/json,.json"
-        aria-label="Datensicherung importieren"
-        tabindex="-1"
-        bind:this={importInput}
-        on:change={onImport}
-      />
-    </div>
-    {#if settings.changeCount >= 25 && (reminderDismissed === false || settings.changeCount >= reminderDismissedAtChangeCount)}
-      <div class="reminder-banner">
-        <p class="reminder">
-          {signedIn
-            ? `${settings.changeCount} Änderungen sind noch nicht synchronisiert.`
-            : `${settings.changeCount} Änderungen sind noch nicht gesichert.`}
-        </p>
-        <div class="reminder-actions">
-          {#if signedIn}
-            <button class="btn btn-primary btn-xs" type="button" on:click={() => syncNow(true)} disabled={$cloud.syncing}>
-              {$cloud.syncing ? 'Synchronisiert…' : 'Jetzt synchronisieren'}
-            </button>
-          {:else}
-            <button class="btn btn-primary btn-xs" type="button" on:click={doExport} disabled={busy}>
-              {busy ? 'Exportiert…' : 'Backup exportieren'}
-            </button>
-          {/if}
-          <button class="btn btn-ghost btn-xs" type="button" on:click={() => { reminderDismissed = true; reminderDismissedAtChangeCount = settings.changeCount + 25; }} aria-label="Erinnerung ausblenden">
-            <Icon name="x" size={12} aria-hidden="true" />
-          </button>
-        </div>
-      </div>
-    {/if}
-  </section>
-
-  <section class="card section" id="settings-desktop-widgets" aria-labelledby="desktop-widgets-title">
-    <div class="section-title clickable" role="button" tabindex="0" aria-expanded={widgetsOpen} aria-controls="settings-widgets-body" on:click={() => (widgetsOpen = !widgetsOpen)} on:keydown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); widgetsOpen = !widgetsOpen; } }}>
-      <h2 id="desktop-widgets-title">Desktop-Widget</h2>
-      <span class="hint">Seelen UI · Rainmeter</span>
-      <span class="section-toggle" class:open={widgetsOpen} aria-hidden="true">
-        <Icon name="chevronDown" size={15} />
-      </span>
-    </div>
-    {#if widgetsOpen}
-      <div id="settings-widgets-body" class="section-body">
-        <a class="widget-link" href="#/settings/widget">
-          <span>
-            <strong>Seelen-UI-Widget einrichten</strong>
-            <span>Installieren, Daten übertragen, Bereiche und Farbe wählen</span>
-          </span>
-          <Icon name="chevronRight" size={16} />
-        </a>
-        <p class="muted small">Für Rainmeter: lesbarer Snapshot ohne Notiztexte, Noten oder E-Mails.</p>
-        <div class="button-row">
-          <button class="btn btn-primary" type="button" on:click={downloadWidgetJson} disabled={widgetBusy}>
-            <Icon name="file" size={15} /> JSON
-          </button>
-          <button class="btn" type="button" on:click={downloadWidgetText} disabled={widgetBusy}>
-            <Icon name="file" size={15} /> TXT für Rainmeter
-          </button>
-        </div>
-        <label class="pref-row">
-          <input type="checkbox" bind:checked={widgetAutoSave} on:change={saveWidgetAutoSave} />
-          <span>Snapshot automatisch speichern</span>
-        </label>
-      </div>
-    {/if}
-  </section>
-
+  {:else if category === 'notifications'}
   <section class="card section" id="settings-email" aria-labelledby="email-title">
     <div class="section-title clickable" role="button" tabindex="0" aria-expanded={remindersOpen} aria-controls="settings-reminders-body" on:click={() => (remindersOpen = !remindersOpen)} on:keydown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); remindersOpen = !remindersOpen; } }}>
       <h2 id="email-title">Erinnerungen</h2>
@@ -1124,6 +1210,63 @@
     {/if}
   </section>
 
+  {:else if category === 'ai'}
+  <section class="card section" id="settings-ai" aria-labelledby="ai-title">
+    <div class="section-title">
+      <h2 id="ai-title">Lokale KI</h2>
+      <span class="hint">optional</span>
+    </div>
+    <label class="check-row">
+      <input type="checkbox" checked={ai.enabled} on:change={toggleAi} />
+      Lokale KI verwenden
+    </label>
+    {#if !ai.enabled}
+      <p class="muted small">Die KI bleibt aus, bis du sie hier aktivierst. Es wird nichts gesendet.</p>
+    {:else}
+      <div class="ai-grid">
+        <label class="field">
+          <span>Adresse</span>
+          <input class="input" bind:value={aiBase} on:change={saveAiBase} placeholder="http://localhost:11434" />
+        </label>
+        <label class="field">
+          <span>Modell</span>
+          <select class="select" bind:value={aiModel} on:change={() => saveAiSettings({ model: aiModel })}>
+            {#each aiModelOptions as name (name)}
+              <option value={name}>{name}</option>
+            {/each}
+          </select>
+        </label>
+        <label class="field">
+          <span>Kontextfenster</span>
+          <NumberStepper
+            bind:value={aiNumCtx}
+            min={1024}
+            max={32768}
+            step={1024}
+            label="Kontextfenster"
+            on:change={() => saveAiSettings({ numCtx: Number(aiNumCtx) })}
+          />
+        </label>
+      </div>
+      {#if !aiIsLocal}
+        <p class="ai-warn">Nicht lokal: Daten gehen an dieses Gerät im Netzwerk.</p>
+      {/if}
+      <div class="ai-actions">
+        <button class="btn btn-sm" type="button" on:click={testAiConnection} disabled={aiBusy || aiRefreshing}>
+          {aiBusy || aiRefreshing ? 'Prüfe…' : 'Verbindung testen'}
+        </button>
+        <button class="btn btn-sm btn-ghost" type="button" on:click={() => { aiProbed = true; probeAi(); }} disabled={aiBusy || aiRefreshing}>
+          Modelle aktualisieren
+        </button>
+      </div>
+      {#if aiStatus}
+        <p class="ai-status" class:ok={aiStatusKind === 'ok'} class:error={aiStatusKind === 'error'} role="status">{aiStatus}</p>
+      {/if}
+      <p class="muted small">Diese Einstellungen bleiben auf diesem Gerät.</p>
+    {/if}
+  </section>
+
+  {:else if category === 'data'}
   <section class="card section" id="settings-cloud" aria-labelledby="sync-title">
     <div class="section-title">
       <h2 id="sync-title">Cloud</h2>
@@ -1210,6 +1353,56 @@
     {#if authError}<p class="auth-feedback error" role="alert">{authError}</p>{/if}
   </section>
 
+  <section class="card section" id="settings-data" aria-labelledby="backup-title">
+    <div class="section-title">
+      <h2 id="backup-title">Backup</h2>
+      <span class="hint">Zuletzt: {lastExport}</span>
+    </div>
+    <p class="muted small">
+      JSON enthält alle Daten. Dateien (PDF, Fotos) bleiben lokal auf diesem Gerät.
+    </p>
+    <div class="button-row">
+      <button class="btn btn-primary" type="button" on:click={doExport} disabled={busy}>
+        <Icon name="file" size={15} /> Exportieren
+      </button>
+      <button class="btn" type="button" on:click={() => importInput?.click()} disabled={busy}>
+        Importieren
+      </button>
+      <input
+        class="sr-only"
+        type="file"
+        accept="application/json,.json"
+        aria-label="Datensicherung importieren"
+        tabindex="-1"
+        bind:this={importInput}
+        on:change={onImport}
+      />
+    </div>
+    {#if settings.changeCount >= 25 && (reminderDismissed === false || settings.changeCount >= reminderDismissedAtChangeCount)}
+      <div class="reminder-banner">
+        <p class="reminder">
+          {signedIn
+            ? `${settings.changeCount} Änderungen sind noch nicht synchronisiert.`
+            : `${settings.changeCount} Änderungen sind noch nicht gesichert.`}
+        </p>
+        <div class="reminder-actions">
+          {#if signedIn}
+            <button class="btn btn-primary btn-xs" type="button" on:click={() => syncNow(true)} disabled={$cloud.syncing}>
+              {$cloud.syncing ? 'Synchronisiert…' : 'Jetzt synchronisieren'}
+            </button>
+          {:else}
+            <button class="btn btn-primary btn-xs" type="button" on:click={doExport} disabled={busy}>
+              {busy ? 'Exportiert…' : 'Backup exportieren'}
+            </button>
+          {/if}
+          <button class="btn btn-ghost btn-xs" type="button" on:click={() => { reminderDismissed = true; reminderDismissedAtChangeCount = settings.changeCount + 25; }} aria-label="Erinnerung ausblenden">
+            <Icon name="x" size={12} aria-hidden="true" />
+          </button>
+        </div>
+      </div>
+    {/if}
+  </section>
+
   <section class="card section danger" id="settings-reset" aria-labelledby="reset-title">
     <div class="section-title">
       <h2 id="reset-title">Zurücksetzen</h2>
@@ -1217,6 +1410,8 @@
     <p class="muted small">Löscht alle Daten und Dateien auf diesem Gerät. Exportiere vorher ein Backup.</p>
     <button class="btn btn-danger" type="button" on:click={() => (resetOpen = true)}>Alles löschen</button>
   </section>
+  {/if}
+</SettingsLayout>
 </div>
 
 <Modal open={!!programEditing} title="Programm bearbeiten" on:close={() => (programEditing = null)}>
@@ -1258,41 +1453,6 @@
     flex-direction: column;
     gap: var(--space-4);
     max-width: 880px;
-  }
-  .page-head {
-    display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: var(--space-4);
-  }
-  .subnav {
-    position: sticky;
-    top: 0;
-    z-index: 10;
-    display: flex;
-    gap: var(--space-1);
-    overflow-x: auto;
-    padding: var(--space-2);
-    border: 1px solid var(--rule);
-    border-radius: var(--radius-2);
-    background: var(--surface);
-  }
-  .subnav a {
-    flex: none;
-    padding: var(--space-2) var(--space-3);
-    border-radius: var(--radius-1);
-    color: var(--ink-2);
-    font-size: var(--text-xs);
-    font-weight: 600;
-    text-decoration: none;
-  }
-  .subnav a:hover {
-    background: var(--surface-2);
-    color: var(--ink);
-  }
-  h1 {
-    font-size: clamp(1.9rem, 4vw, 2.4rem);
-    letter-spacing: -0.01em;
   }
   .section {
     display: flex;
@@ -2054,64 +2214,6 @@
     width: min(100%, 960px);
     gap: clamp(14px, 2vw, 20px);
   }
-  .page-head {
-    padding: 8px 2px 2px;
-  }
-  .page-head h1 {
-    letter-spacing: -0.01em;
-  }
-  .subnav {
-    top: 6px;
-    gap: 3px;
-    padding: 4px;
-    border-color: var(--rule);
-    border-radius: 11px;
-    background: var(--surface);
-    box-shadow: none;
-    scrollbar-width: none;
-  }
-  .subnav::-webkit-scrollbar {
-    display: none;
-  }
-  .subnav a {
-    min-height: 30px;
-    display: inline-flex;
-    align-items: center;
-    padding: 0 10px;
-    border-radius: 7px;
-    color: var(--ink-3);
-    font-size: 11px;
-    white-space: nowrap;
-    transition: color var(--motion), background var(--motion);
-  }
-  .subnav a:hover {
-    background: var(--surface-2);
-    color: var(--ink);
-  }
-  .subnav a.active {
-    background: var(--accent-soft);
-    color: var(--accent-strong);
-    font-weight: 650;
-  }
-  .subnav-help {
-    display: grid;
-    place-items: center;
-    width: 30px;
-    height: 30px;
-    flex: none;
-    margin-left: auto;
-    padding: 0;
-    border: 0;
-    border-radius: var(--radius-1);
-    background: transparent;
-    color: var(--ink-3);
-    cursor: pointer;
-    transition: background var(--motion), color var(--motion);
-  }
-  .subnav-help:hover {
-    background: var(--surface-2);
-    color: var(--accent-strong);
-  }
   .section {
     position: relative;
     gap: 16px;
@@ -2655,57 +2757,6 @@
     flex-direction: column;
     gap: 2px;
   }
-  .widget-link {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-    padding: 12px 14px;
-    border: 1px solid var(--rule);
-    border-radius: var(--radius-2);
-    color: var(--ink);
-    text-decoration: none;
-  }
-  .widget-link:hover {
-    background: var(--surface-2);
-  }
-  .widget-link > span {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    gap: 2px;
-  }
-  .widget-link > span span {
-    color: var(--ink-2);
-    font-size: var(--text-xs);
-  }
-  .widget-link :global(svg) {
-    color: var(--ink-3);
-  }
-  #settings-desktop-widgets {
-    gap: 10px;
-    padding: 14px 16px;
-    border-color: var(--rule);
-    background: var(--surface);
-    box-shadow: none;
-  }
-  #settings-desktop-widgets .section-title h2 {
-    font-size: 0.9375rem;
-  }
-  #settings-desktop-widgets .button-row .btn {
-    min-height: 34px;
-    padding: 0 10px;
-    font-size: var(--text-xs);
-  }
-  #settings-desktop-widgets .btn-primary {
-    border-color: var(--rule);
-    background: var(--surface-2);
-    box-shadow: none;
-    color: var(--ink);
-  }
-  #settings-desktop-widgets .btn-primary:hover {
-    background: var(--accent-soft);
-    color: var(--accent-strong);
-  }
   .pref-select {
     justify-content: space-between;
     min-height: 32px;
@@ -3005,4 +3056,359 @@
     background: var(--warn);
   }
   .reminder-actions { display: flex; align-items: center; gap: var(--space-2); flex-shrink: 0; }
+
+  /* ---------- settings pages (SettingsLayout) ---------- */
+  .page.settings-page {
+    width: 100%;
+    max-width: 1120px;
+  }
+
+  /* Übersicht: one row per area, status left, one action right. */
+  .status-list {
+    display: flex;
+    flex-direction: column;
+    margin: calc(-1 * var(--space-2)) 0;
+    padding: 0;
+    list-style: none;
+  }
+  .status-row {
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 0;
+    border-top: 1px solid var(--rule);
+  }
+  .status-row:first-child {
+    border-top: 0;
+  }
+  .status-icon {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+    background: var(--surface-2);
+    color: var(--ink-2);
+  }
+  .status-icon.ok {
+    background: color-mix(in srgb, var(--success, #22a06b) 14%, transparent);
+    color: var(--success, #22a06b);
+  }
+  .status-icon.warn {
+    background: var(--warn-soft);
+    color: var(--warn);
+  }
+  .status-icon.error {
+    background: var(--danger-soft);
+    color: var(--danger);
+  }
+  .status-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    color: inherit;
+    text-decoration: none;
+  }
+  .status-text strong {
+    font-size: var(--text-sm);
+    font-weight: 600;
+  }
+  .status-text span {
+    overflow: hidden;
+    color: var(--ink-3);
+    font-size: var(--text-xs);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .status-text:hover strong {
+    color: var(--accent-strong);
+  }
+  .status-go {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    color: var(--ink-3);
+  }
+  .status-go:hover {
+    background: var(--surface-2);
+    color: var(--ink);
+  }
+
+  /* Darstellung: presets and the live preview */
+  .preset-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 8px;
+  }
+  .preset {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    padding: 8px 10px;
+    border: 1px solid var(--rule);
+    border-radius: 12px;
+    background: var(--surface);
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color var(--motion-quick), background var(--motion-quick);
+  }
+  .preset:hover {
+    border-color: var(--rule-strong);
+  }
+  .preset.active {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+  .preset-swatch {
+    position: relative;
+    width: 30px;
+    height: 30px;
+    flex: none;
+    overflow: hidden;
+    border-radius: 8px;
+    background: #f5f5f7;
+    box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.08);
+  }
+  .preset-swatch.dark {
+    background: #1c1c1e;
+  }
+  .preset-swatch.system {
+    background: linear-gradient(135deg, #f5f5f7 50%, #1c1c1e 50%);
+  }
+  .preset-swatch i {
+    position: absolute;
+    right: 5px;
+    bottom: 5px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--swatch);
+  }
+  .preset-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .preset-text strong {
+    font-size: var(--text-sm);
+  }
+  .preset-text span {
+    overflow: hidden;
+    color: var(--ink-3);
+    font-size: var(--text-xs);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .live-preview {
+    position: relative;
+    display: grid;
+    grid-template-columns: 92px minmax(0, 1fr);
+    gap: 8px;
+    height: 150px;
+    margin: 4px 0 0;
+    padding: 8px;
+    border-radius: 14px;
+    background: var(--canvas, var(--surface-2));
+    box-shadow: inset 0 0 0 1px var(--rule);
+    pointer-events: none;
+  }
+  .live-preview.classic {
+    gap: 0;
+    padding: 0;
+    overflow: hidden;
+  }
+  .lp2-side {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px 6px;
+    border-radius: 10px;
+  }
+  .live-preview.classic .lp2-side {
+    border-radius: 0;
+    background: var(--surface);
+    box-shadow: 1px 0 0 var(--rule);
+  }
+  .lp2-side i {
+    display: block;
+    height: 8px;
+    border-radius: 4px;
+    background: var(--rule-strong);
+  }
+  .lp2-side .lp2-brand {
+    width: 60%;
+    height: 10px;
+    margin-bottom: 4px;
+    background: var(--ink-2);
+  }
+  .lp2-side .lp2-nav.active {
+    background: var(--accent);
+  }
+  .lp2-main {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: var(--surface);
+    box-shadow: 0 0 0 1px var(--rule);
+  }
+  .live-preview.classic .lp2-main {
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .lp2-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .lp2-head b {
+    font-size: 13px;
+  }
+  .lp2-head em {
+    padding: 3px 8px;
+    border-radius: 99px;
+    background: var(--accent);
+    color: var(--accent-ink, #fff);
+    font-size: 10px;
+    font-style: normal;
+    font-weight: 600;
+  }
+  .lp2-card {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 8px;
+    border-radius: 8px;
+    background: var(--surface-2);
+    font-size: 11px;
+  }
+  .lp2-check {
+    width: 12px;
+    height: 12px;
+    flex: none;
+    border: 1.5px solid var(--ink-3);
+    border-radius: 4px;
+  }
+  .lp2-check.on {
+    border-color: var(--accent);
+    background: var(--accent);
+  }
+  .live-preview figcaption {
+    position: absolute;
+    right: 10px;
+    bottom: 8px;
+    color: var(--ink-3);
+    font-size: 10px;
+  }
+
+  /* Rows: title and description left, control right (Lernen). */
+  .setting-rows {
+    display: flex;
+    flex-direction: column;
+  }
+  .setting-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 16px;
+    min-height: 52px;
+    padding: 10px 0;
+    border-top: 1px solid var(--rule);
+  }
+  .setting-row:first-child {
+    border-top: 0;
+  }
+  label.setting-row {
+    cursor: pointer;
+  }
+  .setting-text {
+    display: flex;
+    flex: 1 1 240px;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .setting-text strong {
+    font-size: var(--text-sm);
+    font-weight: 600;
+  }
+  .setting-text span {
+    color: var(--ink-3);
+    font-size: var(--text-xs);
+  }
+  .setting-select {
+    width: auto;
+    min-width: 130px;
+  }
+  .chip-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .chip-row .chip {
+    min-width: 40px;
+    justify-content: center;
+    font-variant-numeric: tabular-nums;
+  }
+  input.switch {
+    position: relative;
+    flex: none;
+    width: 34px;
+    height: 20px;
+    margin: 0;
+    border: 1px solid var(--rule-strong);
+    border-radius: var(--radius-pill);
+    background: var(--surface-2);
+    appearance: none;
+    cursor: pointer;
+    transition: background var(--motion), border-color var(--motion);
+  }
+  input.switch::before {
+    content: '';
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--ink-3);
+    transition: transform var(--motion), background var(--motion);
+  }
+  input.switch:checked {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+  input.switch:checked::before {
+    background: var(--accent);
+    transform: translateX(14px);
+  }
+  input.switch:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    input.switch,
+    input.switch::before {
+      transition: none;
+    }
+  }
+  @media (max-width: 600px) {
+    .status-row {
+      grid-template-columns: 32px minmax(0, 1fr) auto;
+    }
+    .status-row .btn {
+      grid-column: 2 / -1;
+      justify-self: start;
+    }
+    .live-preview {
+      grid-template-columns: 70px minmax(0, 1fr);
+    }
+  }
 </style>

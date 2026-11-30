@@ -3,6 +3,7 @@
  */
 
 import { writable } from 'svelte/store';
+import { SETTINGS_CATEGORY_IDS } from './data/settingsNav.js';
 
 function safeDecode(value) {
   try {
@@ -44,8 +45,12 @@ export function parseHash(hash = typeof location !== 'undefined' ? location.hash
       // Legacy bookmark: the focus room now contains the timer and history.
       return { name: 'focus', path: '/focus', query };
     case 'settings':
-      if (second === 'widget') return { name: 'widget', path: '/settings/widget', query };
-      return { name: 'settings', path: '/settings', query };
+      // One page per category (see data/settingsNav.js); the widget has its own view.
+      if (second === 'widget') return { name: 'widget', section: 'widget', path: '/settings/widget', query };
+      if (second && SETTINGS_CATEGORY_IDS.includes(second) && second !== 'overview') {
+        return { name: 'settings', section: second, path: `/settings/${second}`, query };
+      }
+      return { name: 'settings', section: 'overview', path: '/settings', query };
     case 'assistant':
       return { name: 'assistant', path: '/assistant', query };
     case 'tokens':
