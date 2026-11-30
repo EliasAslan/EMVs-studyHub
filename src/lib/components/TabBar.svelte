@@ -119,6 +119,18 @@
   .tab.active :global(svg) {
     transform: translateY(-1px) scale(1.06);
   }
+  /* Classic: docked to the bottom edge, full width. */
+  :global(:root[data-layout='classic']) .tabbar {
+    right: 0;
+    bottom: 0;
+    left: 0;
+    height: calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px));
+    padding: 4px 4px env(safe-area-inset-bottom, 0px);
+    border: 0;
+    border-top: 0.5px solid var(--glass-edge);
+    border-radius: 0;
+    box-shadow: none;
+  }
   @media (min-width: 900px) {
     .tabbar {
       display: none;

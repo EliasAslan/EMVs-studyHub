@@ -7,6 +7,7 @@
   import Modal from '../components/Modal.svelte';
   import EmptyState from '../components/EmptyState.svelte';
   import Icon from '../components/Icon.svelte';
+  import DatePicker from '../components/DatePicker.svelte';
   import NumberStepper from '../components/NumberStepper.svelte';
 
   let open = false;
@@ -78,14 +79,6 @@
         },
       },
     });
-  }
-
-  function openDatePicker() {
-    try {
-      dateInput?.showPicker?.();
-    } catch {
-      dateInput?.focus();
-    }
   }
 
   function gradeLabel(grade) {
@@ -242,12 +235,7 @@
       </label>
       <div class="field date-field">
         <span id="exam-date-label">Datum</span>
-        <span class="date-control">
-          <button class="date-icon" type="button" aria-label="Kalender öffnen" on:click={openDatePicker}>
-            <Icon name="calendar" size={15} />
-          </button>
-          <input class="input" type="date" aria-labelledby="exam-date-label" bind:value={form.date} bind:this={dateInput} />
-        </span>
+        <DatePicker ariaLabelledby="exam-date-label" bind:value={form.date} bind:this={dateInput} />
       </div>
     </div>
     <label class="field"><span>Notizen</span><textarea class="textarea" bind:value={form.notes} rows="3"></textarea></label>
@@ -338,49 +326,6 @@
   }
   .input.invalid {
     border-color: var(--danger);
-  }
-  .date-control {
-    display: flex;
-    align-items: stretch;
-    min-width: 0;
-    overflow: hidden;
-    border: 1px solid var(--rule-strong);
-    border-radius: var(--radius-medium);
-    background: var(--surface);
-    transition: border-color var(--motion), box-shadow var(--motion);
-  }
-  .date-control:focus-within {
-    border-color: var(--accent);
-    box-shadow: 0 0 0 3px var(--accent-soft);
-  }
-  .date-icon {
-    display: grid;
-    place-items: center;
-    flex: none;
-    width: 38px;
-    padding: 0;
-    border: 0;
-    border-right: 1px solid var(--rule);
-    background: var(--surface-2);
-    color: var(--ink-3);
-    transition: background var(--motion), color var(--motion);
-  }
-  .date-icon:hover {
-    background: var(--accent-soft);
-    color: var(--accent-strong);
-  }
-  .date-control .input {
-    flex: 1;
-    min-width: 0;
-    min-height: 40px;
-    border: 0;
-    border-radius: 0;
-    background: transparent;
-    box-shadow: none;
-  }
-  /* The dedicated .date-icon button already opens the picker. */
-  .date-control .input::-webkit-calendar-picker-indicator {
-    display: none;
   }
   .date-block {
     display: flex;

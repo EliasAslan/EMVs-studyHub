@@ -22,6 +22,7 @@
   import Modal from '../components/Modal.svelte';
   import EmptyState from '../components/EmptyState.svelte';
   import Icon from '../components/Icon.svelte';
+  import DatePicker from '../components/DatePicker.svelte';
   import AiButton from '../components/AiButton.svelte';
 
   const filters = persistedStore('studyhub_homework_filters', {
@@ -199,7 +200,7 @@
       </label>
       <label class="field">
         <span class="field-label">Fällig</span>
-        <input class="input date-input" type="date" bind:value={dueDate} aria-label="Fällig am" />
+        <DatePicker bind:value={dueDate} ariaLabel="Fällig am" />
       </label>
       <label class="field">
         <span class="field-label">Modul</span>
@@ -344,7 +345,7 @@
     </label>
     <label class="field">
       <span>Fällig</span>
-      <input class="input" type="date" bind:value={editDue} />
+      <DatePicker bind:value={editDue} />
     </label>
     <label class="field">
       <span>Modul</span>

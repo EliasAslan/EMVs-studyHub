@@ -7,6 +7,7 @@
   import { calendarPrefs } from '../stores/viewPrefs.js';
   import Modal from '../components/Modal.svelte';
   import Icon from '../components/Icon.svelte';
+  import DatePicker from '../components/DatePicker.svelte';
 
   const today = new Date();
   let year = today.getFullYear();
@@ -216,7 +217,7 @@
       <button class="seg" class:active={addKind === 'exam'} type="button" aria-pressed={addKind === 'exam'} on:click={() => (addKind = 'exam')}>Prüfung</button>
     </div>
     <label class="field"><span>Titel</span><input class="input" bind:value={addTitle} data-autofocus placeholder="Was ist zu tun?" /></label>
-    <label class="field"><span>{addKind === 'exam' ? 'Datum' : 'Fällig'}</span><input class="input" type="date" bind:value={addDate} /></label>
+    <label class="field"><span>{addKind === 'exam' ? 'Datum' : 'Fällig'}</span><DatePicker bind:value={addDate} required /></label>
     <label class="field">
       <span>Modul</span>
       <select class="select" bind:value={addModule}>

@@ -44,6 +44,7 @@
   import Modal from '../components/Modal.svelte';
   import EmptyState from '../components/EmptyState.svelte';
   import Icon from '../components/Icon.svelte';
+  import DatePicker from '../components/DatePicker.svelte';
   import NumberStepper from '../components/NumberStepper.svelte';
   import ColorPicker from '../components/ColorPicker.svelte';
 
@@ -536,7 +537,7 @@
       <section class="section">
         <form class="inline-add card" on:submit|preventDefault={addHomework}>
           <input class="input" bind:value={hwTitle} placeholder="Neue Hausaufgabe" aria-label="Titel" />
-          <input class="input" type="date" bind:value={hwDue} aria-label="Fällig" />
+          <DatePicker bind:value={hwDue} ariaLabel="Fällig" />
           <select class="select" bind:value={hwRecurrence} aria-label="Wiederholen">
             {#each RECURRENCE_OPTIONS as option (option.value)}
               <option value={option.value}>{option.label}</option>
@@ -668,7 +669,7 @@
 <Modal open={!!hwEditing} title="Hausaufgabe bearbeiten" on:close={() => (hwEditing = null)}>
   <div class="stack">
     <label class="field"><span>Titel</span><input class="input" bind:value={hwEditTitle} data-autofocus /></label>
-    <label class="field"><span>Fällig</span><input class="input" type="date" bind:value={hwEditDue} /></label>
+    <label class="field"><span>Fällig</span><DatePicker bind:value={hwEditDue} /></label>
     <label class="field">
       <span>Wiederholen</span>
       <select class="select" bind:value={hwEditRecurrence}>
@@ -690,7 +691,7 @@
   <div class="stack">
     {#if examEditing}
       <label class="field"><span>Titel</span><input class="input" bind:value={examEdit.title} data-autofocus /></label>
-      <label class="field"><span>Datum</span><input class="input" type="date" bind:value={examEdit.date} /></label>
+      <label class="field"><span>Datum</span><DatePicker bind:value={examEdit.date} /></label>
       <label class="field"><span>Notizen</span><textarea class="textarea" bind:value={examEdit.notes} rows="3"></textarea></label>
       <div class="two">
         <label class="field"><span>Note (1–6)</span><NumberStepper bind:value={examEdit.grade} min={1} max={6} step={0.5} label="Note (1–6)" /></label>
@@ -698,7 +699,7 @@
       </div>
     {:else}
       <label class="field"><span>Titel</span><input class="input" bind:value={examTitle} data-autofocus /></label>
-      <label class="field"><span>Datum</span><input class="input" type="date" bind:value={examDate} /></label>
+      <label class="field"><span>Datum</span><DatePicker bind:value={examDate} /></label>
     {/if}
   </div>
   <svelte:fragment slot="footer">
@@ -1033,8 +1034,9 @@
     .inline-add {
       flex-direction: row;
     }
-    .inline-add .input[type='date'] {
-      width: 160px;
+    .inline-add :global(.date-field) {
+      flex: none;
+      width: 220px;
     }
     .overview {
       grid-template-columns: 1fr 1fr;

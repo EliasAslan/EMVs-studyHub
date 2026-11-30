@@ -291,9 +291,4 @@
     gap: var(--space-3);
     flex-wrap: wrap;
   }
-  .swatches {
-    display: flex;
-    gap: var(--space-2);
-    flex-wrap: wrap;
-  }
 </style>

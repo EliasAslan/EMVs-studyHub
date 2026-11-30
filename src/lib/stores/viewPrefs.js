@@ -20,5 +20,18 @@ export function persistedStore(key, initial) {
   return store;
 }
 
+/**
+ * Window layout per device: 'zen' (floating frame, tinted sidebar, tiles) or
+ * 'classic' (solid sidebar, plain list, docked tab bar). Not synced: it is a
+ * display choice like the collapsed sidebar.
+ */
+export const LAYOUTS = ['zen', 'classic'];
+export const layoutPref = persistedStore('studyhub_layout', { mode: 'zen' });
+
+export function applyLayout(mode) {
+  if (typeof document === 'undefined') return;
+  document.documentElement.dataset.layout = LAYOUTS.includes(mode) ? mode : 'zen';
+}
+
 /** Shared layout preference used by the calendar and its settings control. */
 export const calendarPrefs = persistedStore('studyhub_calendar_prefs', { agenda: 'list' });

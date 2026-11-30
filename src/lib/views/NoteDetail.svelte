@@ -642,7 +642,7 @@
           <button class="seg" class:active={mode === 'edit'} type="button" aria-pressed={mode === 'edit'} on:click={() => (mode = 'edit')}>Schreiben</button>
           <button class="seg" class:active={mode === 'read'} type="button" aria-pressed={mode === 'read'} on:click={() => (mode = 'read')}>Lesen</button>
         </div>
-        <button class="icon-btn" type="button" aria-label="Notiz löschen" on:click={remove}><Icon name="trash" size={16} /></button>
+        <button class="icon-btn danger" type="button" aria-label="Notiz löschen" on:click={remove}><Icon name="trash" size={16} /></button>
       </div>
     </div>
 
@@ -866,14 +866,17 @@
     justify-content: flex-end;
     gap: var(--space-2);
   }
+  /* macOS segmented control: equal segments, a thumb that slides. */
   .segmented {
     position: relative;
-    display: flex;
-    gap: 2px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    height: 34px;
     padding: 2px;
-    border: 1px solid var(--rule);
-    border-radius: var(--radius-2);
+    border: 0;
+    border-radius: 9px;
     background: var(--surface-2);
+    box-shadow: inset 0 0 0 0.5px var(--frame-edge);
   }
   .segmented::before {
     content: '';
@@ -882,45 +885,50 @@
     top: 2px;
     bottom: 2px;
     left: 2px;
-    width: calc(50% - 3px);
-    border-radius: var(--radius-1);
+    width: calc(50% - 2px);
+    border-radius: 7px;
     background: var(--surface);
-    box-shadow: var(--shadow-1);
-    transform: translateX(calc(var(--seg-index, 0) * (100% + 2px)));
-    transition: transform var(--motion);
+    box-shadow: 0 0 0 0.5px var(--frame-edge), 0 1px 3px rgb(0 0 0 / 0.1);
+    transform: translateX(calc(var(--seg-index, 0) * 100%));
+    transition: transform var(--motion-smooth);
     pointer-events: none;
   }
   .seg {
     position: relative;
     z-index: 1;
-    min-height: 32px;
+    min-width: 0;
+    height: 100%;
     padding: 0 var(--space-4);
     border: 0;
-    border-radius: var(--radius-1);
+    border-radius: 7px;
     background: transparent;
-    color: var(--ink-3);
+    color: var(--ink-2);
     font-size: var(--text-sm);
     font-weight: 600;
-    transition: color var(--motion);
+    transition: color var(--motion-quick);
   }
-  .seg:hover {
-    color: var(--ink-2);
-  }
+  .seg:hover,
   .seg.active {
     color: var(--ink);
-    font-weight: 650;
   }
+  /* Toolbar buttons: borderless until hovered, same height as the segments. */
   .icon-btn {
     display: grid;
     place-items: center;
     width: 34px;
     height: 34px;
-    border: 1px solid var(--rule);
-    border-radius: var(--radius-2);
-    background: var(--surface);
+    border: 0;
+    border-radius: 9px;
+    background: transparent;
     color: var(--ink-2);
+    cursor: pointer;
+    transition: background var(--motion-quick), color var(--motion-quick);
   }
   .icon-btn:hover {
+    color: var(--ink);
+    background: var(--surface-2);
+  }
+  .icon-btn.danger:hover {
     color: var(--danger);
     background: var(--danger-soft);
   }

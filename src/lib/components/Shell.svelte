@@ -13,6 +13,7 @@
   import { toast } from '../stores/toast.js';
   import { paletteOpen, openPalette, togglePalette, closePalette, rememberRoute } from '../stores/ui.js';
   import { downloadBackup } from '../services/backup.js';
+  import { layoutPref, applyLayout } from '../stores/viewPrefs.js';
 
   let captureOpen = false;
   let captureMode = 'note';
@@ -27,6 +28,8 @@
   let pendingTimer = null;
   let mainWrap = null;
   let lastRouteName = null;
+
+  $: applyLayout($layoutPref.mode);
 
   // Zen: every programme tints the window chrome in its own colour.
   $: spaceColor =
@@ -675,8 +678,13 @@
     font-size: 10px;
   }
   @media (min-width: 900px) {
+    /* Zen spaces: a soft gradient in the programme colour behind the chrome. */
     :global(body) {
-      background: var(--chrome-tint);
+      background:
+        radial-gradient(90% 70% at 0% 0%, color-mix(in srgb, var(--space) 22%, transparent), transparent 70%),
+        radial-gradient(80% 60% at 0% 100%, color-mix(in srgb, var(--space) 12%, transparent), transparent 70%),
+        var(--chrome-tint);
+      background-attachment: fixed;
     }
     .scrim {
       display: none;
@@ -701,6 +709,30 @@
     }
     .app.collapsed .main-wrap {
       left: var(--sidebar-w-collapsed);
+    }
+    /* Classic: the page sits directly on the canvas beside a solid sidebar. */
+    :global(:root[data-layout='classic'] body) {
+      background: var(--bg);
+    }
+    :global(:root[data-layout='classic']) .main-wrap {
+      position: static;
+      margin-left: var(--sidebar-w);
+      overflow: visible;
+      border-radius: 0;
+      background: transparent;
+      box-shadow: none;
+      transition: margin-left var(--motion-smooth);
+    }
+    :global(:root[data-layout='classic']) .app.collapsed .main-wrap {
+      margin-left: var(--sidebar-w-collapsed);
+    }
+    :global(:root[data-layout='classic']) .fab {
+      bottom: var(--space-6);
+      right: var(--space-6);
+    }
+    :global(:root[data-layout='classic']) .fab-menu {
+      bottom: calc(var(--space-6) + 66px);
+      right: var(--space-6);
     }
     /* Focus mode takes the whole window. */
     :global(body.pomodoro-immersive) .main-wrap {

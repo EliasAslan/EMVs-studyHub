@@ -18,6 +18,19 @@ export const LINK_KIND_COLORS = {
   custom: '#4f46e5',
 };
 
+/** macOS-like palette for programme, module and link colours. */
+export const COLOR_PRESETS = [
+  { value: '#2c2c2e', label: 'Graphit' },
+  { value: '#0066d6', label: 'Blau' },
+  { value: '#4f46e5', label: 'Indigo' },
+  { value: '#8a3ec9', label: 'Lila' },
+  { value: '#c22e72', label: 'Pink' },
+  { value: '#d12f26', label: 'Rot' },
+  { value: '#c05300', label: 'Orange' },
+  { value: '#1d7f3e', label: 'Grün' },
+  { value: '#0f766e', label: 'Teal' },
+];
+
 export function defaultLinkColor(kind = 'custom') {
   return LINK_KIND_COLORS[kind] || LINK_KIND_COLORS.custom;
 }
@@ -32,7 +45,7 @@ export const DEFAULT_PROGRAMS = [
 export function defaultSettings() {
   return {
     theme: 'light',
-    accent: 'ink',
+    accent: 'blue',
     focusOnly: false,
     navCollapsed: false,
     email: '',

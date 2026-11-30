@@ -198,7 +198,7 @@
       >
         <span class="tile-icon" aria-hidden="true"><Icon name={tile.icon} size={compact ? 17 : 15} stroke={2} /></span>
         {#if compact}
-          {#if tile.count}<span class="tile-dot" aria-hidden="true"></span>{/if}
+          {#if tile.count && !tile.active}<span class="tile-dot" aria-hidden="true"></span>{/if}
         {:else}
           <span class="tile-count" aria-hidden={tile.count ? undefined : 'true'}>{tile.count || ''}</span>
           <span class="tile-label">{tile.full || tile.label}</span>
@@ -518,11 +518,16 @@
   .tile:active {
     transform: scale(0.965);
   }
+  /* Selected tile: lifted and washed with its own colour (light and dark). */
   .tile.active {
-    background: var(--frame);
+    background: color-mix(in srgb, var(--tile) 12%, var(--frame));
     box-shadow:
-      inset 0 0 0 1.5px color-mix(in srgb, var(--tile) 70%, transparent),
-      0 2px 8px color-mix(in srgb, var(--tile) 18%, transparent);
+      inset 0 0 0 1px color-mix(in srgb, var(--tile) 55%, transparent),
+      0 1px 2px rgb(0 0 0 / 0.08),
+      0 4px 12px color-mix(in srgb, var(--tile) 14%, transparent);
+  }
+  :global([data-theme='dark']) .tile.active {
+    background: color-mix(in srgb, var(--tile) 20%, var(--surface-tint));
   }
   .tile-icon {
     display: grid;
@@ -882,6 +887,8 @@
   }
   .sidebar.collapsed .tile {
     display: grid;
+    grid-template-columns: 1fr;
+    grid-template-rows: 1fr;
     place-items: center;
     width: 40px;
     height: 40px;
@@ -892,9 +899,13 @@
   .sidebar.collapsed .tile:hover {
     background: var(--chrome-hover);
   }
+  /* Rail: no card, just a soft pill behind the coloured icon. */
   .sidebar.collapsed .tile.active {
-    background: var(--frame);
-    box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--tile) 70%, transparent);
+    background: color-mix(in srgb, var(--tile) 16%, transparent);
+    box-shadow: none;
+  }
+  :global([data-theme='dark']) .sidebar.collapsed .tile.active {
+    background: color-mix(in srgb, var(--tile) 24%, transparent);
   }
   .sidebar.collapsed .tile-icon {
     width: 28px;
@@ -902,10 +913,10 @@
   }
   .tile-dot {
     position: absolute;
-    top: 5px;
-    right: 5px;
-    width: 7px;
-    height: 7px;
+    top: 4px;
+    right: 4px;
+    width: 8px;
+    height: 8px;
     border-radius: 50%;
     background: var(--tile);
     box-shadow: 0 0 0 2px var(--chrome-tint);
@@ -932,8 +943,73 @@
     gap: 4px;
   }
 
+  /* ---------- classic layout ---------- */
+  :global(:root[data-layout='classic']) .sidebar {
+    background: var(--surface);
+    border-right: 1px solid var(--rule);
+  }
+  :global(:root[data-layout='classic']) .search {
+    background: var(--surface-2);
+  }
+  :global(:root[data-layout='classic']) .sidebar:not(.collapsed) .tiles {
+    grid-template-columns: 1fr;
+    gap: 1px;
+  }
+  :global(:root[data-layout='classic']) .sidebar:not(.collapsed) .tile {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: var(--row-h);
+    padding: 0 9px;
+    border-radius: 8px;
+    background: transparent;
+    box-shadow: none;
+  }
+  :global(:root[data-layout='classic']) .sidebar:not(.collapsed) .tile:hover {
+    background: var(--surface-2);
+  }
+  :global(:root[data-layout='classic']) .sidebar:not(.collapsed) .tile.active {
+    background: var(--accent-soft);
+    box-shadow: none;
+  }
+  :global(:root[data-layout='classic']) .sidebar:not(.collapsed) .tile-icon {
+    width: 20px;
+    height: 20px;
+  }
+  :global(:root[data-layout='classic']) .sidebar:not(.collapsed) .tile-label {
+    order: 1;
+    flex: 1;
+    color: var(--chrome-ink);
+    font-size: 0.8125rem;
+    font-weight: 500;
+  }
+  :global(:root[data-layout='classic']) .sidebar:not(.collapsed) .tile.active .tile-label {
+    color: var(--ink);
+    font-weight: 600;
+  }
+  :global(:root[data-layout='classic']) .sidebar:not(.collapsed) .tile-count {
+    order: 2;
+    min-width: 20px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: var(--surface-2);
+    color: var(--ink-2);
+    font-family: var(--font-ui);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    text-align: center;
+  }
+  :global(:root[data-layout='classic']) .sidebar:not(.collapsed) .tile-count:empty {
+    display: none;
+  }
+  :global(:root[data-layout='classic']) .indicator {
+    background: var(--accent-soft);
+    box-shadow: none;
+  }
+
   @media (min-width: 900px) {
     .sidebar {
+      background: transparent;
       z-index: 40;
       width: var(--sidebar-w);
       padding-top: 14px;

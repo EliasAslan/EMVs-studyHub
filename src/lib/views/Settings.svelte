@@ -17,6 +17,7 @@
     downloadWidgetSnapshotText,
   } from '../services/widgetSnapshot.js';
   import { formatDate, dateKey, WEEKDAYS } from '../data/dates.js';
+  import { COLOR_PRESETS } from '../data/entities.js';
   import {
     sortedLessons,
     lessonLabel as lessonTitle,
@@ -25,7 +26,7 @@
     isLessonNow,
   } from '../data/schedule.js';
   import { toast } from '../stores/toast.js';
-  import { calendarPrefs } from '../stores/viewPrefs.js';
+  import { calendarPrefs, layoutPref } from '../stores/viewPrefs.js';
   import { cloud, signIn, signUp, signOut, resetPassword, runSync, loadCloud } from '../stores/cloud.js';
   import { sendDeadlineReminders } from '../services/sendDeadlineReminders.js';
   import { aiSettings, saveAiSettings } from '../stores/ai.js';
@@ -69,11 +70,19 @@
   ];
   const sectionIds = sectionLinks.map(([id]) => id);
 
+  // macOS-style accent swatches; values match the palettes in app.css.
   const accentOptions = [
-    { value: 'ink', label: 'Tinte', swatch: 'var(--accent-ink-swatch)' },
-    { value: 'indigo', label: 'Indigo', swatch: 'var(--accent-indigo-swatch)' },
-    { value: 'ochre', label: 'Ocker', swatch: 'var(--accent-ochre-swatch)' },
+    { value: 'ink', label: 'Graphit', swatch: '#2c2c2e' },
+    { value: 'blue', label: 'Blau', swatch: '#0066d6' },
+    { value: 'indigo', label: 'Indigo', swatch: '#4f46e5' },
+    { value: 'purple', label: 'Lila', swatch: '#8a3ec9' },
+    { value: 'pink', label: 'Pink', swatch: '#c22e72' },
+    { value: 'red', label: 'Rot', swatch: '#d12f26' },
+    { value: 'orange', label: 'Orange', swatch: '#c05300' },
+    { value: 'green', label: 'Grün', swatch: '#1d7f3e' },
+    { value: 'ochre', label: 'Ocker', swatch: '#8a6a1f' },
   ];
+  $: currentAccent = accentOptions.find((o) => o.value === (settings.accent || 'ink')) || accentOptions[0];
   let activeSection = sectionIds[0];
   let scheduleOpen = true;
   let lessonFormOpen = false;
@@ -614,7 +623,7 @@
       </div>
 
     <div class="accent-block">
-      <span class="accent-label" id="accent-label">Akzentfarbe</span>
+      <span class="accent-label" id="accent-label">Akzentfarbe <span class="accent-current">{currentAccent.label}</span></span>
       <div class="accent-row" role="group" aria-labelledby="accent-label">
         {#each accentOptions as option (option.value)}
           <button
@@ -622,14 +631,43 @@
             class:active={(settings.accent || 'ink') === option.value}
             type="button"
             aria-pressed={(settings.accent || 'ink') === option.value}
+            aria-label={option.label}
+            title={option.label}
+            style:--swatch={option.swatch}
             on:click={() => updateSettings({ accent: option.value })}
           >
-            <span class="swatch" style:--swatch={option.swatch} aria-hidden="true"></span>
-            {option.label}
+            <span class="swatch" aria-hidden="true"></span>
           </button>
         {/each}
       </div>
     </div>
+    </div>
+
+    <div class="layout-block">
+      <span class="accent-label" id="layout-label">Layout <span class="hint-inline">gilt für dieses Gerät</span></span>
+      <div class="layout-row" role="group" aria-labelledby="layout-label">
+        {#each [
+          { value: 'zen', label: 'Zen', text: 'Schwebender Inhalt, getönte Sidebar, Kacheln' },
+          { value: 'classic', label: 'Klassisch', text: 'Feste Sidebar, einfache Liste, angedockte Leiste' },
+        ] as option (option.value)}
+          <button
+            class="layout-opt"
+            class:active={$layoutPref.mode === option.value}
+            type="button"
+            aria-pressed={$layoutPref.mode === option.value}
+            on:click={() => layoutPref.set({ mode: option.value })}
+          >
+            <span class="layout-preview {option.value}" aria-hidden="true">
+              <span class="lp-side"><i></i><i></i><i></i></span>
+              <span class="lp-main"><i></i><i></i></span>
+            </span>
+            <span class="layout-text">
+              <strong>{option.label}</strong>
+              <span>{option.text}</span>
+            </span>
+          </button>
+        {/each}
+      </div>
     </div>
   </section>
 
@@ -1090,14 +1128,7 @@
       <ColorPicker
         bind:value={programColor}
         label="Programmfarbe"
-        presets={[
-          { value: '#2b2b28', label: 'Tinte' },
-          { value: '#4f46e5', label: 'Indigo' },
-          { value: '#8a6a1f', label: 'Ocker' },
-          { value: '#256846', label: 'Grün' },
-          { value: '#a41f18', label: 'Rot' },
-          { value: '#6b4f8a', label: 'Violett' },
-        ]}
+        presets={COLOR_PRESETS}
       />
     </div>
   </div>
@@ -1193,20 +1224,6 @@
     border-radius: var(--radius-2);
     background: var(--surface);
   }
-  .auth-tabs button {
-    min-height: 40px;
-    padding: var(--space-2) var(--space-3);
-    border: 0;
-    border-radius: var(--radius-1);
-    background: transparent;
-    color: var(--ink-2);
-    font-size: var(--text-sm);
-    font-weight: 600;
-  }
-  .auth-tabs button.active {
-    background: var(--accent-soft);
-    color: var(--accent-strong);
-  }
   .auth-note, .auth-help { color: var(--ink-2); font-size: var(--text-xs); }
   .auth-form { display: flex; flex-direction: column; gap: var(--space-3); }
   .password-control { position: relative; display: flex; align-items: center; }
@@ -1257,20 +1274,6 @@
     padding: 3px;
     border-radius: var(--radius-2);
     background: var(--surface);
-  }
-  .auth-tabs button {
-    min-height: 40px;
-    padding: var(--space-2) var(--space-3);
-    border: 0;
-    border-radius: var(--radius-1);
-    background: transparent;
-    color: var(--ink-2);
-    font-size: var(--text-sm);
-    font-weight: 600;
-  }
-  .auth-tabs button.active {
-    background: var(--accent-soft);
-    color: var(--accent-strong);
   }
   .auth-note, .auth-help {
     color: var(--ink-2);
@@ -1430,38 +1433,200 @@
     display: grid;
     gap: var(--space-2);
   }
+  .layout-block {
+    display: grid;
+    gap: var(--space-2);
+    margin-top: var(--space-4);
+  }
+  .hint-inline {
+    margin-left: var(--space-1);
+    color: var(--ink-3);
+    font-weight: 500;
+  }
+  .layout-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: var(--space-3);
+  }
+  .layout-opt {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-3);
+    border: 0;
+    border-radius: 12px;
+    background: var(--surface-2);
+    box-shadow: inset 0 0 0 1px transparent;
+    color: var(--ink);
+    text-align: left;
+    cursor: pointer;
+    transition: box-shadow var(--motion-quick), background var(--motion-quick), transform 100ms var(--ease-out);
+  }
+  .layout-opt:hover {
+    background: var(--surface-tint);
+  }
+  .layout-opt:active {
+    transform: scale(0.98);
+  }
+  .layout-opt.active {
+    background: var(--surface);
+    box-shadow: inset 0 0 0 2px var(--accent), 0 2px 10px color-mix(in srgb, var(--accent) 14%, transparent);
+  }
+  .layout-text {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+  }
+  .layout-text strong {
+    font-size: var(--text-sm);
+    font-weight: 650;
+  }
+  .layout-text span {
+    color: var(--ink-2);
+    font-size: 0.75rem;
+    line-height: 1.35;
+  }
+  /* Tiny window sketches of each layout. */
+  .layout-preview {
+    display: flex;
+    flex: none;
+    gap: 3px;
+    width: 76px;
+    height: 52px;
+    padding: 4px;
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--accent) 12%, var(--surface-tint));
+    box-shadow: inset 0 0 0 0.5px var(--frame-edge);
+  }
+  .layout-preview.classic {
+    gap: 0;
+    padding: 0;
+    overflow: hidden;
+    background: var(--bg);
+  }
+  .lp-side {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    width: 20px;
+    padding: 3px 2px;
+  }
+  .layout-preview.classic .lp-side {
+    padding: 5px 3px;
+    background: var(--surface);
+    border-right: 1px solid var(--rule);
+  }
+  .lp-side i {
+    display: block;
+    height: 4px;
+    border-radius: 2px;
+    background: color-mix(in srgb, var(--ink) 22%, transparent);
+  }
+  .layout-preview.zen .lp-side i:first-child {
+    height: 9px;
+    background: color-mix(in srgb, var(--accent) 55%, transparent);
+  }
+  .lp-main {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 4px;
+    padding: 5px;
+    border-radius: 5px;
+    background: var(--surface);
+    box-shadow: 0 1px 3px rgb(0 0 0 / 0.12);
+  }
+  .layout-preview.classic .lp-main {
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  .lp-main i {
+    display: block;
+    height: 5px;
+    border-radius: 2px;
+    background: color-mix(in srgb, var(--ink) 14%, transparent);
+  }
+  .lp-main i:first-child {
+    width: 60%;
+    background: color-mix(in srgb, var(--ink) 30%, transparent);
+  }
   .accent-label {
     color: var(--ink-2);
     font-size: var(--text-sm);
     font-weight: 600;
   }
+  .accent-current {
+    margin-left: var(--space-1);
+    color: var(--ink);
+    font-weight: 500;
+  }
+  /* macOS System Settings: a row of round swatches, the chosen one ringed. */
   .accent-row {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-2);
+    gap: 10px;
   }
   .accent-opt {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-    min-height: 38px;
-    padding: 0 var(--space-3);
-    border: 1px solid var(--rule);
-    border-radius: var(--radius-pill);
-    background: var(--surface);
-    color: var(--ink-2);
-    font-size: var(--text-sm);
-    font-weight: 600;
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
     cursor: pointer;
+    transition: transform 160ms var(--ease-out);
   }
   .accent-opt:hover {
-    border-color: var(--rule-strong);
-    color: var(--ink);
+    transform: scale(1.1);
   }
-  .accent-opt.active {
-    border-color: var(--accent);
-    color: var(--ink);
-    box-shadow: 0 0 0 1px var(--accent);
+  .accent-opt:active {
+    transform: scale(0.94);
+  }
+  .accent-opt::after {
+    content: '';
+    position: absolute;
+    inset: -3px;
+    border-radius: 50%;
+    box-shadow: 0 0 0 2px var(--swatch);
+    opacity: 0;
+    transform: scale(0.8);
+    transition: opacity 200ms var(--ease-out), transform 320ms var(--ease-spring);
+  }
+  .accent-opt.active::after {
+    opacity: 1;
+    transform: scale(1);
+  }
+  .accent-opt .swatch {
+    width: 22px;
+    height: 22px;
+    background: var(--swatch);
+    box-shadow: inset 0 0 0 0.5px rgb(0 0 0 / 0.2);
+  }
+  .accent-opt.active .swatch::after {
+    content: '';
+    display: block;
+    width: 8px;
+    height: 8px;
+    margin: 7px auto 0;
+    border-radius: 50%;
+    background: #fff;
+  }
+  @media (pointer: coarse) {
+    .accent-opt {
+      width: 44px;
+      height: 44px;
+    }
+    .accent-opt .swatch {
+      width: 30px;
+      height: 30px;
+    }
+    .accent-opt.active .swatch::after {
+      margin-top: 11px;
+    }
   }
   .swatch {
     flex: none;
@@ -1946,12 +2111,9 @@
     background: var(--surface);
   }
   .btn {
-    min-height: 42px;
-    border-radius: 11px;
-    font-weight: 620;
-  }
-  .btn-primary {
-    box-shadow: 0 5px 14px color-mix(in srgb, var(--accent) 22%, transparent);
+    min-height: 40px;
+    border-radius: 8px;
+    font-weight: 600;
   }
   .auth-intro {
     max-width: 65ch;
@@ -1994,16 +2156,6 @@
     background: var(--ok);
     box-shadow: 0 0 0 4px color-mix(in srgb, var(--ok) 15%, transparent);
   }
-  .auth-story > h3 {
-    max-width: 12ch;
-    font-size: clamp(2rem, 4vw, 2.7rem);
-    line-height: 1.06;
-    letter-spacing: -0.055em;
-  }
-  .auth-story > h3 em {
-    color: var(--accent-strong);
-    font-style: normal;
-  }
   .auth-lede {
     max-width: 40ch;
     color: var(--ink-2);
@@ -2015,11 +2167,6 @@
     flex-direction: column;
     gap: 12px;
     margin-top: 3px;
-  }
-  .auth-benefits > div {
-    display: flex;
-    align-items: center;
-    gap: 11px;
   }
   .benefit-icon {
     display: grid;
@@ -2033,19 +2180,6 @@
     color: var(--accent-strong);
     font-size: 1.05rem;
     font-weight: 700;
-  }
-  .auth-benefits strong,
-  .auth-benefits small {
-    display: block;
-  }
-  .auth-benefits strong {
-    font-size: var(--text-sm);
-    font-weight: 680;
-  }
-  .auth-benefits small {
-    margin-top: 2px;
-    color: var(--ink-2);
-    font-size: var(--text-xs);
   }
   .auth-card {
     justify-content: center;
@@ -2066,7 +2200,6 @@
     font-size: 1.38rem;
     letter-spacing: -0.035em;
   }
-  .auth-card-heading p,
   .auth-note {
     color: var(--ink-2);
     font-size: var(--text-sm);
@@ -2084,15 +2217,6 @@
     border: 1px solid var(--rule);
     border-radius: 12px;
     background: var(--surface-2);
-  }
-  .auth-tabs button {
-    min-height: 42px;
-    border-radius: 9px;
-    transition: color var(--motion), background var(--motion), box-shadow var(--motion);
-  }
-  .auth-tabs button.active {
-    background: var(--surface);
-    box-shadow: var(--shadow-1);
   }
   .auth-form {
     gap: 15px;
@@ -2128,9 +2252,9 @@
     color: var(--ink-3);
   }
   .auth-submit {
-    min-height: 48px;
+    min-height: 40px;
     margin-top: 2px;
-    border-radius: 12px;
+    border-radius: 8px;
     font-size: var(--text-sm);
   }
   .text-button {
@@ -2141,6 +2265,12 @@
   }
   .text-button:hover {
     text-decoration: underline;
+  }
+  .text-button:disabled,
+  .text-button:disabled:hover {
+    opacity: 1;
+    color: var(--ink-3);
+    text-decoration: none;
   }
   .auth-footnote {
     display: flex;
@@ -2332,10 +2462,6 @@
       gap: 13px;
       padding: 23px;
     }
-    .auth-story > h3 {
-      max-width: none;
-      font-size: 1.9rem;
-    }
     .auth-lede {
       max-width: none;
     }
@@ -2343,9 +2469,6 @@
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 10px;
-    }
-    .auth-benefits > div {
-      align-items: flex-start;
     }
     .auth-card {
       border-top: 1px solid var(--rule);
@@ -2415,10 +2538,6 @@
   .auth-tabs {
     background: var(--surface-2);
     border-color: var(--rule);
-  }
-  .auth-tabs button.active {
-    background: var(--surface);
-    color: var(--ink);
   }
   .auth-form {
     gap: var(--space-3);
@@ -2634,21 +2753,29 @@
   }
   .reminder-banner {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: var(--space-3);
-    padding: var(--space-3) var(--space-4);
+    gap: var(--space-2) var(--space-3);
+    padding: 10px 10px 10px var(--space-4);
     margin-top: var(--space-3);
-    border: 1px solid var(--rule);
-    border-radius: var(--radius-2);
-    background: var(--surface);
+    border: 0;
+    border-radius: 12px;
+    background: var(--warn-soft);
+    box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--warn) 30%, transparent);
   }
   .reminder-banner .reminder {
     display: flex;
+    flex: 1 1 260px;
     align-items: center;
-    gap: var(--space-2);
+    gap: 10px;
+    min-width: 0;
     margin: 0;
+    padding: 0;
+    border-radius: 0;
+    background: none;
     font-size: var(--text-sm);
+    font-weight: 500;
     color: var(--ink);
   }
   .reminder-banner .reminder::before {
@@ -2658,7 +2785,6 @@
     flex: none;
     border-radius: 50%;
     background: var(--warn);
-    box-shadow: 0 0 0 3px var(--warn-soft);
   }
   .reminder-actions { display: flex; align-items: center; gap: var(--space-2); flex-shrink: 0; }
 </style>
