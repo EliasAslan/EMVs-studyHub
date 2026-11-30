@@ -499,7 +499,7 @@
   .clock {
     font-size: clamp(2.8rem, 9.5vw, 3.9rem);
     font-weight: 600;
-    letter-spacing: -0.03em;
+    letter-spacing: -0.01em;
     line-height: 1;
   }
   .clock-label {

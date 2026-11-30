@@ -63,12 +63,10 @@
     background: var(--surface-soft);
     color: var(--ink);
     text-decoration: none;
-    transition: box-shadow var(--motion), transform var(--motion), background var(--motion);
+    transition: background var(--motion);
   }
   .note-card:hover {
     background: var(--surface-tint);
-    box-shadow: var(--shadow-hover);
-    transform: translateY(-1px);
     color: var(--ink);
   }
   .note-top {

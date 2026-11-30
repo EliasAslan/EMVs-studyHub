@@ -20,16 +20,21 @@ see [Upgrading](#upgrading-from-v20).
   - **Zen** (default): the sidebar sits on a canvas tinted by the current programme's colour
     (like Zen browser spaces) and the page floats beside it as one rounded frame that scrolls
     on its own.
-  - **Klassisch**: a solid sidebar with a divider, plain list rows instead of tiles, no floating
-    frame, and a docked tab bar on phones.
-- **Navigation** — Zen-style search field at the top of the sidebar (`Alt K` / `⌥K`), macOS
-  Reminders-style tiles for Heute, Hausaufgaben, Prüfungen and Notizen with live counts, a
-  selection pill that glides to the active row, collapsible module list, programme switcher
-  and settings in a bottom dock, and a collapsible icon rail. On phones a floating glass tab bar.
-- **Heute** — greeting with a one-line summary, a seven-day strip with homework/exam dots,
-  a "Jetzt dran" card with module colour, due badge, **Erledigen** (with undo) and
-  **Auf morgen**, the focus timer, next lesson and links in a side column on wide screens, and
-  an "Alles erledigt" state when nothing is due.
+  - **Klassisch**: a white sidebar with a divider and the page directly on the canvas, without
+    a frame.
+- **Navigation** — search field at the top of the sidebar (`Alt K` / `⌥K`), then Heute,
+  Hausaufgaben, Prüfungen and Notizen as plain rows (counts only where something is due or
+  open), the collapsible module list, tools, and programme switcher plus settings at the
+  bottom. The selection slides to the active row; the sidebar folds into an icon rail. Phones
+  get a docked tab bar.
+- **Heute** — date and a one-line summary, a seven-day row with homework/exam dots, the next
+  task with module, due date, **Erledigen** (with undo) and **Auf morgen**, the focus timer,
+  next lesson and links in a side column on wide screens, and an "Alles erledigt" note when
+  nothing is due.
+- **Visual restraint** — surfaces use either a hairline or a shadow, never both; no gradients,
+  glows, glass, accent stripes, uppercase eyebrow labels or badge pills; times and dates use
+  tabular figures instead of a code font; motion is limited to short fades and the sliding
+  selection, and respects reduced motion.
 - **Date picker** (`src/lib/components/DatePicker.svelte`) — type `30.11.2026`, `3.12.`,
   `2026-12-03`, `heute` or `morgen`, or pick from a calendar popover with Heute / Morgen /
   Nächste Woche shortcuts and full keyboard support. Replaces every native date input.

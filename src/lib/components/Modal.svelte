@@ -123,7 +123,6 @@
     justify-content: center;
     padding: var(--space-4);
     background: var(--overlay);
-    backdrop-filter: blur(3px);
     overscroll-behavior: contain;
   }
   .modal {

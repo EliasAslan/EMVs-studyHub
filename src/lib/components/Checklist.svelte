@@ -28,7 +28,7 @@
       const due = item.dueDate
         ? `${formatDate(item.dueDate, 'short') || item.dueDate}${item.dueLabel ? ` · ${item.dueLabel}` : ''}`
         : 'Kein Termin';
-      label += ` Hausaufgabe ${due}`;
+      label += ` ${due}, Hausaufgabe`;
     }
     return label;
   }
@@ -56,8 +56,7 @@
           {#if item.checked}<Icon name="check" size={12} />{/if}
         </span>
         <span class="text"><span class="text-word">{item.text}</span></span>
-        {#if item.kind === 'homework'}
-          <span class="tag">Hausaufgabe</span>
+        {#if item.kind === 'homework'}
           <span class="homework-due" class:overdue={item.isOverdue}>
             {#if item.dueDate}{formatDate(item.dueDate, 'short') || item.dueDate}{#if item.dueLabel}{' · '}{item.dueLabel}{/if}{:else}Kein Termin{/if}
           </span>
@@ -156,18 +155,15 @@
   }
   .item-toggle:hover .check {
     border-color: var(--accent);
-    transform: scale(1.08);
   }
   .item.done .check {
     background: var(--accent);
     border-color: var(--accent);
     color: white;
-    animation: check-pop 260ms cubic-bezier(0.2, 0.9, 0.3, 1.2);
+    animation: check-pop 160ms ease-out;
   }
   @keyframes check-pop {
-    0% { transform: scale(0.8); }
-    60% { transform: scale(1.16); }
-    100% { transform: scale(1); }
+    from { transform: scale(0.85); }
   }
   .item.done .text {
     color: var(--ink-3);
@@ -197,16 +193,7 @@
   }
   .item.done .text-word::after {
     width: 100%;
-  }
-  .tag {
-    flex: none;
-    padding: 1px 6px;
-    border-radius: var(--radius-pill);
-    background: var(--surface-2);
-    color: var(--ink-2);
-    font-size: 0.8125rem;
-    font-weight: 500;
-  }
+  }
   .remove {
     display: grid;
     place-items: center;

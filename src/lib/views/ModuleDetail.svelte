@@ -808,7 +808,7 @@
   }
   h1 {
     font-size: clamp(1.8rem, 4vw, 2.4rem);
-    letter-spacing: -0.03em;
+    letter-spacing: -0.01em;
   }
   .stats {
     display: flex;

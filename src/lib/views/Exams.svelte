@@ -281,7 +281,7 @@
   }
   h1 {
     font-size: clamp(1.9rem, 3.4vw, 2.4rem);
-    letter-spacing: -0.035em;
+    letter-spacing: -0.01em;
   }
   .sub {
     margin-top: 2px;

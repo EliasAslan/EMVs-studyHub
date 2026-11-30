@@ -466,16 +466,13 @@
   main:focus {
     outline: none;
   }
-  /* iOS-style bar: translucent, content blurs underneath. */
   .mobile-head {
     display: flex;
     align-items: center;
     gap: var(--space-2);
     padding: calc(var(--space-2) + env(safe-area-inset-top, 0px)) var(--space-3) var(--space-2);
-    border-bottom: 0.5px solid var(--glass-edge);
-    background: color-mix(in srgb, var(--bg) 78%, transparent);
-    backdrop-filter: saturate(1.6) blur(18px);
-    -webkit-backdrop-filter: saturate(1.6) blur(18px);
+    border-bottom: 1px solid var(--rule);
+    background: var(--bg);
     position: sticky;
     top: 0;
     z-index: 30;
@@ -528,8 +525,7 @@
     height: 24px;
     flex: none;
     border-radius: 7px;
-    background: linear-gradient(160deg, color-mix(in srgb, var(--accent) 82%, white), var(--accent));
-    box-shadow: inset 0 0 0 0.5px rgb(255 255 255 / 0.25), 0 1px 2px rgb(0 0 0 / 0.18);
+    background: var(--accent);
     color: var(--accent-ink);
     font-size: 0.75rem;
     font-weight: 800;
@@ -562,23 +558,14 @@
     border-radius: 50%;
     background: var(--accent);
     color: var(--accent-ink);
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 0.18),
-      0 6px 20px color-mix(in srgb, var(--accent) 35%, transparent),
-      0 2px 6px rgb(0 0 0 / 0.15);
-    transition: transform var(--motion-smooth), box-shadow var(--motion-quick);
-  }
-  .fab :global(svg) {
-    transition: transform var(--motion-smooth);
-  }
-  .fab[aria-expanded='true'] :global(svg) {
-    transform: rotate(90deg);
+    box-shadow: 0 2px 8px rgb(0 0 0 / 0.18);
+    transition: background var(--motion-quick);
   }
   .fab:hover {
-    transform: translateY(-1px) scale(1.03);
+    background: var(--accent-strong);
   }
   .fab:active {
-    transform: scale(0.94);
+    transform: scale(0.96);
   }
   .fab-scrim {
     position: fixed;
@@ -588,9 +575,8 @@
     height: 100%;
     padding: 0;
     border: 0;
-    background: color-mix(in srgb, var(--overlay) 55%, transparent);
-    backdrop-filter: blur(3px);
-    animation: fade-in 200ms var(--ease-out) backwards;
+    background: color-mix(in srgb, var(--overlay) 45%, transparent);
+    animation: fade-in 120ms ease-out backwards;
   }
   @keyframes fade-in {
     from {
@@ -600,7 +586,6 @@
   @keyframes menu-in {
     from {
       opacity: 0;
-      transform: translateY(8px) scale(0.96);
     }
   }
   .fab-menu {
@@ -613,14 +598,11 @@
     gap: 2px;
     width: min(240px, calc(100vw - 32px));
     padding: var(--space-2);
-    border: 0.5px solid var(--glass-edge);
-    border-radius: 14px;
-    background: var(--glass);
-    backdrop-filter: saturate(1.8) blur(24px);
-    -webkit-backdrop-filter: saturate(1.8) blur(24px);
-    box-shadow: var(--shadow-3);
-    transform-origin: bottom right;
-    animation: menu-in 260ms var(--ease-spring) backwards;
+    border: 0;
+    border-radius: 12px;
+    background: var(--surface);
+    box-shadow: 0 0 0 1px rgb(0 0 0 / 0.06), 0 8px 24px rgb(0 0 0 / 0.14);
+    animation: menu-in 120ms ease-out backwards;
   }
   .fab-menu-title {
     padding: var(--space-1) var(--space-3) var(--space-2);
@@ -678,13 +660,9 @@
     font-size: 10px;
   }
   @media (min-width: 900px) {
-    /* Zen spaces: a soft gradient in the programme colour behind the chrome. */
+    /* Zen: the chrome takes a light tint of the current programme colour. */
     :global(body) {
-      background:
-        radial-gradient(90% 70% at 0% 0%, color-mix(in srgb, var(--space) 22%, transparent), transparent 70%),
-        radial-gradient(80% 60% at 0% 100%, color-mix(in srgb, var(--space) 12%, transparent), transparent 70%),
-        var(--chrome-tint);
-      background-attachment: fixed;
+      background: var(--chrome-tint);
     }
     .scrim {
       display: none;

@@ -64,8 +64,6 @@
 
   $: dayNow = new Date($clockNow);
   $: today = todayKey(dayNow);
-  $: hour = dayNow.getHours();
-  $: greeting = hour < 5 ? 'Gute Nacht' : hour < 11 ? 'Guten Morgen' : hour < 17 ? 'Guten Tag' : hour < 22 ? 'Guten Abend' : 'Gute Nacht';
 
   // ---- focus timer ----
   $: workMinutes = Number(timerPrefs.workMinutes) || 25;
@@ -140,7 +138,7 @@
       const n = daysUntil(exam.date, parseDateKey(todayKeyValue));
       parts.push(n === 0 ? 'Prüfung heute' : n === 1 ? 'Prüfung morgen' : `nächste Prüfung in ${n} Tagen`);
     }
-    return parts.join(' · ');
+    return parts.join(', ');
   }
 
   /** The next seven days with what is due on each. */
@@ -224,9 +222,8 @@
 <div class="today" class:focus-only={focusOnly}>
   <header class="page-head">
     <div class="head-copy">
-      <p class="eyebrow">{formatDate(today, 'long')}</p>
-      <h1>{greeting}</h1>
-      {#if !focusOnly}<p class="summary">{summary}</p>{/if}
+      <h1>Heute</h1>
+      <p class="summary">{formatDate(today, 'long')}{#if !focusOnly}{'. '}{summary}.{/if}</p>
     </div>
     <div class="head-actions">
       <button class="quick-add" type="button" on:click={() => openCapture('homework')}>
@@ -251,7 +248,7 @@
     <a class="backup-note" href="#/settings">
       <span class="dot" aria-hidden="true"></span>
       <span class="backup-text">
-        Cloud-Update fällig — {pendingChanges} {pendingChanges === 1 ? 'Änderung' : 'Änderungen'} noch nicht synchronisiert.
+        {pendingChanges} {pendingChanges === 1 ? 'Änderung ist' : 'Änderungen sind'} noch nicht in der Cloud.
       </span>
       <span class="backup-action">Jetzt sichern <Icon name="chevronRight" size={14} /></span>
     </a>
@@ -278,23 +275,16 @@
       {#if hero || showExamLine}
         <div class="hero-stack">
           {#if hero}
-            <section class="hero" class:overdue={hero.reason === 'overdue'} style:--mod={heroModule?.accent || 'var(--accent)'} aria-labelledby="hero-title">
-              <div class="hero-top">
-                <span class="hero-kind">
-                  {hero.kind === 'exam' ? 'Nächste Prüfung' : hero.reason === 'overdue' ? 'Überfällig' : 'Jetzt dran'}
-                </span>
-                <span class="due-badge" class:urgent={heroUrgent}>
-                  <Icon name={hero.kind === 'exam' ? 'exams' : 'clock'} size={13} stroke={2} />
-                  {heroReasonLabel(hero)}
-                </span>
-              </div>
+            <section class="hero" aria-labelledby="hero-title">
               <h2 id="hero-title">{hero.item.title}</h2>
-              <div class="hero-meta">
+              <p class="hero-meta">
+                {#if hero.kind === 'exam'}<span>Prüfung</span>{/if}
                 {#if heroModule}
-                  <span class="mod-chip"><i aria-hidden="true"></i>{heroModule.code || moduleTitle($appState, heroModule.id)}</span>
+                  <span class="mod"><i style:background={heroModule.accent || 'var(--accent)'} aria-hidden="true"></i>{heroModule.code || moduleTitle($appState, heroModule.id)}</span>
                 {/if}
                 {#if heroDueLabel(hero)}<span>{heroDueLabel(hero)}</span>{/if}
-              </div>
+                <span class="due" class:urgent={heroUrgent}>{heroReasonLabel(hero)}</span>
+              </p>
               <div class="hero-actions">
                 {#if hero.kind === 'homework'}
                   <button class="btn btn-primary" type="button" on:click={completeHero}>
@@ -313,7 +303,6 @@
 
           {#if showExamLine}
             <a class="exam-line" href="#/exams">
-              <span class="exam-icon" aria-hidden="true"><Icon name="exams" size={16} /></span>
               <span class="exam-main">
                 <span class="exam-kind">Nächste Prüfung</span>
                 <strong>{nextExam.title}</strong>
@@ -328,11 +317,8 @@
         </div>
       {:else if !focusOnly}
         <section class="all-clear" aria-label="Alles erledigt">
-          <span class="all-clear-icon" aria-hidden="true"><Icon name="check" size={22} stroke={2.2} /></span>
-          <div>
-            <h2>Alles erledigt</h2>
-            <p>Keine offenen Aufgaben und keine Prüfung in den nächsten zwei Wochen.</p>
-          </div>
+          <h2>Alles erledigt</h2>
+          <p>Keine offenen Aufgaben und keine Prüfung in den nächsten zwei Wochen.</p>
         </section>
       {/if}
 
@@ -378,7 +364,6 @@
     <aside class="col-side" aria-label="Kontext">
       <section class="focus-card" class:running={timerRunning} aria-label="Fokus-Timer">
         <div class="focus-top">
-          <span class="focus-icon" aria-hidden="true"><Icon name="focus" size={16} /></span>
           <div class="focus-copy">
             <strong>{timerHeadline}</strong>
             <span>{timerRound}</span>
@@ -462,17 +447,11 @@
   .head-copy {
     min-width: 0;
   }
-  .eyebrow {
-    margin: 0 0 2px;
-    color: var(--ink-2);
-    font-size: var(--text-sm);
-    font-weight: 600;
-  }
   h1 {
     font-family: var(--font-display);
-    font-size: clamp(1.9rem, 3.4vw, 2.5rem);
+    font-size: clamp(1.75rem, 3vw, 2.125rem);
     font-weight: 700;
-    letter-spacing: -0.035em;
+    letter-spacing: -0.01em;
   }
   .summary {
     margin-top: 4px;
@@ -503,15 +482,11 @@
   }
   .quick-add {
     background: var(--surface);
-    box-shadow: 0 0 0 0.5px var(--frame-edge), 0 1px 2px rgb(0 0 0 / 0.06);
+    box-shadow: 0 0 0 1px var(--rule);
   }
   .quick-add:hover,
   .focus-pill:hover {
     background: var(--surface-tint);
-  }
-  .quick-add:active,
-  .focus-pill:active {
-    transform: scale(0.95);
   }
   .focus-pill {
     width: 36px;
@@ -562,39 +537,40 @@
   .week {
     display: grid;
     grid-template-columns: repeat(7, minmax(0, 1fr));
-    gap: 6px;
+    gap: 2px;
+    padding: 6px;
+    border-radius: 12px;
+    background: var(--surface-soft);
   }
   .week-day {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 2px;
+    gap: 3px;
     min-width: 0;
-    padding: 8px 2px 7px;
-    border-radius: 14px;
-    background: var(--surface-soft);
+    padding: 6px 2px;
+    border-radius: 8px;
     color: var(--ink);
     text-decoration: none;
-    transition: background var(--motion-quick), transform 120ms var(--ease-out);
+    transition: background var(--motion-quick);
   }
   .week-day:hover {
     background: var(--surface-tint);
     color: var(--ink);
   }
-  .week-day:active {
-    transform: scale(0.96);
-  }
   .wd {
     color: var(--ink-2);
-    font-size: 0.6875rem;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
+    font-size: 0.75rem;
+    font-weight: 500;
   }
   .dn {
-    font-family: var(--font-display);
-    font-size: 1.125rem;
-    font-weight: 650;
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    font-size: 0.9375rem;
+    font-weight: 600;
     font-variant-numeric: tabular-nums;
   }
   .marks {
@@ -614,15 +590,38 @@
     background: var(--sys-red);
   }
   .week-day.is-today {
-    background: var(--accent);
-    color: var(--accent-ink);
-    box-shadow: 0 4px 14px color-mix(in srgb, var(--accent) 28%, transparent);
+    color: var(--ink);
   }
   .week-day.is-today .wd {
-    color: inherit;
+    color: var(--accent-strong);
+    font-weight: 600;
   }
-  .week-day.is-today .marks i {
-    box-shadow: 0 0 0 1.5px var(--accent-ink);
+
+
+  .hero-meta > * + *::before {
+    content: '·';
+    margin-right: var(--space-2);
+    color: var(--ink-3);
+  }
+  .mod {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .mod i {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+  }
+  .due.urgent {
+    color: var(--warn);
+    font-weight: 600;
+  }
+  .week-day.is-today .dn {
+    background: var(--accent);
+    color: var(--accent-ink);
   }
 
   /* ---------- two columns ---------- */
@@ -674,69 +673,23 @@
   .hero-stack {
     display: flex;
     flex-direction: column;
-    border-radius: 18px;
+    border-radius: 14px;
     background: var(--surface);
-    box-shadow: 0 0 0 0.5px var(--frame-edge), 0 1px 2px rgb(0 0 0 / 0.04), 0 8px 24px rgb(0 0 0 / 0.05);
+    box-shadow: 0 0 0 1px var(--rule);
     overflow: hidden;
   }
   .hero {
-    position: relative;
     display: flex;
     flex-direction: column;
     gap: var(--space-2);
     padding: var(--space-5);
-    background:
-      radial-gradient(120% 140% at 100% 0%, color-mix(in srgb, var(--mod) 10%, transparent), transparent 55%),
-      var(--surface);
-  }
-  .hero::before {
-    content: '';
-    position: absolute;
-    top: var(--space-5);
-    bottom: var(--space-5);
-    left: 0;
-    width: 4px;
-    border-radius: 0 4px 4px 0;
-    background: var(--mod);
-  }
-  .hero.overdue::before {
-    background: var(--warn);
-  }
-  .hero-top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-2);
-  }
-  .hero-kind {
-    color: var(--ink-2);
-    font-size: 0.75rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-  }
-  .due-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    padding: 3px 10px;
-    border-radius: 999px;
-    background: var(--surface-2);
-    color: var(--ink-2);
-    font-size: 0.75rem;
-    font-weight: 650;
-    white-space: nowrap;
-  }
-  .due-badge.urgent {
-    background: var(--warn-soft);
-    color: var(--warn);
   }
   .hero h2 {
     font-family: var(--font-display);
-    font-size: clamp(1.6rem, 3vw, 2.125rem);
-    font-weight: 700;
-    letter-spacing: -0.03em;
-    line-height: 1.12;
+    font-size: clamp(1.375rem, 2.4vw, 1.75rem);
+    font-weight: 650;
+    letter-spacing: -0.01em;
+    line-height: 1.2;
     text-wrap: balance;
     overflow-wrap: anywhere;
   }
@@ -744,25 +697,9 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-2);
+    gap: 0 var(--space-2);
     color: var(--ink-2);
     font-size: var(--text-sm);
-  }
-  .mod-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 2px 9px 2px 7px;
-    border-radius: 999px;
-    background: color-mix(in srgb, var(--mod) 12%, var(--surface));
-    color: var(--ink);
-    font-weight: 600;
-  }
-  .mod-chip i {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: var(--mod);
   }
   .hero-actions {
     display: flex;
@@ -770,16 +707,13 @@
     gap: var(--space-2);
     margin-top: var(--space-2);
   }
-  .hero-actions .btn {
-    border-radius: 999px;
-  }
 
   .exam-line {
     display: flex;
     align-items: center;
     gap: var(--space-3);
     padding: var(--space-3) var(--space-5);
-    border-top: 0.5px solid var(--rule);
+    border-top: 1px solid var(--rule);
     color: var(--ink);
     text-decoration: none;
     transition: background var(--motion-quick);
@@ -791,16 +725,6 @@
   .exam-line > :global(svg) {
     flex: none;
     color: var(--ink-3);
-  }
-  .exam-icon {
-    display: grid;
-    place-items: center;
-    width: 32px;
-    height: 32px;
-    flex: none;
-    border-radius: 50%;
-    background: color-mix(in srgb, var(--sys-red) 14%, var(--surface));
-    color: var(--danger);
   }
   .exam-main {
     display: flex;
@@ -835,27 +759,13 @@
   }
 
   .all-clear {
-    display: flex;
-    align-items: center;
-    gap: var(--space-4);
-    padding: var(--space-5);
-    border-radius: 18px;
-    background: color-mix(in srgb, var(--ok) 8%, var(--surface));
-    box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--ok) 25%, transparent);
-  }
-  .all-clear-icon {
-    display: grid;
-    place-items: center;
-    width: 44px;
-    height: 44px;
-    flex: none;
-    border-radius: 50%;
-    background: var(--ok);
-    color: #fff;
+    padding: var(--space-4) var(--space-5);
+    border-radius: 14px;
+    box-shadow: 0 0 0 1px var(--rule);
   }
   .all-clear h2 {
     font-size: var(--text-lg);
-    font-weight: 700;
+    font-weight: 650;
   }
   .all-clear p {
     color: var(--ink-2);
@@ -867,31 +777,19 @@
     position: relative;
     display: flex;
     flex-direction: column;
-    gap: var(--space-4);
+    gap: var(--space-3);
     padding: var(--space-4);
-    border-radius: 18px;
+    border-radius: 14px;
     background: var(--surface-soft);
     overflow: hidden;
-    transition: background var(--motion-smooth);
   }
   .focus-card.running {
-    background: color-mix(in srgb, var(--accent) 9%, var(--surface-soft));
+    background: var(--accent-soft);
   }
   .focus-top {
     display: flex;
     align-items: center;
     gap: var(--space-3);
-  }
-  .focus-icon {
-    display: grid;
-    place-items: center;
-    width: 32px;
-    height: 32px;
-    flex: none;
-    border-radius: 50%;
-    background: var(--surface);
-    color: var(--accent-strong);
-    box-shadow: 0 0 0 0.5px var(--frame-edge);
   }
   .focus-copy {
     display: flex;
@@ -914,17 +812,13 @@
   }
   .focus-clock {
     font-family: var(--font-display);
-    font-size: 2.25rem;
-    font-weight: 300;
-    letter-spacing: -0.02em;
+    font-size: 2rem;
+    font-weight: 400;
     font-variant-numeric: tabular-nums;
     line-height: 1;
   }
   .focus-card.running .focus-clock {
     color: var(--accent-strong);
-  }
-  .focus-action {
-    border-radius: 999px;
   }
   .focus-track {
     position: absolute;
@@ -964,11 +858,12 @@
     width: 36px;
     height: 36px;
     flex: none;
-    border-radius: 10px;
-    background: var(--accent-soft);
-    color: var(--accent-strong);
+    border-radius: 8px;
+    background: var(--surface);
+    box-shadow: 0 0 0 1px var(--rule);
+    color: var(--ink);
     font-size: 0.8125rem;
-    font-weight: 700;
+    font-weight: 600;
   }
   .lesson-main {
     display: flex;
@@ -1019,13 +914,8 @@
     color: var(--ink);
   }
   .link-icon {
-    display: grid;
-    place-items: center;
-    width: 26px;
-    height: 26px;
+    display: inline-flex;
     flex: none;
-    border-radius: 8px;
-    background: color-mix(in srgb, var(--link-color, var(--accent)) 14%, var(--surface));
     color: var(--link-color, var(--ink-2));
   }
   .link-label {
@@ -1057,30 +947,54 @@
       display: none;
     }
     .quick-add {
-      width: 36px;
-      padding: 0;
+        background: var(--surface);
+        box-shadow: 0 0 0 1px var(--rule);
     }
     .hero {
-      padding: var(--space-4);
-    }
-    .hero::before {
-      top: var(--space-4);
-      bottom: var(--space-4);
-    }
-    .hero-top {
-      flex-wrap: wrap;
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2);
+        padding: var(--space-5);
     }
     .exam-line {
-      padding: var(--space-3) var(--space-4);
+        display: flex;
+        align-items: center;
+        gap: var(--space-3);
+        padding: var(--space-3) var(--space-5);
+        border-top: 1px solid var(--rule);
+        color: var(--ink);
+        text-decoration: none;
+        transition: background var(--motion-quick);
     }
     .week {
-      gap: 4px;
+        display: grid;
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+        gap: 2px;
+        padding: 6px;
+        border-radius: 12px;
+        background: var(--surface-soft);
     }
     .week-day {
-      border-radius: 12px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 3px;
+        min-width: 0;
+        padding: 6px 2px;
+        border-radius: 8px;
+        color: var(--ink);
+        text-decoration: none;
+        transition: background var(--motion-quick);
     }
     .dn {
-      font-size: 1rem;
+        display: grid;
+        place-items: center;
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        font-size: 0.9375rem;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
     }
   }
 </style>

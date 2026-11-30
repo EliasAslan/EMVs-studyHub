@@ -121,7 +121,6 @@
 <div class="page">
   <header class="page-head">
     <div>
-      <p class="eyebrow">Ordnung</p>
       <h1>Links</h1>
     </div>
     <button class="btn btn-primary" type="button" on:click={openCreate}>
@@ -158,7 +157,7 @@
   {:else}
     <EmptyState
       title="Keine Links"
-      text="Teams, OneNote, Schulwebsite oder YouTube — alles an einem Ort."
+      text="Teams, OneNote, Schulwebsite oder YouTube an einem Ort."
       actionLabel="Link erfassen"
       action={openCreate}
     />
@@ -232,15 +231,9 @@
     justify-content: space-between;
     gap: var(--space-4);
   }
-  .eyebrow {
-    font-size: 0.8125rem;
-    font-weight: 500;
-    letter-spacing: -0.005em;
-    color: var(--ink-2);
-  }
   h1 {
     font-size: clamp(1.9rem, 4vw, 2.4rem);
-    letter-spacing: -0.03em;
+    letter-spacing: -0.01em;
   }
   .filters {
     display: flex;

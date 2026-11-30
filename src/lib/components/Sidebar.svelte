@@ -52,8 +52,6 @@
   $: openCount = $openHomework.length;
   $: today = todayKey(new Date());
   $: dueNow = $openHomework.filter((h) => h.dueDate && h.dueDate <= today).length;
-  $: examCount = ($appState.exams || []).filter((e) => e.date && e.date >= today).length;
-  $: noteCount = ($appState.notes || []).length;
   $: currentProgram = programs.find((p) => p.id === currentProgramId) || programs[0] || null;
   $: programIndex = Math.max(0, programs.findIndex((p) => p.id === currentProgramId));
   $: programModules = modules
@@ -62,12 +60,12 @@
   $: activeModuleId = $route.name === 'module' ? $route.id : null;
   $: name = $route.name;
 
-  // macOS Reminders-style smart lists: the four places used every day.
-  $: tiles = [
-    { key: 'today', href: '#/', label: 'Heute', icon: 'today', color: 'var(--sys-blue)', count: dueNow, active: name === 'today' },
-    { key: 'homework', href: '#/homework', label: 'Aufgaben', full: 'Hausaufgaben', icon: 'homework', color: 'var(--sys-orange)', count: openCount, active: name === 'homework' },
-    { key: 'exams', href: '#/exams', label: 'Prüfungen', icon: 'exams', color: 'var(--sys-red)', count: examCount, active: name === 'exams' },
-    { key: 'notes', href: '#/notes', label: 'Notizen', icon: 'notes', color: 'var(--sys-gray)', count: noteCount, active: name === 'notes' || name === 'note' },
+  // The four places used every day. Counts only where they ask for action.
+  $: places = [
+    { key: 'today', href: '#/', label: 'Heute', icon: 'today', count: dueNow, countLabel: 'fällig', active: name === 'today' },
+    { key: 'homework', href: '#/homework', label: 'Hausaufgaben', icon: 'homework', count: openCount, countLabel: 'offen', active: name === 'homework' },
+    { key: 'exams', href: '#/exams', label: 'Prüfungen', icon: 'exams', count: 0, active: name === 'exams' },
+    { key: 'notes', href: '#/notes', label: 'Notizen', icon: 'notes', count: 0, active: name === 'notes' || name === 'note' },
   ];
 
   // Opening a module from search/Today should bring its program into view.
@@ -185,28 +183,6 @@
     {/if}
   </button>
 
-  <div class="tiles" use:closeDrawerOnNavigation>
-    {#each tiles as tile (tile.key)}
-      <a
-        class="tile"
-        class:active={tile.active}
-        href={tile.href}
-        style:--tile={tile.color}
-        aria-current={tile.active ? 'page' : undefined}
-        aria-label={compact ? `${tile.full || tile.label}${tile.count ? `, ${tile.count}` : ''}` : undefined}
-        use:hint={compact ? { text: tile.full || tile.label } : undefined}
-      >
-        <span class="tile-icon" aria-hidden="true"><Icon name={tile.icon} size={compact ? 17 : 15} stroke={2} /></span>
-        {#if compact}
-          {#if tile.count && !tile.active}<span class="tile-dot" aria-hidden="true"></span>{/if}
-        {:else}
-          <span class="tile-count" aria-hidden={tile.count ? undefined : 'true'}>{tile.count || ''}</span>
-          <span class="tile-label">{tile.full || tile.label}</span>
-        {/if}
-      </a>
-    {/each}
-  </div>
-
   <nav class="nav-scroll" bind:this={navEl} aria-label="Seiten" use:closeDrawerOnNavigation>
     <span
       class="indicator"
@@ -216,6 +192,21 @@
       style:--h={`${indicator.h}px`}
       aria-hidden="true"
     ></span>
+
+    {#each places as place (place.key)}
+      <a
+        class="nav-link"
+        class:active={place.active}
+        href={place.href}
+        aria-current={place.active ? 'page' : undefined}
+        aria-label={compact ? `${place.label}${place.count ? `, ${place.count} ${place.countLabel}` : ''}` : undefined}
+        use:hint={compact ? { text: place.label } : undefined}
+      >
+        <Icon name={place.icon} size={17} />
+        {#if !compact}<span class="nav-label">{place.label}</span>{/if}
+        {#if place.count}<span class="nav-count" aria-hidden={compact ? 'true' : undefined}>{place.count}</span>{/if}
+      </a>
+    {/each}
 
     {#if !compact}
       <button class="section-head" type="button" aria-expanded={!modulesCollapsed} on:click={toggleModules}>
@@ -308,7 +299,7 @@
           on:click={cycleProgram}
           style:--dot={currentProgram?.accent}
           aria-label={`Programm wechseln, aktuell ${currentProgram?.name || '—'}`}
-          use:hint={{ text: `${currentProgram?.name || '—'} — wechseln` }}
+          use:hint={{ text: `Programm wechseln (aktuell ${currentProgram?.name || '–'})` }}
         >
           <span class="space-dot" aria-hidden="true"></span>
         </button>
@@ -411,15 +402,10 @@
     height: 22px;
     flex: none;
     border-radius: 6px;
-    background: linear-gradient(160deg, color-mix(in srgb, var(--accent) 82%, white), var(--accent));
-    box-shadow: inset 0 0 0 0.5px rgb(255 255 255 / 0.25), 0 1px 2px rgb(0 0 0 / 0.18);
+    background: var(--accent);
     color: var(--accent-ink);
     font-size: 0.6875rem;
     font-weight: 800;
-    transition: transform var(--motion-smooth);
-  }
-  .brand:hover .brand-mark {
-    transform: rotate(-6deg) scale(1.06);
   }
   .collapse {
     display: grid;
@@ -485,86 +471,6 @@
     font-weight: 550;
   }
 
-  /* ---------- smart-list tiles (macOS Reminders) ---------- */
-  .tiles {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 6px;
-    flex: none;
-  }
-  .tile {
-    position: relative;
-    display: grid;
-    grid-template-columns: auto 1fr;
-    grid-template-rows: auto auto;
-    align-items: center;
-    row-gap: 6px;
-    min-width: 0;
-    padding: 8px 9px 7px;
-    border-radius: 11px;
-    background: color-mix(in srgb, var(--frame) 55%, transparent);
-    box-shadow: inset 0 0 0 0.5px var(--frame-edge);
-    color: var(--ink);
-    text-decoration: none;
-    transition:
-      background var(--motion-quick),
-      box-shadow var(--motion-quick),
-      transform 120ms var(--ease-out);
-  }
-  .tile:hover {
-    background: color-mix(in srgb, var(--frame) 85%, transparent);
-    color: var(--ink);
-  }
-  .tile:active {
-    transform: scale(0.965);
-  }
-  /* Selected tile: lifted and washed with its own colour (light and dark). */
-  .tile.active {
-    background: color-mix(in srgb, var(--tile) 12%, var(--frame));
-    box-shadow:
-      inset 0 0 0 1px color-mix(in srgb, var(--tile) 55%, transparent),
-      0 1px 2px rgb(0 0 0 / 0.08),
-      0 4px 12px color-mix(in srgb, var(--tile) 14%, transparent);
-  }
-  :global([data-theme='dark']) .tile.active {
-    background: color-mix(in srgb, var(--tile) 20%, var(--surface-tint));
-  }
-  .tile-icon {
-    display: grid;
-    place-items: center;
-    width: 24px;
-    height: 24px;
-    border-radius: 50%;
-    background: var(--tile);
-    color: #fff;
-    box-shadow: inset 0 -1px 0 rgb(0 0 0 / 0.12);
-    transition: transform var(--motion-smooth);
-  }
-  .tile.active .tile-icon {
-    transform: scale(1.08);
-  }
-  .tile-count {
-    justify-self: end;
-    font-family: var(--font-display);
-    font-size: 1.125rem;
-    font-weight: 700;
-    line-height: 1;
-    font-variant-numeric: tabular-nums;
-    color: var(--ink);
-  }
-  .tile-label {
-    grid-column: 1 / -1;
-    overflow: hidden;
-    color: var(--ink-2);
-    font-size: 0.75rem;
-    font-weight: 600;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .tile.active .tile-label {
-    color: var(--ink);
-  }
-
   /* ---------- list ---------- */
   .nav-scroll {
     position: relative;
@@ -592,10 +498,9 @@
     z-index: 0;
     height: var(--h);
     border-radius: 8px;
-    background: var(--frame);
-    box-shadow: 0 0 0 0.5px var(--frame-edge), 0 1px 2px rgb(0 0 0 / 0.07);
+    background: var(--chrome-active);
     opacity: 0;
-    transform: translateY(var(--y)) scale(0.96);
+    transform: translateY(var(--y));
     pointer-events: none;
   }
   .indicator.visible {
@@ -604,9 +509,9 @@
   }
   .indicator.ready {
     transition:
-      transform var(--motion-smooth),
-      height var(--motion-smooth),
-      opacity 200ms var(--ease-out);
+      transform 200ms var(--ease-out),
+      height 200ms var(--ease-out),
+      opacity 150ms var(--ease-out);
   }
   .nav-link {
     position: relative;
@@ -635,9 +540,6 @@
     background: var(--chrome-hover);
     color: var(--ink);
   }
-  .nav-link:active :global(svg) {
-    transform: scale(0.9);
-  }
   .nav-link.active {
     background: transparent;
     color: var(--ink);
@@ -648,6 +550,29 @@
   }
   .quiet {
     color: var(--ink-2);
+  }
+  .nav-label {
+    flex: 1;
+    min-width: 0;
+  }
+  .nav-count {
+    margin-left: auto;
+    color: var(--ink-2);
+    font-size: 0.75rem;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+  }
+  .sidebar.collapsed .nav-count {
+    position: absolute;
+    top: 7px;
+    right: 7px;
+    width: 6px;
+    height: 6px;
+    overflow: hidden;
+    border-radius: 50%;
+    background: var(--accent);
+    color: transparent;
+    font-size: 0;
   }
 
   .section-head {
@@ -727,10 +652,7 @@
     box-shadow: inset 0 0 0 0.5px rgb(0 0 0 / 0.15);
     transition: transform var(--motion-smooth), box-shadow var(--motion-smooth);
   }
-  .nav-link.active .mod-dot {
-    transform: scale(1.15);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--dot, var(--accent)) 20%, transparent);
-  }
+
   .module-title {
     flex: 1;
     min-width: 0;
@@ -789,15 +711,8 @@
     color: var(--ink);
   }
   .dock-btn.active {
-    background: var(--frame);
-    box-shadow: 0 0 0 0.5px var(--frame-edge), 0 1px 2px rgb(0 0 0 / 0.07);
-    color: var(--accent-strong);
-  }
-  .dock-btn :global(svg) {
-    transition: transform 500ms var(--ease-spring);
-  }
-  .settings-link:hover :global(svg) {
-    transform: rotate(60deg);
+    background: var(--chrome-active);
+    color: var(--ink);
   }
   .spaces {
     position: relative;
@@ -855,11 +770,7 @@
     background: var(--dot, var(--accent));
     transition: transform var(--motion-smooth), box-shadow var(--motion-smooth);
   }
-  .program-option.active .space-dot,
-  .program-rail .space-dot {
-    transform: scale(1.2);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--dot) 22%, transparent);
-  }
+
 
   /* ---------- collapsed rail ---------- */
   .sidebar.collapsed {
@@ -881,46 +792,7 @@
     width: 40px;
     padding: 0;
   }
-  .sidebar.collapsed .tiles {
-    grid-template-columns: 1fr;
-    gap: 4px;
-  }
-  .sidebar.collapsed .tile {
-    display: grid;
-    grid-template-columns: 1fr;
-    grid-template-rows: 1fr;
-    place-items: center;
-    width: 40px;
-    height: 40px;
-    padding: 0;
-    background: transparent;
-    box-shadow: none;
-  }
-  .sidebar.collapsed .tile:hover {
-    background: var(--chrome-hover);
-  }
   /* Rail: no card, just a soft pill behind the coloured icon. */
-  .sidebar.collapsed .tile.active {
-    background: color-mix(in srgb, var(--tile) 16%, transparent);
-    box-shadow: none;
-  }
-  :global([data-theme='dark']) .sidebar.collapsed .tile.active {
-    background: color-mix(in srgb, var(--tile) 24%, transparent);
-  }
-  .sidebar.collapsed .tile-icon {
-    width: 28px;
-    height: 28px;
-  }
-  .tile-dot {
-    position: absolute;
-    top: 4px;
-    right: 4px;
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: var(--tile);
-    box-shadow: 0 0 0 2px var(--chrome-tint);
-  }
   .sidebar.collapsed .nav-scroll {
     align-items: center;
     width: 100%;
@@ -950,57 +822,6 @@
   }
   :global(:root[data-layout='classic']) .search {
     background: var(--surface-2);
-  }
-  :global(:root[data-layout='classic']) .sidebar:not(.collapsed) .tiles {
-    grid-template-columns: 1fr;
-    gap: 1px;
-  }
-  :global(:root[data-layout='classic']) .sidebar:not(.collapsed) .tile {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    min-height: var(--row-h);
-    padding: 0 9px;
-    border-radius: 8px;
-    background: transparent;
-    box-shadow: none;
-  }
-  :global(:root[data-layout='classic']) .sidebar:not(.collapsed) .tile:hover {
-    background: var(--surface-2);
-  }
-  :global(:root[data-layout='classic']) .sidebar:not(.collapsed) .tile.active {
-    background: var(--accent-soft);
-    box-shadow: none;
-  }
-  :global(:root[data-layout='classic']) .sidebar:not(.collapsed) .tile-icon {
-    width: 20px;
-    height: 20px;
-  }
-  :global(:root[data-layout='classic']) .sidebar:not(.collapsed) .tile-label {
-    order: 1;
-    flex: 1;
-    color: var(--chrome-ink);
-    font-size: 0.8125rem;
-    font-weight: 500;
-  }
-  :global(:root[data-layout='classic']) .sidebar:not(.collapsed) .tile.active .tile-label {
-    color: var(--ink);
-    font-weight: 600;
-  }
-  :global(:root[data-layout='classic']) .sidebar:not(.collapsed) .tile-count {
-    order: 2;
-    min-width: 20px;
-    padding: 1px 6px;
-    border-radius: 999px;
-    background: var(--surface-2);
-    color: var(--ink-2);
-    font-family: var(--font-ui);
-    font-size: 0.6875rem;
-    font-weight: 600;
-    text-align: center;
-  }
-  :global(:root[data-layout='classic']) .sidebar:not(.collapsed) .tile-count:empty {
-    display: none;
   }
   :global(:root[data-layout='classic']) .indicator {
     background: var(--accent-soft);

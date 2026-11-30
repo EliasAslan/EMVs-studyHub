@@ -562,7 +562,6 @@
 <div class="page">
   <header class="page-head">
     <div>
-      <p class="eyebrow">Einrichten</p>
       <h1>Einstellungen</h1>
     </div>
   </header>
@@ -647,8 +646,8 @@
       <span class="accent-label" id="layout-label">Layout <span class="hint-inline">gilt für dieses Gerät</span></span>
       <div class="layout-row" role="group" aria-labelledby="layout-label">
         {#each [
-          { value: 'zen', label: 'Zen', text: 'Schwebender Inhalt, getönte Sidebar, Kacheln' },
-          { value: 'classic', label: 'Klassisch', text: 'Feste Sidebar, einfache Liste, angedockte Leiste' },
+          { value: 'zen', label: 'Zen', text: 'Getönte Sidebar, Inhalt in einem Rahmen' },
+          { value: 'classic', label: 'Klassisch', text: 'Weisse Sidebar, Inhalt ohne Rahmen' },
         ] as option (option.value)}
           <button
             class="layout-opt"
@@ -709,7 +708,7 @@
         </label>
       </div>
       {#if !aiIsLocal}
-        <p class="ai-warn">Nicht lokal — Daten gehen an dieses Gerät im Netzwerk.</p>
+        <p class="ai-warn">Nicht lokal: Daten gehen an dieses Gerät im Netzwerk.</p>
       {/if}
       <div class="ai-actions">
         <button class="btn btn-sm" type="button" on:click={testAiConnection} disabled={aiBusy || aiRefreshing}>
@@ -915,8 +914,8 @@
       <div class="reminder-banner">
         <p class="reminder">
           {signedIn
-            ? `${settings.changeCount} Änderungen ohne Cloud-Sync — jetzt synchronisieren?`
-            : `${settings.changeCount} Änderungen noch nicht gesichert — als Backup exportieren?`}
+            ? `${settings.changeCount} Änderungen sind noch nicht synchronisiert.`
+            : `${settings.changeCount} Änderungen sind noch nicht gesichert.`}
         </p>
         <div class="reminder-actions">
           {#if signedIn}
@@ -1184,15 +1183,9 @@
     background: var(--surface-2);
     color: var(--ink);
   }
-  .eyebrow {
-    font-size: 0.8125rem;
-    font-weight: 500;
-    letter-spacing: -0.005em;
-    color: var(--ink-2);
-  }
   h1 {
     font-size: clamp(1.9rem, 4vw, 2.4rem);
-    letter-spacing: -0.03em;
+    letter-spacing: -0.01em;
   }
   .section {
     display: flex;
@@ -1470,7 +1463,7 @@
   }
   .layout-opt.active {
     background: var(--surface);
-    box-shadow: inset 0 0 0 2px var(--accent), 0 2px 10px color-mix(in srgb, var(--accent) 14%, transparent);
+    box-shadow: inset 0 0 0 2px var(--accent);
   }
   .layout-text {
     display: grid;
@@ -1580,9 +1573,7 @@
     cursor: pointer;
     transition: transform 160ms var(--ease-out);
   }
-  .accent-opt:hover {
-    transform: scale(1.1);
-  }
+
   .accent-opt:active {
     transform: scale(0.94);
   }
@@ -1969,16 +1960,8 @@
   .page-head {
     padding: 8px 2px 2px;
   }
-  .page-head .eyebrow {
-    margin-bottom: 4px;
-    color: var(--accent-strong);
-    font-size: 0.7rem;
-    font-weight: 750;
-    letter-spacing: 0.13em;
-    text-transform: uppercase;
-  }
   .page-head h1 {
-    letter-spacing: -0.045em;
+    letter-spacing: -0.01em;
   }
   .subnav {
     top: 6px;
@@ -1986,9 +1969,8 @@
     padding: 4px;
     border-color: var(--rule);
     border-radius: 11px;
-    background: color-mix(in srgb, var(--surface) 92%, transparent);
+    background: var(--surface);
     box-shadow: none;
-    backdrop-filter: blur(10px);
     scrollbar-width: none;
   }
   .subnav::-webkit-scrollbar {
@@ -2135,9 +2117,7 @@
     gap: 19px;
     min-height: 430px;
     padding: clamp(25px, 4vw, 42px);
-    background:
-      radial-gradient(ellipse at 20% 0%, color-mix(in srgb, var(--accent) 17%, transparent), transparent 63%),
-      linear-gradient(145deg, color-mix(in srgb, var(--accent-soft) 83%, var(--surface)), var(--surface-2));
+    background: var(--surface-2);
   }
   .auth-kicker {
     display: inline-flex;
@@ -2154,7 +2134,6 @@
     height: 8px;
     border-radius: 50%;
     background: var(--ok);
-    box-shadow: 0 0 0 4px color-mix(in srgb, var(--ok) 15%, transparent);
   }
   .auth-lede {
     max-width: 40ch;
@@ -2198,7 +2177,7 @@
   }
   .auth-card-heading h3 {
     font-size: 1.38rem;
-    letter-spacing: -0.035em;
+    letter-spacing: -0.01em;
   }
   .auth-note {
     color: var(--ink-2);
@@ -2451,7 +2430,7 @@
   }
   .section.danger {
     border-color: color-mix(in srgb, var(--danger) 28%, var(--rule));
-    background: linear-gradient(145deg, var(--surface), color-mix(in srgb, var(--danger-soft) 45%, var(--surface)));
+    background: var(--surface);
   }
   @media (max-width: 760px) {
     .auth-layout {

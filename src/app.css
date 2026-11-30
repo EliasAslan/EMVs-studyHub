@@ -44,10 +44,10 @@
   --chrome-ink: #3a3a40;
   --frame: #ffffff;
   --frame-edge: rgb(0 0 0 / 0.07);
-  --frame-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.08), 0 1px 2px rgb(0 0 0 / 0.05), 0 8px 28px rgb(0 0 0 / 0.06);
+  --frame-shadow: 0 0 0 1px rgb(0 0 0 / 0.07);
   --frame-gap: 8px;
   --frame-radius: 12px;
-  --glass: rgb(255 255 255 / 0.72);
+  --glass: var(--surface);
   --glass-edge: rgb(0 0 0 / 0.08);
 
   /* macOS system colours for smart-list tiles. */
@@ -160,8 +160,8 @@
   --chrome-ink: #d1d1d6;
   --frame: #1c1c1f;
   --frame-edge: rgb(255 255 255 / 0.07);
-  --frame-shadow: 0 0 0 0.5px rgb(255 255 255 / 0.08), 0 1px 2px rgb(0 0 0 / 0.4), 0 10px 32px rgb(0 0 0 / 0.35);
-  --glass: rgb(30 31 34 / 0.72);
+  --frame-shadow: 0 0 0 1px rgb(255 255 255 / 0.07);
+  --glass: var(--surface);
   --glass-edge: rgb(255 255 255 / 0.09);
 
   --sys-blue: #3c9bff;
@@ -323,7 +323,7 @@ h4 {
   margin: 0;
   line-height: 1.2;
   font-weight: 600;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.01em;
   text-wrap: balance;
 }
 
@@ -331,7 +331,7 @@ h1 { font-size: var(--text-3xl); }
 main h1 {
   font-family: var(--font-display);
   font-weight: 650;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.015em;
 }
 h2 { font-size: var(--text-2xl); }
 h3 { font-size: var(--text-xl); }
@@ -399,16 +399,14 @@ ol {
 
 @keyframes view-in {
   from {
-    opacity: 0;
-    transform: translateY(6px) scale(0.995);
-    filter: blur(2px);
+    opacity: 0.4;
   }
 }
 
 /* Only the entering state is animated (fill: backwards), so nothing keeps a
    transform afterwards — fixed overlays like focus mode stay viewport-bound. */
 .view-enter {
-  animation: view-in var(--motion-page) backwards;
+  animation: view-in 140ms ease-out backwards;
 }
 
 /* ---------- utilities ---------- */
@@ -475,8 +473,8 @@ ol {
   transform: translateY(0);
 }
 
+/* Tabular figures for times and dates; the code font stays for code. */
 .mono {
-  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
 
@@ -518,7 +516,6 @@ ol {
 .btn:hover {
   background: var(--surface-2);
   border-color: var(--rule-strong);
-  box-shadow: var(--shadow-1);
 }
 
 .btn:active {
@@ -534,7 +531,6 @@ ol {
   background: var(--accent);
   border-color: var(--accent);
   color: var(--accent-ink);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12), 0 1px 2px rgb(0 0 0 / 0.12);
 }
 
 .btn-primary:hover {
@@ -659,10 +655,10 @@ ol {
     max-height: min(320px, 60vh);
     margin-block: 6px;
     padding: 5px;
-    border: 0.5px solid var(--glass-edge);
-    border-radius: 12px;
+    border: 0;
+    border-radius: 10px;
     background: var(--surface);
-    box-shadow: 0 12px 40px rgb(0 0 0 / 0.18), 0 2px 8px rgb(0 0 0 / 0.08);
+    box-shadow: 0 0 0 1px rgb(0 0 0 / 0.06), 0 8px 24px rgb(0 0 0 / 0.14);
     color: var(--ink);
     overflow-y: auto;
     opacity: 1;

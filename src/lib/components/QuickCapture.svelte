@@ -430,7 +430,7 @@
       <label class="field">
         <span>Modul (optional)</span>
         <select class="select" bind:value={moduleId}>
-          <option value="">— kein Modul —</option>
+          <option value="">Kein Modul</option>
           {#each modules as m (m.id)}
             <option value={m.id}>{m.code ? `${m.code} · ` : ''}{m.title}</option>
           {/each}

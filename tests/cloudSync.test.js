@@ -407,7 +407,8 @@ describe('syncState and upload', () => {
   it('writes only rows that changed since the last cloud state', async () => {
     const base = stateWith({ notes: [note(), note({ id: 'n2', title: 'Zwei' })] });
     const client = fakeClient({ tables: toCloudDataset(base) });
-    const edited = stateWith({ notes: [note({ title: 'neu', updatedAt: T2 }), note({ id: 'n2', title: 'Zwei' })] });
+    // Same defaults as base: defaultState() stamps Date.now(), which may tick between calls.
+    const edited = { ...base, notes: [note({ title: 'neu', updatedAt: T2 }), note({ id: 'n2', title: 'Zwei' })] };
 
     const result = await uploadMergedData(client, edited);
     expect(result.ledger.find((l) => l.table === 'notes')).toMatchObject({ written: 1 });

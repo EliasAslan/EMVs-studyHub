@@ -106,7 +106,6 @@
     <div class="list-pane" class:wide>
       <header class="page-head">
         <div class="head-titles">
-          <p class="eyebrow">Wissen</p>
           <h1>Notizen</h1>
         </div>
         <div class="head-actions">
@@ -209,7 +208,7 @@
           <div class="list-empty">
             <EmptyState
               title="Keine Notizen gefunden"
-              text={hasFilters ? 'Filter zurücksetzen oder neue Notiz erfassen.' : 'Text, Foto oder beides — in Sekunden erfasst.'}
+              text={hasFilters ? 'Filter zurücksetzen oder neue Notiz erfassen.' : 'Text, Foto oder beides.'}
               actionLabel="Neue Notiz"
               action={openCreate}
               secondaryLabel={hasFilters ? 'Filter zurücksetzen' : ''}
@@ -281,15 +280,9 @@
     gap: var(--space-2);
     flex: none;
   }
-  .eyebrow {
-    font-size: 0.8125rem;
-    font-weight: 500;
-    letter-spacing: -0.005em;
-    color: var(--ink-2);
-  }
   h1 {
     font-size: clamp(1.9rem, 4vw, 2.4rem);
-    letter-spacing: -0.03em;
+    letter-spacing: -0.01em;
   }
   .wide h1 {
     font-size: 1.75rem;

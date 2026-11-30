@@ -500,7 +500,7 @@
     box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.04), 0 12px 40px rgb(0 0 0 / 0.18), 0 2px 8px rgb(0 0 0 / 0.08);
     color: var(--ink);
     transform-origin: top left;
-    animation: pop-in 220ms var(--ease-spring) backwards;
+    animation: pop-in 120ms ease-out backwards;
     outline: none;
   }
   .popover.above {
@@ -509,7 +509,6 @@
   @keyframes pop-in {
     from {
       opacity: 0;
-      transform: translateY(-4px) scale(0.96);
     }
   }
   .head {
@@ -572,11 +571,9 @@
   }
   .weekdays span {
     color: var(--ink-2);
-    font-size: 0.6875rem;
+    font-size: 0.75rem;
     font-weight: 600;
     text-align: center;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
   }
   .weekdays span.weekend {
     color: var(--ink-3);
@@ -634,7 +631,6 @@
     color: var(--accent-ink);
     font-weight: 700;
     opacity: 1;
-    box-shadow: 0 2px 6px color-mix(in srgb, var(--accent) 30%, transparent);
   }
   .day:focus-visible {
     outline: 2px solid var(--accent);

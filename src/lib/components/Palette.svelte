@@ -305,7 +305,6 @@
     justify-content: center;
     padding: var(--space-4);
     background: var(--overlay);
-    backdrop-filter: blur(4px);
     overscroll-behavior: contain;
   }
   @media (min-width: 640px) {
