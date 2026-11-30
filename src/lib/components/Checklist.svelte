@@ -59,7 +59,7 @@
         {#if item.kind === 'homework'}
           <span class="tag">Hausaufgabe</span>
           <span class="homework-due" class:overdue={item.isOverdue}>
-            {#if item.dueDate}{formatDate(item.dueDate, 'short') || item.dueDate}{#if item.dueLabel} · {item.dueLabel}{/if}{:else}Kein Termin{/if}
+            {#if item.dueDate}{formatDate(item.dueDate, 'short') || item.dueDate}{#if item.dueLabel}{' · '}{item.dueLabel}{/if}{:else}Kein Termin{/if}
           </span>
         {/if}
       </button>

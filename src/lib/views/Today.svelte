@@ -37,6 +37,7 @@
     WEEKDAYS,
   } from '../data/dates.js';
   import { nextLesson, lessonLabel } from '../data/schedule.js';
+  import { defaultLinkColor } from '../data/entities.js';
   import Checklist from '../components/Checklist.svelte';
   import NoteCard from '../components/NoteCard.svelte';
   import QuickCapture from '../components/QuickCapture.svelte';
@@ -53,6 +54,8 @@
     typeof navigator !== 'undefined' &&
     /Mac|iPhone|iPad|iPod/.test(navigator.platform || navigator.userAgent);
   const shortcutLabel = isMac ? '⌥K' : 'Alt K';
+  const focusShortcutLabel = isMac ? '⌘⇧H' : 'Ctrl Shift H';
+  const LINK_ICONS = { teams: 'teams', onenote: 'onenote', website: 'website', youtube: 'youtube', custom: 'links' };
 
   $: dayNow = new Date($clockNow);
   $: today = todayKey(dayNow);
@@ -71,6 +74,10 @@
   $: remaining = checklist.items.filter((item) => !item.checked).length;
   $: hero = pickStartHere($appState, dayNow);
   $: recent = $recentNotes.slice(0, 3);
+  $: pendingChanges = Number($appState.settings.changeCount) || 0;
+  $: heroUrgent = !!hero && (hero.reason === 'overdue' || hero.reason === 'today' || (hero.days !== null && hero.days <= 1));
+  $: showExamLine = !focusOnly && !!nextExam && (!hero || hero.kind !== 'exam' || hero.item.id !== nextExam.id);
+  $: lessonWhen = upcoming ? relativeDayLabel(upcoming.date, dayNow) : '';
 
   $: focusOnly = !!$appState.settings.focusOnly;
   $: currentProgram = $appState.settings.currentProgramId;
@@ -112,7 +119,7 @@
       if (pick.days === 1) return 'Prüfung morgen';
       return `Prüfung in ${pick.days} Tagen`;
     }
-    if (pick.reason === 'overdue') return `${Math.abs(pick.days)} Tage überfällig`;
+    if (pick.reason === 'overdue') return pick.days === -1 ? 'Seit gestern überfällig' : `${Math.abs(pick.days)} Tage überfällig`;
     if (pick.reason === 'today') return 'Heute fällig';
     if (pick.days === 1) return 'Morgen fällig';
     if (pick.days === 0) return 'Heute fällig';
@@ -145,7 +152,7 @@
         type="button"
         aria-pressed={focusOnly}
         aria-label={focusOnly ? 'Alle Bereiche zeigen' : 'Nur das Wichtigste zeigen'}
-        title={focusOnly ? 'Alle Bereiche zeigen (Ctrl Shift H)' : 'Nur das Wichtigste (Ctrl Shift H)'}
+        title={`${focusOnly ? 'Alle Bereiche zeigen' : 'Nur das Wichtigste'} (${focusShortcutLabel})`}
         on:click={() => updateSettings({ focusOnly: !focusOnly })}
       >
         <Icon name="essentials" size={16} />
@@ -161,10 +168,14 @@
   {#if $cloudUpdateReminder}
     <a class="backup-note" href="#/settings">
       <span class="dot" aria-hidden="true"></span>
-      Cloud-Update fällig — 25 Änderungen noch nicht synchronisiert.
+      <span>
+        Cloud-Update fällig — {pendingChanges} {pendingChanges === 1 ? 'Änderung' : 'Änderungen'} noch nicht synchronisiert.
+      </span>
+      <span class="backup-action">Jetzt sichern <Icon name="chevronRight" size={14} /></span>
     </a>
   {/if}
 
+  {#if hero || showExamLine}
   <div class="hero-stack">
     {#if hero}
       <section class="hero" class:overdue={hero.reason === 'overdue'} aria-labelledby="hero-title">
@@ -173,7 +184,7 @@
           <h2 id="hero-title">{hero.item.title}</h2>
           <span class="hero-meta">
             {#if hero.item.moduleId}{moduleTitle($appState, hero.item.moduleId)} · {/if}
-            {heroDueLabel(hero)} · <strong>{heroReasonLabel(hero)}</strong>
+            {heroDueLabel(hero)} · <strong class:urgent={heroUrgent}>{heroReasonLabel(hero)}</strong>
           </span>
         </div>
         <div class="hero-actions">
@@ -187,7 +198,7 @@
       </section>
     {/if}
 
-    {#if !focusOnly && nextExam && (!hero || hero.kind !== 'exam' || hero.item.id !== nextExam.id)}
+    {#if showExamLine}
       <a class="exam-line" href="#/exams">
         <span class="exam-kind"><Icon name="exams" size={16} /> Nächste Prüfung</span>
         <span class="exam-main">
@@ -201,6 +212,7 @@
       </a>
     {/if}
   </div>
+  {/if}
 
   <section class="focus-compact" aria-label="Fokus-Timer">
     <div class="focus-compact-copy">
@@ -244,10 +256,10 @@
         <span class="lesson-main">
           <strong>{lessonLabel($appState, upcoming.lesson)}</strong>
           <span class="muted">
-            {formatTimeRange(upcoming.lesson.start, upcoming.lesson.end)}{#if upcoming.lesson.room} · {upcoming.lesson.room}{/if}
+            {formatTimeRange(upcoming.lesson.start, upcoming.lesson.end)}{#if upcoming.lesson.room}{' · '}{upcoming.lesson.room}{/if}
           </span>
         </span>
-        <span class="lesson-date mono">{formatDate(upcoming.date, 'short')}</span>
+        <span class="lesson-date" title={formatDate(upcoming.date, 'long')}>{lessonWhen ? lessonWhen.charAt(0).toUpperCase() + lessonWhen.slice(1) : formatDate(upcoming.date, 'short')}</span>
       </a>
     </section>
   {/if}
@@ -284,8 +296,8 @@
         {#if shortcuts.length}
           <div class="link-list">
             {#each shortcuts as link (link.id)}
-              <a class="link-row" href={link.url} target="_blank" rel="noopener noreferrer">
-                <Icon name={link.kind === 'website' || link.kind === 'custom' ? 'links' : 'file'} size={15} />
+              <a class="link-row" href={link.url} target="_blank" rel="noopener noreferrer" style={`--link-color: ${link.color || defaultLinkColor(link.kind)}`}>
+                <span class="link-icon"><Icon name={LINK_ICONS[link.kind] || 'links'} size={15} /></span>
                 <span>{link.label}</span>
               </a>
             {/each}
@@ -392,8 +404,29 @@
     font-size: var(--text-sm);
     text-decoration: none;
   }
+  .backup-note {
+    flex-wrap: wrap;
+    row-gap: var(--space-1);
+  }
+  .backup-note > span:not(.dot):not(.backup-action) {
+    flex: 1 1 240px;
+    min-width: 0;
+  }
   .backup-note .dot {
+    flex: none;
     background: currentColor;
+  }
+  .backup-action {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    margin-left: auto;
+    flex: none;
+    font-weight: 600;
+  }
+  .backup-note:hover .backup-action {
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
   .block {
     min-width: 0;
@@ -462,8 +495,11 @@
     font-size: 0.8125rem;
   }
   .hero-meta strong {
-    color: var(--warn);
+    color: var(--ink);
     font-weight: 600;
+  }
+  .hero-meta strong.urgent {
+    color: var(--warn);
   }
   .hero-actions {
     display: flex;
@@ -641,7 +677,9 @@
     font-size: var(--text-sm);
   }
   .lesson-date {
+    flex: none;
     font-size: 0.8125rem;
+    font-weight: 550;
     color: var(--ink-2);
   }
   .lower {
@@ -665,14 +703,22 @@
     min-height: 40px;
     padding: var(--space-2) var(--space-3);
     border-radius: var(--radius-pill);
-    background: var(--surface-soft);
-    color: var(--ink-2);
+    /* Sits on a soft surface, so the pill needs the raised tone to read as a button. */
+    background: var(--surface);
+    box-shadow: var(--shadow-1);
+    color: var(--ink);
     font-size: var(--text-sm);
+    font-weight: 550;
     text-decoration: none;
+    transition: background var(--motion), box-shadow var(--motion);
   }
   .link-row:hover {
     background: var(--surface-tint);
-    color: var(--ink);
+    box-shadow: var(--shadow-hover);
+  }
+  .link-icon {
+    display: inline-flex;
+    color: var(--link-color, var(--ink-2));
   }
   .small {
     font-size: 0.8125rem;
@@ -688,6 +734,23 @@
     }
     .hero-actions .btn {
       flex: 1;
+    }
+    /* Stack label over content so the exam title gets the full width. */
+    .exam-line {
+      position: relative;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: var(--space-1);
+      padding: var(--space-3) var(--space-6) var(--space-3) var(--space-4);
+    }
+    .exam-line > :global(svg) {
+      position: absolute;
+      top: 50%;
+      right: var(--space-4);
+      transform: translateY(-50%);
+    }
+    .lesson-card {
+      align-items: flex-start;
     }
   }
   @media (max-width: 480px) {

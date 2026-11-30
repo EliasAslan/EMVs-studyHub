@@ -749,7 +749,7 @@
                     <span class="lesson-name">{lessonTitle($appState, lesson)}</span>
                   </span>
                   <span class="lesson-meta mono">
-                    <span>{lesson.start}–{lesson.end}{#if lessonDuration(lesson)} · {lessonDuration(lesson)} Min{/if}</span>
+                    <span>{lesson.start}–{lesson.end}{#if lessonDuration(lesson)}{' · '}{lessonDuration(lesson)} Min{/if}</span>
                     {#if isLessonNow(lesson, now)}<span class="now-badge">Jetzt</span>{/if}
                     {#if lesson.room}<span class="lesson-room">{lesson.room}</span>{/if}
                   </span>

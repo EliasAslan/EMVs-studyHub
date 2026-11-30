@@ -170,7 +170,7 @@
         target instanceof HTMLElement &&
         (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName));
 
-      if (event.altKey && event.key.toLowerCase() === 'k') {
+      if (event.altKey && (event.code === 'KeyK' || event.key.toLowerCase() === 'k')) {
         event.preventDefault();
         togglePalette();
         return;
@@ -184,7 +184,7 @@
       }
 
       // Compact home: show only the essentials on this tab.
-      if ((event.metaKey || event.ctrlKey) && event.shiftKey && event.key.toLowerCase() === 'h') {
+      if ((event.metaKey || event.ctrlKey) && event.shiftKey && (event.code === 'KeyH' || event.key.toLowerCase() === 'h')) {
         event.preventDefault();
         updateSettings({ focusOnly: !$appState.settings.focusOnly });
         if ($route.name !== 'today') navigate('/');
@@ -192,7 +192,7 @@
       }
 
       // Manual save — flush the local store and confirm.
-      if (event.altKey && event.key.toLowerCase() === 's') {
+      if (event.altKey && (event.code === 'KeyS' || event.key.toLowerCase() === 's')) {
         event.preventDefault();
         flush();
         toast('Gespeichert');
@@ -429,7 +429,8 @@
     min-height: 100vh;
   }
   .main-wrap {
-    padding-bottom: calc(var(--tabbar-h) + 24px + env(safe-area-inset-bottom, 0px));
+    /* Clear the tab bar and the floating capture button above it. */
+    padding-bottom: calc(var(--tabbar-h) + 88px + env(safe-area-inset-bottom, 0px));
   }
   main {
     width: min(1120px, 100%);
@@ -618,7 +619,7 @@
     }
     .main-wrap {
       margin-left: var(--sidebar-w);
-      padding-bottom: var(--space-6);
+      padding-bottom: calc(var(--space-6) + 40px);
       transition: margin-left var(--motion);
     }
     .app.collapsed .main-wrap {

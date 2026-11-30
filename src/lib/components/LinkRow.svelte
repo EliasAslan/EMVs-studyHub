@@ -32,7 +32,7 @@
     <span class="icon" style={`--link-color: ${linkColor}`}><Icon name={icons[link.kind] || 'links'} size={16} /></span>
     <span class="text">
       <span class="label">{link.label}</span>
-      <span class="host mono">{host}{#if showModule && module} · {module}{/if}</span>
+      <span class="host mono">{host}{#if showModule && module}{' · '}{module}{/if}</span>
     </span>
   </a>
   {#if $$slots.actions}
