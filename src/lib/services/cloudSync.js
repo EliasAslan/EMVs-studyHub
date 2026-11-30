@@ -105,12 +105,14 @@ export function describeConflict(localState, cloudState) {
   };
 }
 
-export async function fetchCloudDataset(client) {
-  const tables = {};
-  for (const table of EXPECTED_TABLES) {
-    tables[table] = await listUserRows(client, table);
-  }
-  validateCloudDatasetShape(tables);
+/** Fetch every table in parallel. Pass the session uid to skip per-table lookups. */
+export async function fetchCloudDataset(client, uid = null, tableNames = EXPECTED_TABLES) {
+  const userId = uid || (await getSessionUserId(client));
+  const entries = await Promise.all(
+    tableNames.map(async (table) => [table, await listUserRows(client, table, userId)]),
+  );
+  const tables = Object.fromEntries(entries);
+  if (tableNames === EXPECTED_TABLES) validateCloudDatasetShape(tables);
   return tables;
 }
 
@@ -136,6 +138,51 @@ function itemTimestamp(item) {
 
 function tombstoneKey(collection, id) {
   return `${collection}\u0000${id}`;
+}
+
+/**
+ * Soft-deleted module and topic rows still need their parent id: the
+ * database keeps program_id / module_id NOT NULL with a foreign key. Carry
+ * the parent on the tombstone so the delete can always be uploaded.
+ */
+function parentFields(collection, ...sources) {
+  const key = collection === 'modules' ? 'programId' : collection === 'topics' ? 'moduleId' : null;
+  if (!key) return {};
+  for (const source of sources) {
+    if (source && typeof source[key] === 'string' && source[key]) return { [key]: source[key] };
+  }
+  return {};
+}
+
+function makeTombstone(collection, id, deletedAt, ...sources) {
+  return { collection, id, deletedAt, ...parentFields(collection, ...sources) };
+}
+
+/** Settings the user_settings table actually stores. */
+export const SYNCED_SETTINGS = Object.freeze([
+  'theme',
+  'navCollapsed',
+  'email',
+  'emailReminders',
+  'lastExportAt',
+  'changeCount',
+  'currentProgramId',
+  'updatedAt',
+]);
+
+/**
+ * Newer cloud settings win only for the fields the cloud stores. Everything
+ * else (accent, reminder day, focus-only, widget autosave, …) stays as this
+ * device has it instead of silently resetting to defaults. The cloud only
+ * knows light/dark, so a local "system" theme is kept.
+ */
+export function mergeCloudSettings(localSettings = {}, cloudSettings = {}) {
+  const next = { ...localSettings };
+  for (const key of SYNCED_SETTINGS) {
+    if (Object.hasOwn(cloudSettings, key)) next[key] = cloudSettings[key];
+  }
+  if (localSettings.theme === 'system') next.theme = 'system';
+  return next;
 }
 
 /**
@@ -178,7 +225,7 @@ export function mergeStates(localState = {}, cloudState = {}) {
         if (winner && itemTimestamp(winner) > deletedAt) {
           rows.push(winner);
         } else {
-          mergedTombstones.push({ collection, id, deletedAt });
+          mergedTombstones.push(makeTombstone(collection, id, deletedAt, localTomb, cloudTomb, local, cloud));
           if (local && !localTomb) erasureCount += 1;
         }
         continue;
@@ -209,7 +256,7 @@ export function mergeStates(localState = {}, cloudState = {}) {
       if (!deletedPrograms.has(module.programId)) return true;
       const deletedAt = deletedPrograms.get(module.programId);
       if (!mergedTombstones.some((t) => t.collection === 'modules' && t.id === module.id)) {
-        mergedTombstones.push({ collection: 'modules', id: module.id, deletedAt });
+        mergedTombstones.push(makeTombstone('modules', module.id, deletedAt, module));
       }
       return false;
     });
@@ -227,7 +274,7 @@ export function mergeStates(localState = {}, cloudState = {}) {
         if (!item.moduleId || !deletedModules.has(item.moduleId)) return true;
         const deletedAt = deletedModules.get(item.moduleId);
         if (!mergedTombstones.some((t) => t.collection === collection && t.id === item.id)) {
-          mergedTombstones.push({ collection, id: item.id, deletedAt });
+          mergedTombstones.push(makeTombstone(collection, item.id, deletedAt, item));
         }
         return false;
       });
@@ -240,33 +287,31 @@ export function mergeStates(localState = {}, cloudState = {}) {
       .filter((t) => t.collection === 'topics')
       .map((t) => [t.id, t.deletedAt]),
   );
+  // Copies, never in-place edits: the inputs are the live app state.
   if (deletedTopics.size) {
-    for (const note of merged.notes || []) {
-      if (note.topicId && deletedTopics.has(note.topicId)) {
-        const deletedAt = deletedTopics.get(note.topicId) || 0;
-        note.topicId = null;
-        note.updatedAt = Math.max(itemTimestamp(note), deletedAt);
-      }
-    }
-    for (const hw of merged.homework || []) {
-      if (hw.topicId && deletedTopics.has(hw.topicId)) {
-        const deletedAt = deletedTopics.get(hw.topicId) || 0;
-        hw.topicId = null;
-        hw.updatedAt = Math.max(itemTimestamp(hw), deletedAt);
-      }
-    }
-    for (const exam of merged.exams || []) {
-      if (Array.isArray(exam.topicIds) && exam.topicIds.some((id) => deletedTopics.has(id))) {
-        exam.topicIds = exam.topicIds.filter((id) => !deletedTopics.has(id));
-        exam.updatedAt = Math.max(itemTimestamp(exam), ...deletedTopics.values());
-      }
-    }
+    const clearTopic = (item) => {
+      if (!item.topicId || !deletedTopics.has(item.topicId)) return item;
+      const deletedAt = deletedTopics.get(item.topicId) || 0;
+      return { ...item, topicId: null, updatedAt: Math.max(itemTimestamp(item), deletedAt) };
+    };
+    merged.notes = (merged.notes || []).map(clearTopic);
+    merged.homework = (merged.homework || []).map(clearTopic);
+    merged.exams = (merged.exams || []).map((exam) => {
+      if (!Array.isArray(exam.topicIds) || !exam.topicIds.some((id) => deletedTopics.has(id))) return exam;
+      return {
+        ...exam,
+        topicIds: exam.topicIds.filter((id) => !deletedTopics.has(id)),
+        updatedAt: Math.max(itemTimestamp(exam), ...deletedTopics.values()),
+      };
+    });
   }
 
   const localSettings = localState.settings || {};
   const cloudSettings = cloudState.settings || {};
   const settings =
-    itemTimestamp(localSettings) >= itemTimestamp(cloudSettings) ? localSettings : cloudSettings;
+    itemTimestamp(localSettings) >= itemTimestamp(cloudSettings)
+      ? localSettings
+      : mergeCloudSettings(localSettings, cloudSettings);
 
   const mergedState = {
     ...merged,
@@ -289,33 +334,80 @@ export async function syncState(client, localState) {
     throw err;
   }
 
-  const cloudTables = await fetchCloudDataset(client);
+  const cloudTables = await fetchCloudDataset(client, uid);
   const cloudState = fromCloudDataset(cloudTables);
   const result = mergeStates(localState, cloudState);
-  return { ...result, uid, cloudState };
+  return { ...result, uid, cloudState, cloudTables };
 }
 
-export async function uploadMergedData(client, mergedState) {
-  const uid = await getSessionUserId(client);
+const PARENT_COLUMN = Object.freeze({ modules: 'program_id', topics: 'module_id' });
+
+/**
+ * Rows that actually need writing: new or changed compared with the cloud.
+ * Tombstones of modules/topics borrow a missing parent id from the cloud row;
+ * without one there is nothing in the cloud to delete, so they are skipped
+ * (an empty parent id would violate the foreign key and fail every sync).
+ */
+export function changedRows(collection, rows, cloudRows = []) {
+  const cloudById = new Map(cloudRows.map((row) => [row?.id, row]));
+  const parentColumn = PARENT_COLUMN[collection];
+  const out = [];
+  for (const row of rows) {
+    const existing = cloudById.get(row.id);
+    let next = row;
+    if (parentColumn && row.deleted_at != null && !row[parentColumn]) {
+      if (!existing?.[parentColumn]) continue;
+      next = { ...row, [parentColumn]: existing[parentColumn] };
+    }
+    if (existing) {
+      const same =
+        existing.deleted_at != null && next.deleted_at != null
+          ? true
+          : recordsEqual(fromRow(collection, existing), fromRow(collection, next));
+      if (same) continue;
+    }
+    out.push(next);
+  }
+  return out;
+}
+
+/**
+ * Upload the merged state: only changed rows, parent tables first, then read
+ * the written rows back and compare. Pass the cloud tables from syncState to
+ * diff against; without them they are fetched first.
+ */
+export async function uploadMergedData(client, mergedState, { cloudTables = null, uid = null } = {}) {
+  const userId = uid || (await getSessionUserId(client));
+  const before = cloudTables || (await fetchCloudDataset(client, userId));
   const dataset = toCloudDataset(mergedState);
+  const sent = {};
   const ledger = [];
 
   for (const collection of UPLOAD_ORDER) {
     const table = TABLE_FOR_COLLECTION[collection];
-    const rows = dataset[table] || [];
+    const all = dataset[table] || [];
+    let rows;
+    if (collection === 'settings') {
+      const current = before[table]?.[0];
+      rows = current && recordsEqual(fromRow('settings', current), fromRow('settings', all[0])) ? [] : all;
+    } else {
+      rows = changedRows(collection, all, before[table] || []);
+    }
     if (rows.length === 0) {
       ledger.push({ table, written: 0, skipped: true });
       continue;
     }
-    const res = await upsertUserRows(client, table, rows);
+    const res = await upsertUserRows(client, table, rows, userId);
+    sent[table] = rows;
     ledger.push({ table, written: res.written, skipped: false });
   }
 
-  const verifyTables = await fetchCloudDataset(client);
+  const writtenTables = Object.keys(sent);
+  const verifyTables = writtenTables.length ? await fetchCloudDataset(client, userId, writtenTables) : {};
   const mismatches = [];
   for (const collection of UPLOAD_ORDER) {
     const table = TABLE_FOR_COLLECTION[collection];
-    const sentRows = dataset[table] || [];
+    const sentRows = sent[table] || [];
     if (sentRows.length === 0) continue;
     const backRows = verifyTables[table] || [];
     if (collection === 'settings') {
@@ -352,8 +444,8 @@ export async function uploadMergedData(client, mergedState) {
     throw err;
   }
 
-  setLastSyncedUid(uid);
-  return { uid, ledger };
+  setLastSyncedUid(userId);
+  return { uid: userId, ledger };
 }
 
 /** Fetch + merge without uploading; used by "Cloud laden". */
@@ -365,6 +457,6 @@ export async function downloadCloudData(client, localState) {
 /** Push local state (merged first, so nothing is lost) and return the merged state. */
 export async function uploadLocalData(client, localState) {
   const result = await syncState(client, localState);
-  await uploadMergedData(client, result.mergedState);
+  await uploadMergedData(client, result.mergedState, { cloudTables: result.cloudTables, uid: result.uid });
   return result;
 }

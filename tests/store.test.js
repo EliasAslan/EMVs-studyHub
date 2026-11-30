@@ -112,6 +112,9 @@ describe('entities and cascades', () => {
     expect(state.tombstones.map((t) => t.collection).sort()).toEqual(
       ['exams', 'homework', 'lessons', 'links', 'modules', 'notes', 'topics'].sort(),
     );
+    // The cloud row for a soft delete still needs its parent (NOT NULL + FK).
+    expect(state.tombstones.find((t) => t.collection === 'modules')).toMatchObject({ programId: 'program-emvs' });
+    expect(state.tombstones.find((t) => t.collection === 'topics')).toMatchObject({ moduleId: 'm1' });
   });
 
   it('clears topic references when a topic is deleted', () => {

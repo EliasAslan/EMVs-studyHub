@@ -110,9 +110,16 @@ export function updateEntity(state, collection, id, patch, now = Date.now()) {
   return entity;
 }
 
-function tombstone(state, collection, id, now) {
+/**
+ * Record a delete. Modules and topics keep their parent id: the cloud row
+ * for a soft delete still needs program_id / module_id (NOT NULL + FK).
+ */
+function tombstone(state, collection, entity, now) {
   if (!Array.isArray(state.tombstones)) state.tombstones = [];
-  state.tombstones.push({ collection, id, deletedAt: now });
+  const entry = { collection, id: entity.id, deletedAt: now };
+  if (collection === 'modules' && entity.programId) entry.programId = entity.programId;
+  if (collection === 'topics' && entity.moduleId) entry.moduleId = entity.moduleId;
+  state.tombstones.push(entry);
 }
 
 /**
@@ -125,7 +132,7 @@ export function deleteWithTombstone(state, collection, id, now = Date.now()) {
   const idx = arr.findIndex((e) => e.id === id);
   if (idx === -1) return null;
   const [deleted] = arr.splice(idx, 1);
-  tombstone(state, collection, id, now);
+  tombstone(state, collection, deleted, now);
 
   if (collection === 'modules') {
     const children = ['topics', 'notes', 'homework', 'exams', 'links', 'lessons'];
@@ -134,7 +141,7 @@ export function deleteWithTombstone(state, collection, id, now = Date.now()) {
       if (!Array.isArray(list)) continue;
       for (let i = list.length - 1; i >= 0; i--) {
         if (list[i].moduleId === id) {
-          tombstone(state, coll, list[i].id, now);
+          tombstone(state, coll, list[i], now);
           list.splice(i, 1);
         }
       }

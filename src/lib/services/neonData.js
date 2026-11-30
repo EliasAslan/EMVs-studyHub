@@ -38,22 +38,26 @@ async function getAuthenticatedUserId(client) {
   return userId;
 }
 
-/** Fetch only the signed-in user's rows from an allowlisted table. */
-export async function listUserRows(client, table) {
+/**
+ * Fetch only the signed-in user's rows from an allowlisted table.
+ * Pass the session's userId when it is already known (one sync resolves it
+ * once instead of once per table); it must come from the auth session.
+ */
+export async function listUserRows(client, table, userId = null) {
   assertTable(table);
-  const userId = await getAuthenticatedUserId(client);
+  userId = userId || (await getAuthenticatedUserId(client));
   const { data, error } = await client.from(table).select('*').eq('user_id', userId);
   if (error) throw error;
   return Array.isArray(data) ? data : [];
 }
 
 /** Upsert rows for the signed-in user; caller-supplied user_id is overwritten. */
-export async function upsertUserRows(client, table, rows) {
+export async function upsertUserRows(client, table, rows, userId = null) {
   assertTable(table);
   if (!Array.isArray(rows)) throw new TypeError('Rows must be an array.');
   if (rows.length === 0) return { written: 0 };
 
-  const userId = await getAuthenticatedUserId(client);
+  userId = userId || (await getAuthenticatedUserId(client));
   const conflictTarget = TABLES[table];
   const safeRows = rows.map((row) => {
     if (!row || typeof row !== 'object' || Array.isArray(row)) {
