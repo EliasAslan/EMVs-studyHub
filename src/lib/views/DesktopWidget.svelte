@@ -1,11 +1,12 @@
 <script>
   import { onMount } from 'svelte';
-  import { appState } from '../stores/app.js';
+  import { appState, updateSettings } from '../stores/app.js';
   import { widgetPrefs, persistedStore } from '../stores/viewPrefs.js';
   import { WIDGET_SECTIONS, normalizeWidgetDisplay, WIDGET_DISPLAY_DEFAULTS } from '../data/widgetSnapshot.js';
-  import { currentWidgetSnapshot, copyWidgetSnapshot, downloadWidgetSnapshotJson } from '../services/widgetSnapshot.js';
+  import { currentWidgetSnapshot, copyWidgetSnapshot, downloadWidgetSnapshotJson, downloadWidgetSnapshotText } from '../services/widgetSnapshot.js';
   import { toast } from '../stores/toast.js';
   import Icon from '../components/Icon.svelte';
+  import SettingsLayout from '../components/SettingsLayout.svelte';
 
   const LINKS = {
     site: 'https://seelen.io',
@@ -52,7 +53,7 @@ Write-Host "Study Hub Widget installiert: $dst\\${FILE}"`;
   let previewState = 'preview';
   let previewEdge = 'top';
   const PREVIEW_STATES = [
-    ['hidden', 'Aus'],
+    ['docked', 'Balken'],
     ['compact', 'Kompakt'],
     ['preview', 'Vorschau'],
     ['expanded', 'Offen'],
@@ -72,14 +73,36 @@ Write-Host "Study Hub Widget installiert: $dst\\${FILE}"`;
   const KEYS = [
     [['Enter'], 'Begleiter öffnen oder schliessen'],
     [['↓', '↑'], 'eine Stufe grösser oder kleiner (auf der Pille)'],
-    [['Esc'], 'eine Stufe zurück; auf der Pille: ausblenden'],
+    [['Esc'], 'eine Stufe zurück; auf der Pille: zum Balken einklappen'],
     [['F'], 'Fokus-Timer starten, pausieren, fortsetzen'],
     [['O'], 'Study Hub öffnen'],
     [['P'], 'offen anheften oder lösen'],
-    [['H'], 'ausblenden'],
+    [['H'], 'zum Balken einklappen'],
     [['M'], 'auf den nächsten Bildschirm (bei mehreren)'],
     [['Strg', 'V'], 'Daten einfügen'],
   ];
+  // Set per computer in Seelen UI (metadata.yml). Study Hub cannot read or
+  // change them; it explains where they are.
+  const SEELEN_OWNED = [
+    ['Position', 'Rand, Lage am Rand, Abstand, Bildschirm'],
+    ['Verhalten', 'Einklappen nach 3 s (oder später, nie), Vorschau bei Maus, bei laufendem Timer sichtbar'],
+    ['Ebene', 'Automatisch über Fenstern und zurück bei Vollbild, immer sichtbar oder nur auf dem Desktop'],
+    ['Aussehen', 'Schatten, Bewegung'],
+    ['Verbindung', 'Adresse von Study Hub'],
+  ];
+  let widgetBusy = false;
+  $: widgetAutoSave = Boolean($appState.settings?.widgetAutoSave);
+
+  async function downloadRainmeter(kind) {
+    widgetBusy = true;
+    try {
+      if (kind === 'json') downloadWidgetSnapshotJson();
+      else downloadWidgetSnapshotText();
+    } finally {
+      widgetBusy = false;
+    }
+  }
+
   let lastCopy = null;
   let isWindows = typeof navigator !== 'undefined' && /Windows/i.test(navigator.userAgent);
 
@@ -118,6 +141,12 @@ Write-Host "Study Hub Widget installiert: $dst\\${FILE}"`;
   function showPreviewState(state) {
     previewState = state;
     frame?.contentWindow?.postMessage({ type: 'studyhub:snapshot', snapshot, state, edge: previewEdge }, window.location.origin);
+  }
+
+  let previewShadow = 'soft';
+  function showPreviewShadow(shadow) {
+    previewShadow = shadow;
+    frame?.contentWindow?.postMessage({ type: 'studyhub:snapshot', snapshot, edge: previewEdge, look: { shadow } }, window.location.origin);
   }
 
   function showPreviewEdge(edge) {
@@ -186,7 +215,7 @@ Write-Host "Study Hub Widget installiert: $dst\\${FILE}"`;
 </script>
 
 <div class="page">
-  <a class="back" href="#/settings"><Icon name="chevronLeft" size={15} /> Einstellungen</a>
+<SettingsLayout active="widget" heading={false} wide>
 
   <header class="page-head">
     <h1>Desktop-Widget</h1>
@@ -305,7 +334,7 @@ Write-Host "Study Hub Widget installiert: $dst\\${FILE}"`;
           <div><strong>Kompakt</strong><span>Eine Pille am Bildschirmrand mit dem Wichtigsten: laufender Timer, eine Prüfung in den nächsten Tagen, Fälliges, offene Punkte. Sonst nur «Study Hub».</span></div>
           <div><strong>Vorschau</strong><span>Maus kurz darauf lassen. Zeigt die nächste Aufgabe, die Checkliste und den Timer mit Start-Knopf. Geht zu, sobald die Maus weg ist.</span></div>
           <div><strong>Offen</strong><span>Klick auf die Pille. Eine kleine App: heute abhaken, Fristen und Prüfungen, Timer, Study Hub öffnen. Geht zu mit <kbd>Esc</kbd>, einem Klick daneben oder auf die Pille. Angeheftet bleibt sie bei einem Klick daneben offen.</span></div>
-          <div><strong>Aus</strong><span>Mit <kbd>Esc</kbd> auf der Pille oder «Ausblenden». Übrig bleibt ein schmaler Strich am Rand; Maus darauf holt die Pille zurück.</span></div>
+          <div><strong>Balken</strong><span>Nach 3 Sekunden ohne Maus ruht der Begleiter als kurzer Balken am Rand, in der Farbe seines Status; läuft ein Timer, füllt er sich. Maus in die Nähe holt die Pille zurück. Auch mit <kbd>Esc</kbd> auf der Pille oder «Einklappen».</span></div>
         </div>
         <p>Bei Ereignissen öffnet sich die Vorschau kurz von selbst: wenn eine Fokus-Runde endet, und einmal am Tag, wenn etwas überfällig oder heute fällig ist. Beides kannst du unter Anpassen abschalten.</p>
         <h3>Position</h3>
@@ -360,10 +389,6 @@ Write-Host "Study Hub Widget installiert: $dst\\${FILE}"`;
         <fieldset>
           <legend>Verhalten</legend>
           <label class="opt">
-            <input type="checkbox" checked={prefs.hoverPeek} on:change={() => setPref({ hoverPeek: !prefs.hoverPeek })} />
-            <span><strong>Bei Maus öffnen</strong><span>Die Insel öffnet sich ein Stück, wenn die Maus kurz darauf liegt</span></span>
-          </label>
-          <label class="opt">
             <input type="checkbox" checked={prefs.autoPeek} on:change={() => setPref({ autoPeek: !prefs.autoPeek })} />
             <span><strong>Bei Ereignissen melden</strong><span>Kurz öffnen, wenn eine Runde endet oder etwas fällig ist</span></span>
           </label>
@@ -417,7 +442,34 @@ Write-Host "Study Hub Widget installiert: $dst\\${FILE}"`;
             </select>
           </label>
         </div>
-        <p class="muted small">Auffrischen hält «heute», «morgen» und den Timer aktuell. Neue Aufgaben kommen nur mit «Daten kopieren» ins Widget.</p>
+        <p class="muted small">Auffrischen hält «heute», «morgen» und den Timer aktuell. Neue Aufgaben kommen nur mit «Daten kopieren» ins Widget. Die Länge einer Fokus-Runde kommt aus <a href="#/settings/study">Lernen</a>.</p>
+
+        <div class="owner-box" aria-labelledby="seelen-owned-title">
+          <h3 id="seelen-owned-title">In Seelen eingestellt</h3>
+          <p class="muted small">
+            Alles, was nur diesen Computer betrifft, stellst du in Seelen UI ein: Einstellungen › Widgets › Study Hub,
+            oder im offenen Widget mit «Einstellen». Study Hub kann diese Werte weder lesen noch ändern, darum gibt es
+            sie nur dort und keine zwei Stellen, die sich widersprechen.
+          </p>
+          <dl class="owner-list">
+            {#each SEELEN_OWNED as [term, text] (term)}
+              <div><dt>{term}</dt><dd>{text}</dd></div>
+            {/each}
+          </dl>
+        </div>
+      </section>
+
+      <section aria-labelledby="rainmeter-title" id="settings-desktop-widgets">
+        <h2 id="rainmeter-title">Andere Desktop-Programme</h2>
+        <p>Für Rainmeter und eigene Skripte: derselbe Snapshot als Datei, ohne Notiztexte, Noten oder E-Mails.</p>
+        <p class="actions">
+          <button class="btn btn-sm" type="button" on:click={() => downloadRainmeter('json')} disabled={widgetBusy}><Icon name="file" size={15} /> JSON</button>
+          <button class="btn btn-sm" type="button" on:click={() => downloadRainmeter('txt')} disabled={widgetBusy}><Icon name="file" size={15} /> TXT für Rainmeter</button>
+        </p>
+        <label class="opt">
+          <input type="checkbox" checked={widgetAutoSave} on:change={(e) => updateSettings({ widgetAutoSave: e.target.checked })} />
+          <span><strong>Snapshot automatisch speichern</strong><span>Schreibt die TXT-Datei nach jeder Änderung neu (Chrome und Edge)</span></span>
+        </label>
       </section>
 
       <section aria-labelledby="update-title">
@@ -466,7 +518,7 @@ Write-Host "Study Hub Widget installiert: $dst\\${FILE}"`;
           </details>
           <details>
             <summary>Der Begleiter ist weg</summary>
-            <p>Er ist wohl ausgeblendet: am Rand bleibt ein schmaler Strich. Maus darauf, dann kommt die Pille zurück. Ist auch der Strich nicht da, in den Seelen-Einstellungen prüfen, dass «Study Hub» eingeschaltet ist.</p>
+            <p>Er ruht als kurzer Balken am Rand. Maus in die Nähe, dann kommt die Pille zurück. Läuft gerade eine App im Vollbild, tritt er bei «Ebene: Automatisch» zurück, bis du sie verlässt. Ist auch der Balken nicht da, in den Seelen-Einstellungen prüfen, dass «Study Hub» eingeschaltet ist.</p>
           </details>
           <details>
             <summary>Häkchen aus dem Widget fehlen in Study Hub</summary>
@@ -490,11 +542,11 @@ Write-Host "Study Hub Widget installiert: $dst\\${FILE}"`;
           </details>
           <details>
             <summary>Tasten wie F oder Esc tun nichts</summary>
-            <p>Tasten erreichen das Widget erst, wenn es den Fokus hat. Einmal auf die Insel klicken, dann wirken sie.</p>
+            <p>Seelen gibt einem Widget die Tastatur nicht von selbst. Ein Klick auf die Pille holt sie; danach wirken die Tasten. Alles geht auch nur mit der Maus.</p>
           </details>
           <details>
-            <summary>Die Insel öffnet sich zu oft</summary>
-            <p>Unter Anpassen «Bei Maus öffnen» oder «Bei Ereignissen melden» ausschalten und die Daten neu kopieren.</p>
+            <summary>Er öffnet sich zu oft, oder klappt zu schnell ein</summary>
+            <p>In den Seelen-Einstellungen beim Widget «Vorschau bei Maus» ausschalten oder «Zum Balken einklappen nach» verlängern. Meldungen bei Ereignissen schaltest du hier unter Anpassen ab.</p>
           </details>
           <details>
             <summary>Das Widget verschwindet mit Win+D</summary>
@@ -528,6 +580,11 @@ Write-Host "Study Hub Widget installiert: $dst\\${FILE}"`;
           <button type="button" class:active={previewEdge === value} aria-pressed={previewEdge === value} on:click={() => showPreviewEdge(value)}>{label}</button>
         {/each}
       </div>
+      <div class="seg edge-seg" role="group" aria-label="Schatten (in Seelen einstellbar)">
+        {#each [['soft', 'Weich'], ['strong', 'Kräftig'], ['none', 'Ohne']] as [value, label] (value)}
+          <button type="button" class:active={previewShadow === value} aria-pressed={previewShadow === value} on:click={() => showPreviewShadow(value)}>{label}</button>
+        {/each}
+      </div>
       <div class="desk" data-edge={previewEdge}>
         <iframe
           bind:this={frame}
@@ -544,6 +601,7 @@ Write-Host "Study Hub Widget installiert: $dst\\${FILE}"`;
       <p class="muted small">Mit deinen aktuellen Daten. Die Vorschau reagiert wie auf dem Desktop: Maus darauf, klicken, Tasten.</p>
     </aside>
   </div>
+</SettingsLayout>
 </div>
 
 <style>
@@ -551,19 +609,7 @@ Write-Host "Study Hub Widget installiert: $dst\\${FILE}"`;
     display: flex;
     flex-direction: column;
     gap: var(--space-5);
-    max-width: 1080px;
-  }
-  .back {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    align-self: flex-start;
-    color: var(--ink-2);
-    font-size: var(--text-sm);
-    text-decoration: none;
-  }
-  .back:hover {
-    color: var(--ink);
+    width: min(100%, 1120px);
   }
   h1 {
     font-size: clamp(1.9rem, 4vw, 2.4rem);
@@ -803,6 +849,44 @@ Write-Host "Study Hub Widget installiert: $dst\\${FILE}"`;
   .links a {
     color: var(--accent-strong);
   }
+  .owner-box {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 12px;
+    padding: 14px 16px;
+    border: 1px solid var(--rule);
+    border-radius: 12px;
+    background: var(--surface);
+  }
+  .owner-box h3 {
+    margin: 0;
+    font-size: var(--text-sm);
+  }
+  .owner-list {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+  }
+  .owner-list div {
+    display: grid;
+    grid-template-columns: 96px minmax(0, 1fr);
+    gap: 12px;
+    padding: 6px 0;
+    border-top: 1px solid var(--rule);
+    font-size: var(--text-sm);
+  }
+  .owner-list div:first-child {
+    border-top: 0;
+  }
+  .owner-list dt {
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .owner-list dd {
+    margin: 0;
+    color: var(--ink-2);
+  }
   .preview {
     position: sticky;
     top: var(--space-4);
@@ -898,7 +982,8 @@ Write-Host "Study Hub Widget installiert: $dst\\${FILE}"`;
     background: transparent;
     color-scheme: dark;
   }
-  @media (max-width: 1100px) {
+  /* Inside the settings frame the preview needs room beside the text: stack below 1400px. */
+  @media (max-width: 1399px) {
     .layout {
       grid-template-columns: minmax(0, 1fr);
     }
