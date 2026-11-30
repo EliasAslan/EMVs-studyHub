@@ -4,6 +4,8 @@
   import { formatDate } from '../data/dates.js';
 
   export let items = [];
+  /** Show the "Punkt hinzufügen" row (off for the homework list on Heute). */
+  export let addable = true;
   const dispatch = createEventDispatcher();
 
   let newText = '';
@@ -70,7 +72,9 @@
     </div>
   {/each}
 
-  {#if adding}
+  {#if !addable}
+    <!-- read-only list -->
+  {:else if adding}
     <div class="add-row">
       <input
         class="input"

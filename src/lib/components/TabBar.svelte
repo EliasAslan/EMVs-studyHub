@@ -20,8 +20,8 @@
     <span>Heute</span>
   </a>
   <a class="tab" class:active={!expanded && $route.name === 'homework'} href="#/homework" aria-current={$route.name === 'homework' ? 'page' : undefined}>
-    <Icon name="checklist" size={20} />
-    <span>Aufgaben</span>
+    <Icon name="homework" size={20} />
+    <span>Hausaufgaben</span>
   </a>
   <a class="tab" class:active={!expanded && $route.name === 'focus'} href="#/focus" aria-current={$route.name === 'focus' ? 'page' : undefined} title="Pomodoro-Timer">
     <Icon name="focus" size={20} />

@@ -124,7 +124,7 @@
       <h1>Links</h1>
     </div>
     <button class="btn btn-primary" type="button" on:click={openCreate}>
-      <Icon name="plus" size={16} /> Link
+      <Icon name="plus" size={16} /> Link erfassen
     </button>
   </header>
 
@@ -223,7 +223,7 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-4);
-    max-width: 880px;
+    max-width: 960px;
   }
   .page-head {
     display: flex;

@@ -23,8 +23,8 @@
   $: weeks = monthModel(year, month, $appState);
   $: selectedHomework = ($appState.homework || []).filter((h) => h.dueDate === selected);
   $: selectedExams = ($appState.exams || []).filter((e) => e.date === selected);
-  $: allDeadlines = upcomingDeadlines($appState, { limit: Infinity });
-  $: deadlines = allDeadlines.slice(0, 6);
+  $: deadlines = upcomingDeadlines($appState, { limit: 6 });
+  $: monthName = new Intl.DateTimeFormat('de-CH', { month: 'long' }).format(new Date(year, month, 1));
   $: weekdayLabels = weeks[0].map((d) => weekdayShort(new Date(d.key + 'T00:00:00')));
   $: weekEntries = weeks
     .flat()
@@ -41,6 +41,10 @@
     if (day.exams?.length) out.push({ kind: 'exam', icon: 'exams', label: `${day.exams.length} Prüfungen`, count: day.exams.length });
     if (day.lessons?.length) out.push({ kind: 'lesson', icon: 'calendar', label: `${day.lessons.length} Lektionen`, count: day.lessons.length });
     return out;
+  }
+
+  function moduleCode(id) {
+    return ($appState.modules || []).find((m) => m.id === id)?.code || '';
   }
 
   function setAgenda(value) {
@@ -96,7 +100,7 @@
     <div>
       <h1>Kalender</h1>
     </div>
-    <button class="btn btn-primary" type="button" on:click={() => openAdd()}><Icon name="plus" size={16} /> Eintrag</button>
+    <button class="btn btn-primary" type="button" on:click={() => openAdd()}><Icon name="plus" size={16} /> Eintrag erfassen</button>
   </header>
 
   <div class="calendar card">
@@ -109,11 +113,10 @@
       </div>
     </div>
 
-    <div class="overview" aria-label="Überblick">
-      <span><span class="overview-dot hw" aria-hidden="true"></span>{weekEntries.homework} {weekEntries.homework === 1 ? 'Hausaufgabe' : 'Hausaufgaben'}</span>
-      <span><span class="overview-dot exam" aria-hidden="true"></span>{weekEntries.exams} {weekEntries.exams === 1 ? 'Prüfung' : 'Prüfungen'}</span>
-      <span class="overview-muted">{allDeadlines.length} {allDeadlines.length === 1 ? 'offene Frist' : 'offene Fristen'}</span>
-    </div>
+    <p class="overview">
+      Im {monthName}: {weekEntries.homework} {weekEntries.homework === 1 ? 'offene Hausaufgabe' : 'offene Hausaufgaben'},
+      {weekEntries.exams} {weekEntries.exams === 1 ? 'Prüfung' : 'Prüfungen'}
+    </p>
 
     <div class="weekdays" aria-hidden="true">
       {#each weekdayLabels as label}<span>{label}</span>{/each}
@@ -164,14 +167,15 @@
     {#if selectedHomework.length || selectedExams.length}
       <div class="card list" class:grid={$calendarPrefs.agenda === 'grid'}>
         {#each selectedExams as exam (exam.id)}
-          <a class="item" href="#/exams">
-            <span class="badge exam">Prüfung</span>
+          <a class="item" href={`#/exams?id=${exam.id}`}>
+            <span class="kind exam" title="Prüfung"><Icon name="exams" size={15} /><span class="sr-only">Prüfung:</span></span>
             <span class="item-title">{exam.title}</span>
+            {#if moduleCode(exam.moduleId)}<span class="muted small">{moduleCode(exam.moduleId)}</span>{/if}
           </a>
         {/each}
         {#each selectedHomework as hw (hw.id)}
-          <a class="item" href="#/homework" class:done={hw.done}>
-            <span class="badge hw">Hausaufgabe</span>
+          <a class="item" href={`#/homework?id=${hw.id}`} class:done={hw.done}>
+            <span class="kind" title="Hausaufgabe"><Icon name="homework" size={15} /><span class="sr-only">Hausaufgabe:</span></span>
             <span class="item-title">{hw.title}</span>
             {#if hw.done}<span class="muted small">erledigt</span>{/if}
           </a>
@@ -195,11 +199,16 @@
     {#if deadlines.length}
       <div class="card list" class:grid={$calendarPrefs.agenda === 'grid'}>
         {#each deadlines as d (d.kind + d.item.id)}
-          <a class="item" href={d.kind === 'exam' ? '#/exams' : '#/homework'}>
-            <span class="badge" class:exam={d.kind === 'exam'} class:hw={d.kind === 'homework'}>{d.kind === 'exam' ? 'Prüfung' : 'Hausaufgabe'}</span>
+          <a class="item" href={`#/${d.kind === 'exam' ? 'exams' : 'homework'}?id=${d.item.id}`}>
+            <span class="kind" class:exam={d.kind === 'exam'} title={d.kind === 'exam' ? 'Prüfung' : 'Hausaufgabe'}>
+              <Icon name={d.kind === 'exam' ? 'exams' : 'homework'} size={15} />
+              <span class="sr-only">{d.kind === 'exam' ? 'Prüfung:' : 'Hausaufgabe:'}</span>
+            </span>
             <span class="item-title">{d.item.title}</span>
-            <span class="muted small mono">{formatDate(d.date, 'short')}</span>
-            <span class="rel small" class:overdue={d.days < 0}>{relativeDayLabel(d.date)}</span>
+            <span class="when small">
+              <span class="mono">{formatDate(d.date, 'short')}</span>
+              <span class="rel" class:overdue={d.days < 0}>{relativeDayLabel(d.date)}</span>
+            </span>
           </a>
         {/each}
       </div>
@@ -236,7 +245,7 @@
     display: flex;
     flex-direction: column;
     gap: clamp(14px, 2vw, 20px);
-    max-width: 1000px;
+    max-width: 960px;
   }
   .page-head {
     display: flex;
@@ -269,33 +278,10 @@
     gap: var(--space-1);
   }
   .overview {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-2) var(--space-4);
     padding: 8px var(--space-3);
     border-bottom: 1px solid var(--rule);
     color: var(--ink-2);
     font-size: var(--text-xs);
-  }
-  .overview span {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-  }
-  .overview-dot {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-  }
-  .overview-dot.hw {
-    background: var(--ink-3);
-  }
-  .overview-dot.exam {
-    background: var(--warn);
-  }
-  .overview .overview-muted {
-    color: var(--ink-3);
   }
   .day-panel,
   .page > section {
@@ -476,23 +462,28 @@
   }
   .item-title {
     flex: 1;
+    min-width: 0;
     font-size: var(--text-sm);
   }
-  .badge {
-    padding: 1px var(--space-2);
-    border-radius: var(--radius-pill);
-    font-size: 10px;
-    font-weight: 650;
-    background: var(--surface-2);
-    color: var(--ink-2);
+  .kind {
+    display: inline-flex;
+    color: var(--ink-3);
   }
-  .badge.exam {
-    background: var(--tint-exams);
+  .kind.exam {
     color: var(--warn);
   }
-  .badge.hw {
-    background: var(--tint-homework);
-    color: var(--ink-2);
+  .when {
+    display: flex;
+    gap: var(--space-2);
+    color: var(--ink-3);
+    white-space: nowrap;
+  }
+  @media (max-width: 560px) {
+    .when {
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 0;
+    }
   }
   .rel {
     color: var(--ink-3);

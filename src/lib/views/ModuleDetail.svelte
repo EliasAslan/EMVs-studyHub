@@ -775,7 +775,7 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-4);
-    max-width: 1000px;
+    max-width: 960px;
   }
   .crumbs {
     display: flex;

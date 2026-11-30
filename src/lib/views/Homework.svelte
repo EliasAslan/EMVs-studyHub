@@ -24,6 +24,8 @@
   import Icon from '../components/Icon.svelte';
   import DatePicker from '../components/DatePicker.svelte';
   import AiButton from '../components/AiButton.svelte';
+  import { route, replacePath } from '../router.js';
+  import { revealItem } from '../actions/reveal.js';
 
   const filters = persistedStore('studyhub_homework_filters', {
     programId: 'all',
@@ -104,6 +106,24 @@
 
   function setFilter(patch) {
     filters.update((f) => ({ ...f, ...patch }));
+  }
+
+  // #/homework?id=<id> (from Kalender or Heute) lands on that entry.
+  $: if ($route.query?.id) reveal($route.query.id);
+  // #/homework?module=<id> (from Prüfungen) shows that module's open work.
+  $: if ($route.query?.module) {
+    const id = $route.query.module;
+    replacePath('/homework');
+    setFilter({ programId: 'all', moduleId: id });
+  }
+
+  function reveal(id) {
+    replacePath('/homework');
+    const hw = ($appState.homework || []).find((h) => h.id === id);
+    if (!hw) return;
+    if (hw.done && !$filters.showDone) setFilter({ showDone: true });
+    if (!matchesFilter(hw)) resetFilters();
+    revealItem(id);
   }
 
   function add() {

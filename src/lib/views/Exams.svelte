@@ -9,6 +9,9 @@
   import Icon from '../components/Icon.svelte';
   import DatePicker from '../components/DatePicker.svelte';
   import NumberStepper from '../components/NumberStepper.svelte';
+  import { route, replacePath } from '../router.js';
+  import { revealItem } from '../actions/reveal.js';
+  import { focusPath } from '../stores/viewPrefs.js';
 
   let open = false;
   let editing = null;
@@ -23,6 +26,19 @@
   $: exams = [...($appState.exams || [])].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
   $: upcoming = exams.filter((e) => e.date && e.date >= today).sort((a, b) => (a.date < b.date ? -1 : 1));
   $: past = exams.filter((e) => !e.date || e.date < today).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+
+  // Open homework per module, shown on each upcoming exam.
+  $: openByModule = ($appState.homework || []).reduce((acc, h) => {
+    if (!h.done && h.moduleId) acc[h.moduleId] = (acc[h.moduleId] || 0) + 1;
+    return acc;
+  }, {});
+
+  // #/exams?id=<id> (from Kalender or Heute) lands on that exam.
+  $: if ($route.query?.id) {
+    const id = $route.query.id;
+    replacePath('/exams');
+    revealItem(id);
+  }
 
   function openCreate() {
     editing = null;
@@ -124,7 +140,7 @@
       <div class="card list">
         {#each upcoming as exam (exam.id)}
           {@const dm = formatDayMonth(exam.date)}
-          <div class="exam-row">
+          <div class="exam-row" data-item-id={exam.id}>
             <button
               class="exam-open"
               type="button"
@@ -146,6 +162,19 @@
                 </span>
               </span>
             </button>
+            {#if exam.moduleId && openByModule[exam.moduleId]}
+              <a class="open-hw" href={`#/homework?module=${exam.moduleId}`}>
+                {openByModule[exam.moduleId]} {openByModule[exam.moduleId] === 1 ? 'offene Aufgabe' : 'offene Aufgaben'}
+              </a>
+            {/if}
+            <a
+              class="icon"
+              href={`#${focusPath('exam', exam.id)}`}
+              aria-label={`Lernen mit Fokus: ${exam.title}`}
+              use:hint={{ text: 'Lernen mit Fokus' }}
+            >
+              <Icon name="focus" size={15} />
+            </a>
             <button
               class="icon delete"
               type="button"
@@ -172,7 +201,7 @@
       <div class="card list">
         {#each past as exam (exam.id)}
           {@const dm = formatDayMonth(exam.date)}
-          <div class="exam-row past">
+          <div class="exam-row past" data-item-id={exam.id}>
             <button
               class="exam-open"
               type="button"
@@ -453,6 +482,24 @@
   .grade-seg.half {
     background: linear-gradient(90deg, var(--seg, var(--ok)) 50%, var(--surface-2) 50%);
     border-color: var(--seg, var(--ok));
+  }
+  .open-hw {
+    flex: none;
+    padding: 4px var(--space-2);
+    border-radius: var(--radius-1);
+    color: var(--ink-2);
+    font-size: var(--text-xs);
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .open-hw:hover {
+    background: var(--surface);
+    color: var(--ink);
+  }
+  @media (max-width: 560px) {
+    .open-hw {
+      display: none;
+    }
   }
   .icon {
     display: grid;

@@ -117,7 +117,7 @@
             />
           {/if}
           <button class="btn btn-primary" type="button" on:click={openCreate}>
-            <Icon name="plus" size={16} /> Neue Notiz
+            <Icon name="plus" size={16} /> Notiz erfassen
           </button>
         </div>
       </header>
@@ -242,7 +242,7 @@
     flex-direction: column;
     gap: var(--space-4);
     width: 100%;
-    max-width: 1000px;
+    max-width: 960px;
     min-width: 0;
   }
   .page.wide {

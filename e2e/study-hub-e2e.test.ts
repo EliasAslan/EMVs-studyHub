@@ -183,6 +183,44 @@ test.describe('Study Hub v2 — Core Flows', () => {
     await expect(page).toHaveURL(/#\/settings$/);
   });
 
+  test('Homework: the focus button opens Focus with that task', async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem(
+        'studyhub_v1',
+        JSON.stringify({
+          schemaVersion: 1,
+          homework: [{ id: 'hw-1', moduleId: null, topicId: null, title: 'Aufgabe 3 lösen', dueDate: '2026-11-20', done: false, recurrence: null }],
+          exams: [],
+        }),
+      );
+    });
+    await page.goto(`${BASE_URL}/#/homework`);
+    await page.getByRole('link', { name: 'Fokus starten: Aufgabe 3 lösen' }).click();
+    await expect(page).toHaveURL(/#\/focus$/);
+    await expect(page.locator('.task')).toContainText('Aufgabe 3 lösen');
+    await page.locator('.task').getByRole('button', { name: 'Erledigt' }).click();
+    await expect(page.locator('.task')).toHaveCount(0);
+  });
+
+  test('Calendar: an entry links to that homework', async ({ page }) => {
+    await page.addInitScript(() => {
+      const d = new Date();
+      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      localStorage.setItem(
+        'studyhub_v1',
+        JSON.stringify({
+          schemaVersion: 1,
+          homework: [{ id: 'hw-cal', moduleId: null, topicId: null, title: 'Kalender Aufgabe', dueDate: key, done: false, recurrence: null }],
+          exams: [],
+        }),
+      );
+    });
+    await page.goto(`${BASE_URL}/#/calendar`);
+    await page.locator('.day-panel').getByRole('link', { name: /Kalender Aufgabe/ }).click();
+    await expect(page).toHaveURL(/#\/homework$/);
+    await expect(page.locator('[data-item-id="hw-cal"]')).toBeVisible();
+  });
+
   test('Schedule: quick-add a lesson on a day and undo its deletion', async ({ page }) => {
     await page.goto(`${BASE_URL}/#/settings`);
     const section = page.locator('#settings-schedule');

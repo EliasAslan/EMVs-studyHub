@@ -21,6 +21,10 @@
   } from '../services/pomodoroEngine.js';
   import { formatClock, progressPct, phaseLabel, roundLabel } from '../services/pomodoro.js';
   import { toast } from '../stores/toast.js';
+  import { appState, openHomework, toggleHomework } from '../stores/app.js';
+  import { focusTask } from '../stores/viewPrefs.js';
+  import { route, replacePath } from '../router.js';
+  import { todayKey, relativeDayLabel } from '../data/dates.js';
   import Icon from '../components/Icon.svelte';
   import NumberStepper from '../components/NumberStepper.svelte';
   import PomodoroStats from '../components/PomodoroStats.svelte';
@@ -39,6 +43,38 @@
   let timerCard = null;
   let focusToggle = null;
   let previousOverflow = '';
+
+  // A link like #/focus?hw=<id> picks the task, then the URL is cleaned up.
+  $: if ($route.name === 'focus' && ($route.query?.hw || $route.query?.exam)) {
+    const q = $route.query;
+    focusTask.set(q.exam ? { kind: 'exam', id: q.exam } : { kind: 'homework', id: q.hw });
+    replacePath('/focus');
+  }
+
+  $: upcomingExams = ($appState.exams || [])
+    .filter((e) => e.date && e.date >= todayKey())
+    .sort((a, b) => (a.date < b.date ? -1 : 1));
+  $: task = resolveTask($focusTask, $appState);
+  $: taskModule = task ? ($appState.modules || []).find((m) => m.id === task.item.moduleId) : null;
+
+  function resolveTask(ref, s) {
+    if (!ref?.id) return null;
+    const list = ref.kind === 'exam' ? s.exams || [] : s.homework || [];
+    const item = list.find((x) => x.id === ref.id);
+    return item ? { kind: ref.kind, item } : null;
+  }
+
+  function pickTask(event) {
+    const [kind, id] = String(event.target.value).split(':');
+    focusTask.set(id ? { kind, id } : null);
+  }
+
+  function finishTask() {
+    if (!task || task.kind !== 'homework') return;
+    if (!task.item.done) toggleHomework(task.item.id);
+    focusTask.set(null);
+    toast('Hausaufgabe erledigt');
+  }
 
   onMount(() => {
     prefs = getPomodoroPrefs();
@@ -199,6 +235,39 @@
       {/if}
     </div>
 
+    {#if task}
+      <div class="task">
+        <Icon name={task.kind === 'exam' ? 'exams' : 'homework'} size={15} />
+        <span class="task-text">
+          <span class="task-title">{task.item.title}</span>
+          <span class="task-meta">
+            {#if taskModule}{taskModule.code || taskModule.title}{' · '}{/if}{task.kind === 'exam' ? 'Prüfung' : 'Fällig'} {relativeDayLabel(task.kind === 'exam' ? task.item.date : task.item.dueDate) || 'ohne Datum'}
+          </span>
+        </span>
+        {#if task.kind === 'homework' && !task.item.done}
+          <button class="btn btn-sm" type="button" on:click={finishTask}><Icon name="check" size={14} /> Erledigt</button>
+        {/if}
+        <button class="task-clear" type="button" aria-label="Aufgabe entfernen" on:click={() => focusTask.set(null)}><Icon name="x" size={14} /></button>
+      </div>
+    {:else if !state && ($openHomework.length || upcomingExams.length)}
+      <label class="task-pick">
+        <span class="sr-only">Woran arbeitest du?</span>
+        <select class="select" value="" on:change={pickTask}>
+          <option value="">Woran arbeitest du? (optional)</option>
+          {#if $openHomework.length}
+            <optgroup label="Hausaufgaben">
+              {#each $openHomework as hw (hw.id)}<option value={`homework:${hw.id}`}>{hw.title}</option>{/each}
+            </optgroup>
+          {/if}
+          {#if upcomingExams.length}
+            <optgroup label="Prüfungen">
+              {#each upcomingExams as exam (exam.id)}<option value={`exam:${exam.id}`}>{exam.title}</option>{/each}
+            </optgroup>
+          {/if}
+        </select>
+      </label>
+    {/if}
+
     <div class="ring-wrap">
       <svg class="ring" viewBox="0 0 240 240" aria-hidden="true">
         <circle class="ring-track" cx="120" cy="120" r={RADIUS} />
@@ -245,8 +314,8 @@
             step={1}
             fallback={minutes}
             label="Eigene Dauer in Minuten"
-            unit="Min"
-            placeholder="—"
+            unit={custom === '' || custom == null ? '' : 'Min'}
+            placeholder="Min"
             on:change={applyCustom}
           />
         </div>
@@ -429,13 +498,57 @@
     align-items: center;
     gap: var(--space-4);
     padding: clamp(var(--space-5), 6vw, var(--space-7));
-    border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--rule));
+    border: 1px solid var(--rule);
     border-radius: var(--radius-3);
     background: var(--surface);
-    box-shadow: var(--shadow-1);
   }
-  .timer-card.is-break {
-    border-color: color-mix(in srgb, var(--ok) 34%, var(--rule));
+  .task {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    width: min(100%, 460px);
+    padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius-2);
+    color: var(--ink-3);
+    text-align: left;
+  }
+  .task-text {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
+  }
+  .task-title {
+    overflow: hidden;
+    color: var(--ink);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .task-meta {
+    font-size: var(--text-xs);
+  }
+  .task-clear {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border: 0;
+    border-radius: var(--radius-1);
+    background: transparent;
+    color: var(--ink-3);
+  }
+  .task-clear:hover {
+    background: var(--surface-2);
+    color: var(--ink);
+  }
+  .task-pick {
+    width: min(100%, 460px);
+  }
+  .task-pick .select {
+    width: 100%;
   }
   .status-row {
     display: flex;

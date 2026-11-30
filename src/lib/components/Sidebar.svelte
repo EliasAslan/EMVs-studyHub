@@ -2,7 +2,7 @@
   import { onMount, tick } from 'svelte';
   import { appState, openHomework, updateSettings } from '../stores/app.js';
   import { aiReady } from '../stores/ai.js';
-  import { openPalette } from '../stores/ui.js';
+  import { openPalette, requestCaptureMenu, syncProblem } from '../stores/ui.js';
   import { route, navigate, modulePath } from '../router.js';
   import { persistedStore, layoutPref } from '../stores/viewPrefs.js';
   import { todayKey } from '../data/dates.js';
@@ -202,6 +202,7 @@
   </div>
 
   <!-- Zen: the address bar lives at the top of the sidebar. -->
+  <div class="search-row">
   <button
     class="search"
     type="button"
@@ -212,10 +213,23 @@
   >
     <Icon name="search" size={15} />
     {#if !compact}
-      <span class="search-text">Suchen oder springen</span>
+      <span class="search-text">Suchen</span>
       <kbd>{searchKey}</kbd>
     {/if}
   </button>
+  {#if isDesktop}
+    <button
+      class="capture"
+      type="button"
+      aria-label="Erfassen"
+      aria-haspopup="menu"
+      on:click={requestCaptureMenu}
+      use:hint={{ text: 'Neu erfassen' }}
+    >
+      <Icon name="plus" size={16} />
+    </button>
+  {/if}
+  </div>
 
   {#if showTiles}
     <div class="tiles" use:closeDrawerOnNavigation>
@@ -331,6 +345,19 @@
       </a>
     {/if}
   </nav>
+
+  {#if $syncProblem}
+    <a
+      class="sync-alert"
+      href="#/settings"
+      title={$syncProblem.title}
+      aria-label={compact ? 'Sync fehlgeschlagen, Details in den Einstellungen' : undefined}
+      use:closeDrawerOnNavigation
+    >
+      <span class="sync-dot" aria-hidden="true"></span>
+      {#if !compact}<span>Sync fehlgeschlagen</span><span class="sync-more">Details</span>{/if}
+    </a>
+  {/if}
 
   <!-- Zen: spaces live at the bottom; settings sit beside them. -->
   <div class="dock" use:closeDrawerOnNavigation>
@@ -487,11 +514,41 @@
   }
 
   /* ---------- search (Zen address bar) ---------- */
+  .search-row {
+    display: flex;
+    gap: 6px;
+  }
+  .sidebar.collapsed .search-row {
+    flex-direction: column;
+    align-items: center;
+  }
+  .capture {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border: 0;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--frame) 62%, transparent);
+    box-shadow: inset 0 0 0 0.5px var(--frame-edge);
+    color: var(--ink-2);
+    transition: background var(--motion-quick), color var(--motion-quick);
+  }
+  .capture:hover {
+    background: var(--frame);
+    color: var(--ink);
+  }
+  .sidebar.collapsed .capture {
+    width: 40px;
+  }
   .search {
     display: flex;
     align-items: center;
     gap: 8px;
-    flex: none;
+    flex: 1;
+    min-width: 0;
     width: 100%;
     height: 34px;
     padding: 0 8px 0 10px;
@@ -811,6 +868,42 @@
   }
 
   /* ---------- dock: settings + spaces ---------- */
+  .sync-alert {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: none;
+    margin-bottom: 8px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: var(--warn-soft);
+    color: var(--ink);
+    font-size: 0.8125rem;
+    font-weight: 550;
+    text-decoration: none;
+  }
+  .sync-alert:hover {
+    background: color-mix(in srgb, var(--warn) 20%, var(--warn-soft));
+  }
+  .sidebar.collapsed .sync-alert {
+    justify-content: center;
+    width: 40px;
+    height: 32px;
+    margin-inline: auto;
+    padding: 0;
+  }
+  .sync-dot {
+    flex: none;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--warn);
+  }
+  .sync-more {
+    margin-left: auto;
+    color: var(--ink-2);
+    font-weight: 500;
+  }
   .dock {
     display: flex;
     align-items: center;

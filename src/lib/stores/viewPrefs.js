@@ -35,3 +35,14 @@ export function applyLayout(mode) {
 
 /** Shared layout preference used by the calendar and its settings control. */
 export const calendarPrefs = persistedStore('studyhub_calendar_prefs', { agenda: 'list' });
+
+/**
+ * What the focus timer is working on: { kind: 'homework' | 'exam', id } or
+ * null. Device-local, like the timer itself.
+ */
+export const focusTask = persistedStore('studyhub_focus_task', null);
+
+/** Hash path that opens Focus with a task picked. */
+export function focusPath(kind, id) {
+  return `/focus?${kind === 'exam' ? 'exam' : 'hw'}=${encodeURIComponent(id)}`;
+}

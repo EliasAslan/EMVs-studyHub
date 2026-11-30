@@ -43,6 +43,7 @@
   } from '../data/dates.js';
   import { nextLesson, lessonLabel } from '../data/schedule.js';
   import { defaultLinkColor } from '../data/entities.js';
+  import { focusPath } from '../stores/viewPrefs.js';
   import Checklist from '../components/Checklist.svelte';
   import QuickCapture from '../components/QuickCapture.svelte';
   import Icon from '../components/Icon.svelte';
@@ -104,9 +105,18 @@
       .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0))[0] || null;
   $: showExamLine = !focusOnly && !!nextExam && (!hero || hero.kind !== 'exam' || hero.item.id !== nextExam.id);
   $: checklist = checklistForDay($appState, dayNow);
-  $: remaining = checklist.items.filter((item) => !item.checked).length;
+  // Homework of the next days (minus the one in the card above) and the
+  // personal checklist are two lists: one comes from Hausaufgaben, the other
+  // is yours and resets every day.
+  $: heroHomeworkId = hero?.kind === 'homework' ? hero.item.id : null;
+  $: dueItems = checklist.items.filter((item) => item.kind === 'homework' && item.homeworkId !== heroHomeworkId);
+  $: ownItems = checklist.items.filter((item) => item.kind !== 'homework');
+  $: ownRemaining = ownItems.filter((item) => !item.checked).length;
   $: overdueCount = $openHomework.filter((h) => h.dueDate && h.dueDate < today).length;
-  $: summary = summaryLine($openHomework.length, overdueCount, nextExam, today);
+  $: dueTodayCount = $openHomework.filter((h) => h.dueDate === today).length;
+  $: summary = summaryLine($openHomework.length, overdueCount, dueTodayCount, nextExam, today);
+  // Nothing set up yet: lead with the first steps instead of empty sections.
+  $: isFresh = !($appState.modules || []).length && !($appState.homework || []).length && !($appState.exams || []).length;
   $: upcoming = nextLesson($appState, dayNow);
   $: lessonWhen = upcoming ? relativeDayLabel(upcoming.date, dayNow) : '';
   $: recent = $recentNotes.slice(0, 4);
@@ -128,11 +138,15 @@
     });
   });
 
-  function summaryLine(open, overdue, exam, todayKeyValue) {
+  /** Same numbers as the sidebar: overdue and due today first, then the rest. */
+  function summaryLine(open, overdue, dueToday, exam, todayKeyValue) {
     const parts = [];
-    if (open === 0) parts.push('Keine offenen Aufgaben');
-    else parts.push(open === 1 ? '1 Aufgabe offen' : `${open} Aufgaben offen`);
     if (overdue) parts.push(`${overdue} überfällig`);
+    if (dueToday) parts.push(`${dueToday} heute fällig`);
+    if (!overdue && !dueToday) parts.push(open ? 'Heute ist nichts fällig' : 'Keine offenen Hausaufgaben');
+    const later = open - overdue - dueToday;
+    if (later > 0 && (overdue || dueToday)) parts.push(`${later} später`);
+    else if (later > 0) parts.push(later === 1 ? '1 Hausaufgabe offen' : `${later} Hausaufgaben offen`);
     if (exam) {
       const n = daysUntil(exam.date, parseDateKey(todayKeyValue));
       parts.push(n === 0 ? 'Prüfung heute' : n === 1 ? 'Prüfung morgen' : `nächste Prüfung in ${n} Tagen`);
@@ -233,7 +247,7 @@
     <div class="head-actions">
       <button class="quick-add" type="button" on:click={() => openCapture('homework')}>
         <Icon name="plus" size={15} stroke={2} />
-        <span>Aufgabe</span>
+        <span>Hausaufgabe erfassen</span>
       </button>
       <button
         class="focus-pill"
@@ -293,18 +307,20 @@
               <button class="btn btn-primary" type="button" on:click={completeHero}>
                 <Icon name="check" size={16} stroke={2.2} /> Erledigen
               </button>
+              <a class="btn" href={`#${focusPath('homework', hero.item.id)}`}><Icon name="focus" size={16} /> Fokus</a>
               {#if hero.days !== null && hero.days <= 0}
-                <button class="btn" type="button" on:click={postponeHero}>Auf morgen</button>
+                <button class="btn btn-ghost" type="button" on:click={postponeHero}>Auf morgen</button>
               {/if}
             {:else}
-              <a class="btn btn-primary" href="#/exams">Prüfung öffnen</a>
+              <a class="btn btn-primary" href={`#${focusPath('exam', hero.item.id)}`}><Icon name="focus" size={16} /> Lernen mit Fokus</a>
+              <a class="btn" href={`#/exams?id=${hero.item.id}`}>Prüfung öffnen</a>
             {/if}
           </div>
         </section>
       {/if}
 
       {#if showExamLine}
-        <a class="exam-line" href="#/exams">
+        <a class="exam-line" href={`#/exams?id=${nextExam.id}`}>
           <span class="exam-main">
             <span class="exam-kind">Nächste Prüfung</span>
             <strong>{nextExam.title}</strong>
@@ -314,6 +330,16 @@
         </a>
       {/if}
     </div>
+  {:else if isFresh}
+    <section class="start" aria-labelledby="start-title">
+      <h2 id="start-title">Los geht’s</h2>
+      <p>Drei Schritte, dann zeigt dir Heute jeden Tag, was dran ist.</p>
+      <ol>
+        <li><button class="text-btn" type="button" on:click={() => openCapture('module')}>Modul anlegen</button><span>Fächer oder Module, denen du alles zuordnest.</span></li>
+        <li><button class="text-btn" type="button" on:click={() => openCapture('homework')}>Erste Hausaufgabe erfassen</button><span>Mit Datum, damit sie hier rechtzeitig auftaucht.</span></li>
+        <li><a class="text-btn" href="#/settings">Stundenplan eintragen</a><span>Dann siehst du hier deine nächste Lektion.</span></li>
+      </ol>
+    </section>
   {:else if !focusOnly}
     <p class="all-clear">
       <strong>Alles erledigt.</strong>
@@ -321,13 +347,23 @@
     </p>
   {/if}
 
+  {#if dueItems.length}
+    <section class="section" aria-labelledby="due-title">
+      <div class="section-head">
+        <h2 id="due-title">{hero?.kind === 'homework' ? 'Danach' : 'Hausaufgaben'}</h2>
+        <a href="#/homework" class="aside link">Alle {$openHomework.length} offenen</a>
+      </div>
+      <Checklist items={dueItems} addable={false} on:toggle={(e) => toggleChecklistItem(e.detail)} />
+    </section>
+  {/if}
+
   <section class="section" aria-labelledby="checklist-title">
     <div class="section-head">
-      <h2 id="checklist-title">Aufgaben</h2>
-      <span class="aside" aria-live="polite">{remaining === 0 ? 'alles erledigt' : `${remaining} offen`}</span>
+      <h2 id="checklist-title">Checkliste</h2>
+      <span class="aside" aria-live="polite">{ownRemaining === 0 ? 'alles abgehakt' : `${ownRemaining} offen`}</span>
     </div>
     <Checklist
-      items={checklist.items}
+      items={ownItems}
       on:toggle={(e) => toggleChecklistItem(e.detail)}
       on:add={(e) => addChecklistItem(e.detail)}
       on:remove={(e) => deleteChecklistItem(e.detail.id)}
@@ -694,6 +730,41 @@
     color: var(--ink-2);
     font-size: var(--text-sm);
   }
+  .start {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .start h2 {
+    font-size: 1.25rem;
+  }
+  .start > p {
+    color: var(--ink-2);
+    font-size: var(--text-sm);
+  }
+  .start ol {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin: 8px 0 0;
+    padding-left: 1.4em;
+  }
+  .start li {
+    padding-left: 4px;
+  }
+  .start li::marker {
+    color: var(--ink-3);
+    font-variant-numeric: tabular-nums;
+  }
+  .start li span {
+    display: block;
+    color: var(--ink-2);
+    font-size: var(--text-sm);
+  }
+  .start .text-btn {
+    font-size: var(--text-base);
+    text-decoration: none;
+  }
   .all-clear {
     color: var(--ink-2);
     font-size: var(--text-base);
@@ -883,10 +954,9 @@
     .summary {
       font-size: var(--text-sm);
     }
-    .quick-add span {
+    .quick-add {
       display: none;
     }
-    .quick-add,
     .focus-pill {
       width: 40px;
       min-height: 40px;
@@ -900,6 +970,10 @@
     }
     .hero-actions .btn {
       flex: 1;
+      white-space: nowrap;
+    }
+    .hero-actions .btn-primary {
+      flex-basis: 100%;
     }
     .exam-line {
       flex-wrap: wrap;

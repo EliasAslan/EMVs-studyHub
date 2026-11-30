@@ -94,7 +94,7 @@
     <div>
       <h1>Module</h1>
     </div>
-    <button class="btn btn-primary" type="button" on:click={openCreate}><Icon name="plus" size={16} /> Modul</button>
+    <button class="btn btn-primary" type="button" on:click={openCreate}><Icon name="plus" size={16} /> Modul erfassen</button>
   </header>
 
   {#if ($appState.modules || []).length === 0}
@@ -207,7 +207,7 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-5);
-    max-width: 1000px;
+    max-width: 960px;
   }
   .page-head {
     display: flex;

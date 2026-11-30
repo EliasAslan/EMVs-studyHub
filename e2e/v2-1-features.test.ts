@@ -157,7 +157,7 @@ test.describe('Study Hub v2.1 — quick actions', () => {
   test('Module card quick action opens the assistant with Modul context', async ({ page }) => {
     await enableAi(page);
     await page.goto(`${BASE_URL}/#/modules`);
-    await page.getByRole('button', { name: 'Modul', exact: true }).click();
+    await page.getByRole('button', { name: 'Modul erfassen', exact: true }).click();
     await page.getByPlaceholder('z. B. M294').fill('M999');
     await page.getByPlaceholder('z. B. Datenbanken').fill('Testmodul');
     await page.getByRole('button', { name: 'Erstellen', exact: true }).click();
@@ -213,7 +213,7 @@ test.describe('Study Hub v2.1 — recurring homework', () => {
 test.describe('Study Hub v2.1 — module overview', () => {
   test('creates one overview note and shows it on the module page', async ({ page }) => {
     await page.goto(`${BASE_URL}/#/modules`);
-    await page.getByRole('button', { name: 'Modul', exact: true }).click();
+    await page.getByRole('button', { name: 'Modul erfassen', exact: true }).click();
     await page.getByPlaceholder('z. B. M294').fill('M999');
     await page.getByPlaceholder('z. B. Datenbanken').fill('Testmodul');
     await page.getByRole('button', { name: 'Erstellen', exact: true }).click();

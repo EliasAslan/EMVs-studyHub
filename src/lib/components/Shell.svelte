@@ -11,7 +11,7 @@
   import Toast from './Toast.svelte';
   import Icon from './Icon.svelte';
   import { toast } from '../stores/toast.js';
-  import { paletteOpen, openPalette, togglePalette, closePalette, rememberRoute } from '../stores/ui.js';
+  import { paletteOpen, openPalette, togglePalette, closePalette, rememberRoute, captureMenuRequest, syncProblem } from '../stores/ui.js';
   import { downloadBackup } from '../services/backup.js';
   import { layoutPref, applyLayout } from '../stores/viewPrefs.js';
 
@@ -47,13 +47,27 @@
     captureOpen = true;
   }
 
+  // Where the menu was opened from: the round button (phone) or the
+  // sidebar's Erfassen button (desktop). Focus returns there on close.
+  let menuFrom = 'fab';
+  let menuTrigger = null;
+
   function toggleCaptureMenu() {
+    menuFrom = 'fab';
+    menuTrigger = fabButton;
     captureMenuOpen = !captureMenuOpen;
   }
 
+  captureMenuRequest.subscribe((count) => {
+    if (!count || typeof document === 'undefined') return;
+    menuFrom = 'sidebar';
+    menuTrigger = document.activeElement;
+    captureMenuOpen = !captureMenuOpen;
+  });
+
   function closeCaptureMenu() {
     captureMenuOpen = false;
-    fabButton?.focus();
+    (menuTrigger || fabButton)?.focus?.();
   }
 
   $: if (captureMenuOpen) {
@@ -179,7 +193,13 @@
 
     // Cloud code (and the Supabase client) is a separate chunk. Start it
     // quietly after the first paint so the app stays usable immediately.
-    const startCloud = () => import('../stores/cloud.js').then((m) => m.initCloud()).catch(() => {});
+    const startCloud = () =>
+      import('../stores/cloud.js')
+        .then((m) => {
+          m.cloud.subscribe((c) => syncProblem.set(c.session && c.lastError ? c.lastError : null));
+          return m.initCloud();
+        })
+        .catch(() => {});
     if ('requestIdleCallback' in window) {
       window.requestIdleCallback(startCloud, { timeout: 3000 });
     } else {
@@ -368,6 +388,11 @@
         <span class="brand-mark" aria-hidden="true">S</span>
         <span class="brand-word">Study Hub</span>
       </a>
+      {#if $syncProblem}
+        <a class="sync-alert" href="#/settings" title={$syncProblem.title}>
+          <span class="sync-dot" aria-hidden="true"></span>Sync-Fehler
+        </a>
+      {/if}
       <button class="icon-btn" type="button" on:click={openPalette} aria-label="Suchen">
         <Icon name="search" />
       </button>
@@ -380,7 +405,7 @@
 
   {#if captureMenuOpen}
     <button class="fab-scrim" type="button" tabindex="-1" aria-label="Erfassen schliessen" on:click={closeCaptureMenu}></button>
-    <div class="fab-menu" bind:this={fabMenu} role="menu" aria-label="Was möchtest du erfassen?">
+    <div class="fab-menu" class:from-sidebar={menuFrom === 'sidebar'} bind:this={fabMenu} role="menu" aria-label="Was möchtest du erfassen?">
       <p class="fab-menu-title">Neu erfassen</p>
       <button class="fab-item" type="button" role="menuitem" on:click={() => openCapture('note')}>
         <Icon name="notes" size={18} /><span>Notiz</span>
@@ -476,6 +501,24 @@
     position: sticky;
     top: 0;
     z-index: 30;
+  }
+  .sync-alert {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    background: var(--warn-soft);
+    color: var(--ink);
+    font-size: var(--text-xs);
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .sync-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--warn);
   }
   .mobile-brand {
     display: flex;
@@ -732,6 +775,16 @@
     .fab-menu {
       bottom: calc(var(--space-5) + var(--frame-gap) + 66px);
       right: calc(var(--space-5) + var(--frame-gap));
+    }
+    /* Desktop: capture lives in the sidebar, next to search. */
+    .fab {
+      display: none;
+    }
+    .fab-menu.from-sidebar {
+      top: 56px;
+      bottom: auto;
+      left: 12px;
+      right: auto;
     }
   }
 </style>

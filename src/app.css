@@ -752,7 +752,12 @@ ol {
   background: var(--surface);
   border: 1px solid var(--rule);
   border-radius: var(--radius-large);
-  box-shadow: var(--shadow-1);
+}
+
+/* A list entry opened from another page (see actions/reveal.js). */
+.is-revealed {
+  background: var(--accent-soft) !important;
+  transition: background 600ms var(--ease-out);
 }
 
 .chip {

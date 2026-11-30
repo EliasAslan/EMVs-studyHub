@@ -232,7 +232,9 @@ describe('calendar', () => {
     expect(day.homework.map((h) => h.id)).toEqual(['h1']);
     expect(day.exams.map((e) => e.id)).toEqual(['e1']);
     expect(day.isToday).toBe(true);
-    expect(weeks.flat().find((d) => d.key === '2026-12-04').inMonth).toBe(false);
+    const edge = weeks.flat().find((d) => d.key === '2026-12-04');
+    expect(edge.inMonth).toBe(false);
+    expect(edge.homework.map((h) => h.id)).toEqual(['h3']);
     expect(itemsOnDate(state, '2026-11-04').homework).toHaveLength(2);
   });
 });
