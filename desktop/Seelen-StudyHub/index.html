@@ -1,110 +1,110 @@
-<main class="sh" id="sh" data-state="compact" aria-label="Study Hub Desktop-Widget">
+<main class="sh" id="sh" data-state="compact" data-edge="top" data-grow="down" aria-label="Study Hub">
   <!--
-    One island, three layers. Each state adds a layer:
-      compact = pill
-      mini    = pill + peek (glance)
-      full    = pill + peek + panel (details and actions)
+    One island, four states (see src/state.js):
+      hidden   = a thin handle at the edge
+      compact  = the pill
+      preview  = pill + glance
+      expanded = pill + glance + panel (the mini app)
+    The pill always sits at the screen edge; the island opens inward.
   -->
   <div class="island" id="island">
     <button type="button" class="pill" id="pill" aria-expanded="false" aria-controls="peek panel" aria-describedby="pill-hint">
       <span class="pill-dot" id="pill-dot" aria-hidden="true"></span>
       <span class="pill-text" id="pill-text">Study Hub</span>
       <span class="pill-side" id="pill-side"></span>
+      <span class="pill-short" id="pill-short" aria-hidden="true">SH</span>
       <span class="sr-only" id="pill-hint">Enter öffnet, Esc schliesst, Pfeiltasten wechseln die Grösse.</span>
     </button>
 
-    <!-- Mini: what matters at a glance -->
+    <!-- Preview: what matters at a glance -->
     <section class="layer peek" id="peek" aria-label="Kurzüberblick" inert>
       <div class="peek-inner">
-      <div class="glance">
-        <div class="glance-main">
-          <span class="label" id="next-label">Als Nächstes</span>
-          <p class="next-title" id="next-title">Noch keine Daten</p>
-          <p class="next-meta" id="next-meta"></p>
+        <div class="glance">
+          <div class="glance-main">
+            <span class="label" id="next-label">Als Nächstes</span>
+            <p class="next-title" id="next-title">Noch keine Daten</p>
+            <p class="next-meta" id="next-meta"></p>
+          </div>
+          <div class="ring" id="ring" role="img" aria-label="Checkliste">
+            <svg viewBox="0 0 36 36" aria-hidden="true"><circle class="ring-track" cx="18" cy="18" r="15" /><circle class="ring-value" id="ring-value" cx="18" cy="18" r="15" /></svg>
+            <span id="ring-text"></span>
+          </div>
         </div>
-        <div class="ring" id="ring" role="img" aria-label="Checkliste">
-          <svg viewBox="0 0 36 36" aria-hidden="true"><circle class="ring-track" cx="18" cy="18" r="15" /><circle class="ring-value" id="ring-value" cx="18" cy="18" r="15" /></svg>
-          <span id="ring-text"></span>
+        <div class="live" id="live">
+          <span class="clock" id="timer-display" role="timer" aria-live="off">25:00</span>
+          <span class="live-copy">
+            <span id="timer-mode">Bereit für 25 Min</span>
+            <span class="focus-task" id="focus-task"></span>
+          </span>
+          <button type="button" class="icon-btn" id="timer-reset" title="Timer zurücksetzen">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v4h4" /></svg>
+            <span class="sr-only">Timer zurücksetzen</span>
+          </button>
+          <button type="button" class="round-btn" id="timer-toggle" aria-keyshortcuts="F">
+            <svg viewBox="0 0 24 24" aria-hidden="true" class="i-play"><path d="M8 5.5v13l10-6.5z" /></svg>
+            <svg viewBox="0 0 24 24" aria-hidden="true" class="i-pause"><path d="M9 5v14M15 5v14" /></svg>
+            <svg viewBox="0 0 24 24" aria-hidden="true" class="i-open"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" /></svg>
+            <span class="sr-only" id="timer-toggle-label">Fokus starten</span>
+          </button>
         </div>
-      </div>
-      <div class="live" id="live">
-        <span class="clock" id="timer-display" role="timer" aria-live="off">25:00</span>
-        <span class="live-copy">
-          <span id="timer-mode">Bereit für 25 Min</span>
-          <span class="focus-task" id="focus-task"></span>
-        </span>
-        <button type="button" class="round-btn" id="timer-toggle" aria-keyshortcuts="F">
-          <svg viewBox="0 0 24 24" aria-hidden="true" class="i-play"><path d="M8 5.5v13l10-6.5z" /></svg>
-          <svg viewBox="0 0 24 24" aria-hidden="true" class="i-pause"><path d="M9 5v14M15 5v14" /></svg>
-          <svg viewBox="0 0 24 24" aria-hidden="true" class="i-open"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" /></svg>
-          <span class="sr-only" id="timer-toggle-label">Fokus starten</span>
-        </button>
-      </div>
-      <div class="meter thin" id="timer-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Fortschritt der Runde"><span></span></div>
-      <p class="status" id="status" role="status" aria-live="polite"></p>
+        <div class="meter thin" id="timer-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Fortschritt der Runde"><span></span></div>
+        <p class="status" id="status" role="status" aria-live="polite"></p>
       </div>
     </section>
 
-    <!-- Full: details and quick actions -->
-    <section class="layer panel" id="panel" aria-label="Details" inert>
+    <!-- Expanded: the mini app -->
+    <section class="layer panel" id="panel" aria-label="Study Hub" inert>
       <div class="panel-scroll" id="panel-scroll">
         <section class="block" data-section="today" aria-labelledby="today-title">
-          <div class="block-head"><h2 id="today-title">Heute fällig</h2><span class="count" id="today-count"></span></div>
+          <div class="block-head"><h2 id="today-title">Heute</h2><span class="count" id="today-count"></span></div>
           <ul class="rows" id="today-list"></ul>
+          <div class="sync" id="sync" hidden>
+            <span class="sync-text" id="sync-text"></span>
+            <button type="button" class="text-btn" id="sync-apply">In Study Hub übernehmen</button>
+          </div>
         </section>
 
         <section class="block" data-section="deadlines" aria-labelledby="deadlines-title">
           <div class="block-head"><h2 id="deadlines-title">Demnächst</h2><span class="count" id="open-count"></span></div>
           <ul class="rows" id="deadline-list"></ul>
         </section>
-
-        <div class="duo">
-          <section class="tile" data-section="checklist" aria-labelledby="checklist-title">
-            <h2 id="checklist-title">Checkliste</h2>
-            <p class="tile-value" id="checklist-count">–</p>
-            <div class="meter" id="checklist-meter" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-labelledby="checklist-title"><span></span></div>
-          </section>
-          <section class="tile" data-section="exam" aria-labelledby="exam-title">
-            <h2 id="exam-title">Nächste Prüfung</h2>
-            <p class="tile-value" id="exam-when">–</p>
-            <p class="tile-sub" id="exam-name">Keine geplant</p>
-          </section>
-          <section class="tile" data-section="focus" aria-labelledby="focus-title">
-            <h2 id="focus-title">Fokus heute</h2>
-            <p class="tile-value" id="focus-today">–</p>
-            <p class="tile-sub">in Study Hub</p>
-          </section>
-        </div>
       </div>
 
       <div class="actions" role="toolbar" aria-label="Schnellaktionen">
-        <button type="button" class="action" id="open-app" aria-keyshortcuts="O">
+        <button type="button" class="action" id="open-app" aria-keyshortcuts="O" title="Study Hub öffnen (O)">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" /></svg>
           <span>Öffnen</span>
         </button>
-        <button type="button" class="action" id="paste" aria-keyshortcuts="Control+V">
+        <button type="button" class="action" id="paste" aria-keyshortcuts="Control+V" title="Daten aus der Zwischenablage (Strg+V)">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6v3H9zM8 5H6a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-2" /></svg>
           <span>Einfügen</span>
         </button>
-        <label class="action" for="snapshot-file" tabindex="0" role="button" id="file-label">
+        <label class="action" for="snapshot-file" tabindex="0" role="button" id="file-label" title="Daten aus einer Datei">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4" /></svg>
           <span>Datei</span>
         </label>
         <input id="snapshot-file" type="file" accept=".json,application/json" tabindex="-1" />
-        <button type="button" class="action" id="timer-reset">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v4h4" /></svg>
-          <span>Timer neu</span>
-        </button>
-        <button type="button" class="action" id="pin" aria-pressed="false" aria-keyshortcuts="P">
+        <button type="button" class="action" id="pin" aria-pressed="false" aria-keyshortcuts="P" title="Offen lassen (P)">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17v5M9 3h6l-1 6 3 3H7l3-3-1-6z" /></svg>
           <span>Anheften</span>
+        </button>
+        <button type="button" class="action" id="move-screen" aria-keyshortcuts="M" title="Auf den nächsten Bildschirm (M)" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h12v9H3zM7 18h4M9 14v4M17 9h4v9h-6" /></svg>
+          <span>Bildschirm</span>
+        </button>
+        <button type="button" class="action" id="hide" aria-keyshortcuts="H" title="Bis auf einen Strich am Rand ausblenden (H)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /></svg>
+          <span>Verbergen</span>
         </button>
       </div>
       <textarea class="paste-box" id="paste-box" aria-label="Study-Hub-Daten hier mit Strg+V einfügen" placeholder="Strg+V drücken" hidden></textarea>
       <footer class="foot">
         <span class="stamp" id="stamp">Keine Daten</span>
-        <span class="keys" aria-hidden="true">Esc · F · O · P</span>
+        <span class="keys" aria-hidden="true">Esc · F · O · P · H</span>
       </footer>
     </section>
   </div>
+
+  <!-- Hidden: the way back -->
+  <button type="button" class="handle" id="handle" aria-label="Study Hub einblenden" tabindex="-1"></button>
 </main>

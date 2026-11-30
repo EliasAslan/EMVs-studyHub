@@ -26,15 +26,15 @@ Write-Host "Study Hub Widget installiert: $dst\\${FILE}"`;
   const REMOVE_CMD = `Remove-Item "$env:APPDATA\\com.seelen.seelen-ui\\widgets\\${FILE}"`;
 
   const SECTION_LABELS = {
-    today: ['Heute fällig', 'Überfällige und heute fällige Hausaufgaben'],
+    today: ['Heute', 'Was heute ansteht, zum Abhaken direkt im Widget'],
     deadlines: ['Demnächst', 'Die nächsten drei Fristen'],
-    checklist: ['Checkliste', 'Wie viel du heute abgehakt hast'],
+    checklist: ['Checkliste', 'Abhaken im Widget und der Fortschritts-Ring'],
     exam: ['Nächste Prüfung', 'Titel und wie lange es noch geht'],
     focus: ['Fokus', 'Timer, Minuten heute und die gewählte Aufgabe'],
   };
   const ACCENTS = [
+    { value: '#3987f6', label: 'Blau' },
     { value: '#6366f1', label: 'Indigo' },
-    { value: '#3b82f6', label: 'Blau' },
     { value: '#8b5cf6', label: 'Violett' },
     { value: '#14b8a6', label: 'Türkis' },
     { value: '#22c55e', label: 'Grün' },
@@ -49,19 +49,35 @@ Write-Host "Study Hub Widget installiert: $dst\\${FILE}"`;
   let version = null;
   let frame;
   let frameReady = false;
-  let previewState = 'mini';
+  let previewState = 'preview';
+  let previewEdge = 'top';
   const PREVIEW_STATES = [
+    ['hidden', 'Aus'],
     ['compact', 'Kompakt'],
-    ['mini', 'Mini'],
-    ['full', 'Offen'],
+    ['preview', 'Vorschau'],
+    ['expanded', 'Offen'],
+  ];
+  const PREVIEW_EDGES = [
+    ['top', 'Oben'],
+    ['bottom', 'Unten'],
+    ['left', 'Links'],
+    ['right', 'Rechts'],
+  ];
+  const PILL_PINS = [
+    ['auto', 'Automatisch', 'Das Wichtigste: Timer, Prüfung bald, Fälliges, offene Punkte'],
+    ['focus', 'Fokus-Timer', 'Immer die Zeit des Timers'],
+    ['exam', 'Nächste Prüfung', 'Immer die nächste Prüfung und wie lange es noch geht'],
+    ['tasks', 'Offene Aufgaben', 'Immer die Zahl offener Hausaufgaben und die Checkliste'],
   ];
   const KEYS = [
-    [['Enter'], 'Insel öffnen oder schliessen'],
+    [['Enter'], 'Begleiter öffnen oder schliessen'],
     [['↓', '↑'], 'eine Stufe grösser oder kleiner (auf der Pille)'],
-    [['Esc'], 'schliessen'],
-    [['F'], 'Fokus-Timer starten oder pausieren'],
+    [['Esc'], 'eine Stufe zurück; auf der Pille: ausblenden'],
+    [['F'], 'Fokus-Timer starten, pausieren, fortsetzen'],
     [['O'], 'Study Hub öffnen'],
     [['P'], 'offen anheften oder lösen'],
+    [['H'], 'ausblenden'],
+    [['M'], 'auf den nächsten Bildschirm (bei mehreren)'],
     [['Strg', 'V'], 'Daten einfügen'],
   ];
   let lastCopy = null;
@@ -73,12 +89,16 @@ Write-Host "Study Hub Widget installiert: $dst\\${FILE}"`;
   $: stepsDone = ['seelen', 'downloaded', 'installed', 'enabled', 'connected'].filter((k) => $setup[k]).length;
 
   let frameHeight = 120;
+  let frameWidth = 360;
 
   onMount(async () => {
+    // The widget reports the size its window would have on the desktop.
     const onMessage = (event) => {
-      if (event.origin !== window.location.origin || event.data?.type !== 'studyhub:height') return;
+      if (event.origin !== window.location.origin || event.data?.type !== 'studyhub:size') return;
       const h = Number(event.data.height);
-      if (Number.isFinite(h) && h > 0) frameHeight = Math.min(900, h + 2);
+      const w = Number(event.data.width);
+      if (Number.isFinite(h) && h > 0) frameHeight = Math.min(900, Math.ceil(h));
+      if (Number.isFinite(w) && w > 0) frameWidth = Math.min(420, Math.ceil(w));
     };
     window.addEventListener('message', onMessage);
     try {
@@ -92,12 +112,17 @@ Write-Host "Study Hub Widget installiert: $dst\\${FILE}"`;
 
   // Data alone never changes the state, so new data does not undo what the user is trying out in the preview.
   function postPreview(data) {
-    frame?.contentWindow?.postMessage({ type: 'studyhub:snapshot', snapshot: data }, window.location.origin);
+    frame?.contentWindow?.postMessage({ type: 'studyhub:snapshot', snapshot: data, edge: previewEdge }, window.location.origin);
   }
 
   function showPreviewState(state) {
     previewState = state;
-    frame?.contentWindow?.postMessage({ type: 'studyhub:snapshot', snapshot, state }, window.location.origin);
+    frame?.contentWindow?.postMessage({ type: 'studyhub:snapshot', snapshot, state, edge: previewEdge }, window.location.origin);
+  }
+
+  function showPreviewEdge(edge) {
+    previewEdge = edge;
+    showPreviewState(previewState);
   }
 
   function setPref(patch) {
@@ -250,7 +275,8 @@ Write-Host "Study Hub Widget installiert: $dst\\${FILE}"`;
               <h3>Seelen UI neu starten und Widget einschalten</h3>
               <p>
                 Seelen UI ganz beenden (Rechtsklick auf das Symbol im Infobereich › Beenden) und neu starten. Dann in den
-                Seelen-Einstellungen unter <strong>Widgets</strong> «Study Hub» einschalten und das Widget an seinen Platz ziehen.
+                Seelen-Einstellungen unter <strong>Widgets</strong> «Study Hub» einschalten. Dort wählst du auch die
+                <strong>Position</strong>: oben, unten, links, rechts oder frei verschiebbar.
               </p>
             </div>
           </li>
@@ -276,11 +302,25 @@ Write-Host "Study Hub Widget installiert: $dst\\${FILE}"`;
       <section aria-labelledby="use-title">
         <h2 id="use-title">Bedienen</h2>
         <div class="states">
-          <div><strong>Kompakt</strong><span>Eine Pille mit dem Wichtigsten: laufender Timer, Überfälliges, heute Fälliges oder die nächste Aufgabe.</span></div>
-          <div><strong>Mini</strong><span>Maus kurz darauf lassen. Zeigt die nächste Aufgabe, die Checkliste und den Timer mit Start-Knopf. Geht zu, sobald die Maus weg ist.</span></div>
-          <div><strong>Offen</strong><span>Klick auf die Pille. Fristen, Prüfung, Fokus-Minuten und Schnellaktionen. Geht zu mit <kbd>Esc</kbd>, einem Klick daneben oder auf die Pille. Angeheftet bleibt es bei einem Klick daneben offen.</span></div>
+          <div><strong>Kompakt</strong><span>Eine Pille am Bildschirmrand mit dem Wichtigsten: laufender Timer, eine Prüfung in den nächsten Tagen, Fälliges, offene Punkte. Sonst nur «Study Hub».</span></div>
+          <div><strong>Vorschau</strong><span>Maus kurz darauf lassen. Zeigt die nächste Aufgabe, die Checkliste und den Timer mit Start-Knopf. Geht zu, sobald die Maus weg ist.</span></div>
+          <div><strong>Offen</strong><span>Klick auf die Pille. Eine kleine App: heute abhaken, Fristen und Prüfungen, Timer, Study Hub öffnen. Geht zu mit <kbd>Esc</kbd>, einem Klick daneben oder auf die Pille. Angeheftet bleibt sie bei einem Klick daneben offen.</span></div>
+          <div><strong>Aus</strong><span>Mit <kbd>Esc</kbd> auf der Pille oder «Ausblenden». Übrig bleibt ein schmaler Strich am Rand; Maus darauf holt die Pille zurück.</span></div>
         </div>
-        <p>Bei Ereignissen öffnet sich die Insel kurz von selbst: wenn eine Fokus-Runde endet, und einmal am Tag, wenn etwas überfällig oder heute fällig ist. Beides kannst du unter Anpassen abschalten.</p>
+        <p>Bei Ereignissen öffnet sich die Vorschau kurz von selbst: wenn eine Fokus-Runde endet, und einmal am Tag, wenn etwas überfällig oder heute fällig ist. Beides kannst du unter Anpassen abschalten.</p>
+        <h3>Position</h3>
+        <p>
+          In den Seelen-Einstellungen beim Widget wählst du den Rand, die Lage am Rand und den Abstand. Oben und unten
+          ist es eine Pille, links und rechts eine schmale Lasche, die zur Seite aufgeht. Bei <strong>Frei verschiebbar</strong>
+          ziehst du die Pille mit der Maus, wohin du willst. Die Position bleibt nach einem Neustart, auch wenn ein
+          Bildschirm fehlt: dann wartet der Begleiter auf dem Hauptbildschirm.
+        </p>
+        <h3>Abhaken</h3>
+        <p>
+          Im offenen Begleiter hakst du Punkte der Checkliste direkt ab. Weil das Widget Study Hub nicht selbst ändern
+          darf, merkt es sich die Häkchen und zeigt «In Study Hub übernehmen». Ein Klick öffnet Study Hub, das die
+          Häkchen einträgt. Danach wie immer «Daten kopieren» und im Widget einfügen.
+        </p>
         <h3>Tasten</h3>
         <p class="muted small">Sie gelten, sobald das Widget den Fokus hat, also nach einem Klick darauf. So kommen sie keinem Windows-Kürzel in die Quere.</p>
         <table class="keys">
@@ -294,9 +334,9 @@ Write-Host "Study Hub Widget installiert: $dst\\${FILE}"`;
           </tbody>
         </table>
         <p class="muted small">
-          Ein Kürzel, das von überall aus wirkt, bietet Seelen UI für eigene Widgets noch nicht verlässlich an, darum gibt es
-          keins. Soll die Insel über allen Fenstern liegen, schalte in den Seelen-Einstellungen beim Widget
-          <strong>Immer im Vordergrund</strong> ein.
+          Ein Kürzel, das von überall aus wirkt, kann ein Seelen-Widget nicht selbst anmelden, darum gibt es keins. Löst
+          Seelen UI das Widget aus (etwa über ein Kürzel, falls deine Version das für Widgets erlaubt), geht es auf oder
+          zu. Soll der Begleiter über allen Fenstern liegen, schalte beim Widget <strong>Immer im Vordergrund</strong> ein.
         </p>
       </section>
 
@@ -327,6 +367,17 @@ Write-Host "Study Hub Widget installiert: $dst\\${FILE}"`;
             <input type="checkbox" checked={prefs.autoPeek} on:change={() => setPref({ autoPeek: !prefs.autoPeek })} />
             <span><strong>Bei Ereignissen melden</strong><span>Kurz öffnen, wenn eine Runde endet oder etwas fällig ist</span></span>
           </label>
+        </fieldset>
+
+        <fieldset>
+          <legend>Pille zeigt</legend>
+          {#each PILL_PINS as [value, label, hint] (value)}
+            <label class="opt">
+              <input type="radio" name="pill-pin" checked={prefs.pillPin === value} on:change={() => setPref({ pillPin: value })} />
+              <span><strong>{label}</strong><span>{hint}</span></span>
+            </label>
+          {/each}
+          <p class="muted small">Ein laufender Timer steht immer in der Pille.</p>
         </fieldset>
 
         <fieldset>
@@ -414,6 +465,26 @@ Write-Host "Study Hub Widget installiert: $dst\\${FILE}"`;
             <p>In den Seelen-Einstellungen beim Widget die Adresse von Study Hub eintragen.</p>
           </details>
           <details>
+            <summary>Der Begleiter ist weg</summary>
+            <p>Er ist wohl ausgeblendet: am Rand bleibt ein schmaler Strich. Maus darauf, dann kommt die Pille zurück. Ist auch der Strich nicht da, in den Seelen-Einstellungen prüfen, dass «Study Hub» eingeschaltet ist.</p>
+          </details>
+          <details>
+            <summary>Häkchen aus dem Widget fehlen in Study Hub</summary>
+            <p>Häkchen im Widget sind erst vorgemerkt. Im offenen Widget auf «In Study Hub übernehmen» klicken. Study Hub öffnet sich und trägt sie ein. Danach «Daten kopieren» und im Widget einfügen, dann verschwindet der Hinweis.</p>
+          </details>
+          <details>
+            <summary>Er sitzt auf dem falschen Bildschirm</summary>
+            <p>Im offenen Begleiter «Bildschirm» wählen (oder <kbd>M</kbd>). Den Knopf gibt es nur, wenn mehrere Bildschirme angeschlossen sind.</p>
+          </details>
+          <details>
+            <summary>Unten verdeckt er die Taskleiste, oder sitzt zu hoch</summary>
+            <p>Bei «Unten» rechnet er 48 px für die Taskleiste dazu. Den Rest stellst du in den Seelen-Einstellungen mit «Abstand zum Rand» ein.</p>
+          </details>
+          <details>
+            <summary>Ziehen geht nicht</summary>
+            <p>Ziehen gibt es nur bei der Position «Frei verschiebbar». Meldet der Begleiter, dass es nicht erlaubt ist, wähle die Position in den Seelen-Einstellungen.</p>
+          </details>
+          <details>
             <summary>Die Insel liegt hinter meinen Fenstern</summary>
             <p>So verhalten sich Desktop-Widgets. In den Seelen-Einstellungen beim Widget «Immer im Vordergrund» einschalten. Meldet die Insel, dass das nicht geht, erlaubt deine Seelen-Version es nicht.</p>
           </details>
@@ -452,11 +523,17 @@ Write-Host "Study Hub Widget installiert: $dst\\${FILE}"`;
           {/each}
         </div>
       </div>
-      <div class="desk">
+      <div class="seg edge-seg" role="group" aria-label="Rand">
+        {#each PREVIEW_EDGES as [value, label] (value)}
+          <button type="button" class:active={previewEdge === value} aria-pressed={previewEdge === value} on:click={() => showPreviewEdge(value)}>{label}</button>
+        {/each}
+      </div>
+      <div class="desk" data-edge={previewEdge}>
         <iframe
           bind:this={frame}
           src="/seelen/preview.html"
           style:height={`${frameHeight}px`}
+          style:width={`${frameWidth}px`}
           title="Vorschau des Study-Hub-Widgets"
           on:load={() => {
             frameReady = true;
@@ -794,16 +871,28 @@ Write-Host "Study Hub Widget installiert: $dst\\${FILE}"`;
     color: var(--ink);
     box-shadow: 0 0 0 1px var(--rule);
   }
-  /* A slice of desktop wallpaper behind the widget. */
+  /* A slice of desktop wallpaper; the widget sits at the chosen edge. */
   .desk {
     display: grid;
     place-items: start center;
-    padding: 18px 10px;
+    min-height: 440px;
     border-radius: 14px;
     background: #2b3245;
+    overflow: hidden;
+  }
+  .desk[data-edge='bottom'] {
+    place-items: end center;
+  }
+  .desk[data-edge='left'] {
+    place-items: center start;
+  }
+  .desk[data-edge='right'] {
+    place-items: center end;
+  }
+  .edge-seg {
+    align-self: flex-end;
   }
   iframe {
-    width: 342px;
     max-width: 100%;
     border: 0;
     background: transparent;

@@ -1,27 +1,32 @@
 /*
- * Study Hub island. Near-black, one accent, motion that explains what happens:
- * the shape grows first, then the content fades in; closing fades the content
- * out first, then the shape shrinks.
+ * Study Hub desktop companion. Solid charcoal, one blue accent, motion that
+ * explains what happens: the shape grows from the screen edge first, then
+ * the content fades in; closing fades the content out, then the shape
+ * shrinks back to the edge.
+ *
+ * Sizes come from index.js as --island-w / --island-h; CSS animates them.
  */
 :root {
-  --accent: #6366f1;
-  --accent-soft: color-mix(in srgb, var(--accent) 20%, transparent);
-  --island: #0e0e13;
-  --surface: #1a1a22;
-  --surface-2: #22222b;
+  --accent: #3987f6;
+  --accent-soft: color-mix(in srgb, var(--accent) 18%, transparent);
+  --island: #121214;
+  --surface: #1c1c1f;
+  --surface-2: #26262a;
   --line: rgb(255 255 255 / 0.07);
-  --ink: #ededf2;
-  --ink-2: #a5a5b2;
-  --ink-3: #747480;
+  --line-strong: rgb(255 255 255 / 0.12);
+  --ink: #f2f2f4;
+  --ink-2: #a1a1aa;
+  --ink-3: #71717a;
   --warn: #f5a524;
-  --soon: #fcd34d;
+  --soon: #fbbf24;
   --ok: #4ade80;
-  --open-width: 344px; /* window width (360) minus the shadow margin on both sides */
-  --compact-width: 224px;
-  --pill-h: 44px;
-  --motion: 340ms; /* keep in sync with MOTION_MS in index.js */
+  --open-width: 340px; /* OPEN_WIDTH in index.js */
+  --pill-h: 40px; /* PILL_H */
+  --tab-h: 104px; /* TAB_H */
+  --motion: 340ms; /* MOTION_MS */
   --ease: cubic-bezier(0.32, 0.72, 0, 1);
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --scroll-max: 300px;
   color-scheme: dark;
 }
 
@@ -31,13 +36,13 @@
 
 html,
 body {
+  height: 100%;
   margin: 0;
   background: transparent;
   overflow: hidden;
 }
 
 body {
-  padding: 8px; /* MARGIN in index.js: room for the shadow */
   font: 13px/1.4 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   color: var(--ink);
   -webkit-font-smoothing: antialiased;
@@ -80,34 +85,66 @@ svg {
   display: none !important;
 }
 
-/* ---------- the island ---------- */
+/* ---------- where the island sits in its window ---------- */
+/* The window hugs the island (plus 8 px for the shadow, MARGIN in index.js).
+   The island is pinned to the side that faces the screen edge, so it stays
+   put while the window grows and shrinks around it. */
 .sh {
+  position: fixed;
+  inset: 0;
   display: flex;
   justify-content: center;
+  align-items: flex-start;
+  padding: 8px;
 }
 
+.sh[data-grow="up"] {
+  align-items: flex-end;
+}
+
+.sh[data-edge="left"] {
+  justify-content: flex-start;
+  align-items: center;
+}
+
+.sh[data-edge="right"] {
+  justify-content: flex-end;
+  align-items: center;
+}
+
+/* ---------- the island ---------- */
 .island {
+  position: relative;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  width: var(--compact-width);
+  flex: none;
+  width: var(--island-w, 200px);
+  height: var(--island-h, var(--pill-h));
   border: 1px solid var(--line);
   border-radius: calc(var(--pill-h) / 2);
   background: var(--island);
-  box-shadow: 0 6px 18px rgb(0 0 0 / 0.35);
+  box-shadow:
+    0 10px 28px rgb(0 0 0 / 0.32),
+    0 1px 3px rgb(0 0 0 / 0.3);
   overflow: hidden;
-  transform-origin: top center;
   transition:
     width var(--motion) var(--ease),
+    height var(--motion) var(--ease),
     border-radius var(--motion) var(--ease),
     border-color 200ms ease,
     background-color 200ms ease,
+    box-shadow 200ms ease,
     transform 160ms var(--ease-out);
 }
 
+/* The pill stays at the edge; the content opens away from it. */
+.sh[data-grow="up"] .island {
+  flex-direction: column-reverse;
+}
+
 .sh[data-state="compact"] .island:hover {
-  border-color: rgb(255 255 255 / 0.13);
-  background: #14141b;
+  border-color: var(--line-strong);
+  background: #17171a;
 }
 
 /* press feedback: the whole island gives a little */
@@ -115,14 +152,45 @@ svg {
   transform: scale(0.97);
 }
 
-.sh[data-state="mini"] .island,
-.sh[data-state="full"] .island {
-  width: var(--open-width);
+.sh[data-state="preview"] .island,
+.sh[data-state="expanded"] .island {
   border-radius: 22px;
 }
 
-.sh[data-state="full"] .island {
-  border-color: color-mix(in srgb, var(--accent) 22%, var(--line));
+.sh[data-state="expanded"] .island {
+  border-color: color-mix(in srgb, var(--accent) 24%, var(--line));
+}
+
+/* Side tab: a slim vertical pill against the left or right edge. */
+.sh[data-edge="left"][data-state="compact"] .island,
+.sh[data-edge="right"][data-state="compact"] .island {
+  border-radius: 16px;
+}
+
+/* Hidden: the island shrinks to a thin handle; the whole small window
+   catches the mouse (see .handle). */
+.sh[data-state="hidden"] .island {
+  border-color: transparent;
+  border-radius: 99px;
+  background: rgb(255 255 255 / 0.3);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.4);
+}
+
+.sh[data-state="hidden"] .island > * {
+  opacity: 0;
+}
+
+.handle {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  pointer-events: none;
+}
+
+.sh[data-state="hidden"] .handle {
+  pointer-events: auto;
 }
 
 /* ---------- pill (always there; the header when open) ---------- */
@@ -137,11 +205,18 @@ svg {
   border: 0;
   background: transparent;
   text-align: left;
+  transition:
+    height var(--motion) var(--ease),
+    opacity 160ms ease;
 }
 
 .pill:focus-visible {
   outline-offset: -3px;
   border-radius: calc(var(--pill-h) / 2);
+}
+
+.sh[data-edge="free"][data-state="compact"] .pill {
+  cursor: grab;
 }
 
 .pill-dot {
@@ -154,7 +229,8 @@ svg {
   transition: background-color 240ms ease;
 }
 
-.sh[data-tone="muted"] .pill-dot {
+.sh[data-tone="muted"] .pill-dot,
+.sh[data-tone="idle"] .pill-dot {
   background: var(--ink-3);
 }
 
@@ -176,12 +252,12 @@ svg {
   inset: -4px;
   border-radius: 50%;
   border: 1.5px solid var(--accent);
-  animation: pulse 1.8s var(--ease-out) infinite;
+  animation: pulse 2s var(--ease-out) infinite;
 }
 
 @keyframes pulse {
   from {
-    opacity: 0.9;
+    opacity: 0.8;
     transform: scale(0.6);
   }
   to {
@@ -191,7 +267,9 @@ svg {
 }
 
 .sh.stale .pill-dot {
-  box-shadow: 0 0 0 2px var(--island), 0 0 0 3px var(--warn);
+  box-shadow:
+    0 0 0 2px var(--island),
+    0 0 0 3px var(--warn);
 }
 
 .pill-text {
@@ -199,6 +277,7 @@ svg {
   min-width: 0;
   overflow: hidden;
   font-weight: 600;
+  letter-spacing: -0.005em;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -210,15 +289,96 @@ svg {
   font-variant-numeric: tabular-nums;
 }
 
-.sh[data-tone="live"] .pill-side {
+.pill-side:empty {
+  display: none;
+}
+
+.pill-short {
+  display: none;
+  font-size: 11px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.sh[data-tone="live"] .pill-side,
+.sh[data-tone="live"] .pill-short {
   color: var(--accent);
-  font-size: 13px;
   font-weight: 650;
 }
 
-.sh[data-tone="warn"] .pill-side {
+.sh[data-tone="live"] .pill-side {
+  font-size: 13px;
+}
+
+.sh[data-tone="warn"] .pill-side,
+.sh[data-tone="warn"] .pill-short {
   color: var(--warn);
   font-weight: 600;
+}
+
+/* A new message fades in; the width follows smoothly via --island-w. */
+.pill.swap .pill-text,
+.pill.swap .pill-side,
+.pill.swap .pill-short {
+  animation: swap 260ms var(--ease-out);
+}
+
+@keyframes swap {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+}
+
+/* Side tab content: dot above a short value. */
+.sh[data-edge="left"][data-state="compact"] .pill,
+.sh[data-edge="right"][data-state="compact"] .pill {
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
+  height: var(--tab-h);
+  padding: 0 4px;
+}
+
+.sh[data-edge="left"][data-state="compact"] .pill-text,
+.sh[data-edge="left"][data-state="compact"] .pill-side,
+.sh[data-edge="right"][data-state="compact"] .pill-text,
+.sh[data-edge="right"][data-state="compact"] .pill-side {
+  display: none;
+}
+
+.sh[data-edge="left"][data-state="compact"] .pill-short,
+.sh[data-edge="right"][data-state="compact"] .pill-short {
+  display: block;
+}
+
+/* Measures the pill's natural width (index.js compactWidth). */
+.pill.probe {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  flex-direction: row !important;
+  width: max-content !important;
+  height: var(--pill-h) !important;
+  padding: 0 16px !important;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.pill.probe .pill-text {
+  flex: none;
+  overflow: visible;
+}
+
+.pill.probe .pill-text,
+.pill.probe .pill-side:not(:empty) {
+  display: inline !important;
+}
+
+.pill.probe .pill-short {
+  display: none !important;
 }
 
 /* ---------- layers: height set by index.js, animated here ---------- */
@@ -230,8 +390,7 @@ svg {
   overflow: hidden;
   opacity: 0;
   visibility: hidden;
-  transform: translateY(-6px) scale(0.985);
-  transform-origin: top center;
+  transform: translateY(-6px);
   transition:
     height var(--motion) var(--ease),
     opacity 120ms ease,
@@ -239,20 +398,32 @@ svg {
     visibility 0s linear var(--motion);
 }
 
-.sh[data-state="mini"] .peek,
-.sh[data-state="full"] .peek,
-.sh[data-state="full"] .panel {
+.sh[data-grow="up"] .layer {
+  transform: translateY(6px);
+}
+
+.sh[data-edge="left"] .layer {
+  transform: translateX(-8px);
+}
+
+.sh[data-edge="right"] .layer {
+  transform: translateX(8px);
+}
+
+.sh[data-state="preview"] .peek,
+.sh[data-state="expanded"] .peek,
+.sh[data-state="expanded"] .panel {
   opacity: 1;
   visibility: visible;
   transform: none;
   transition:
     height var(--motion) var(--ease),
-    opacity 220ms ease 90ms,
+    opacity 200ms ease 90ms,
     transform var(--motion) var(--ease),
     visibility 0s;
 }
 
-/* ---------- mini: glance ---------- */
+/* ---------- preview: glance ---------- */
 .peek {
   cursor: pointer;
 }
@@ -261,11 +432,15 @@ svg {
 .peek-inner {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 2px 16px 14px;
+  gap: 12px;
+  padding: 4px 16px 16px;
 }
 
-.sh[data-state="full"] .peek {
+.sh[data-grow="up"] .peek-inner {
+  padding: 16px 16px 4px;
+}
+
+.sh[data-state="expanded"] .peek {
   cursor: default;
 }
 
@@ -281,14 +456,12 @@ svg {
 }
 
 .label,
-.block-head h2,
-.tile h2 {
+.block-head h2 {
   margin: 0;
   color: var(--ink-3);
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.02em;
-  text-transform: uppercase;
 }
 
 .label.overdue {
@@ -296,12 +469,13 @@ svg {
 }
 
 .next-title {
+  display: -webkit-box;
   margin: 2px 0 1px;
   overflow: hidden;
   font-size: 15px;
   font-weight: 650;
   line-height: 1.3;
-  display: -webkit-box;
+  letter-spacing: -0.01em;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow-wrap: anywhere;
@@ -359,8 +533,8 @@ svg {
 .live {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 8px 8px 8px 12px;
+  gap: 10px;
+  padding: 8px 8px 8px 14px;
   border-radius: 14px;
   background: var(--surface);
 }
@@ -396,34 +570,51 @@ svg {
   display: none;
 }
 
-.round-btn {
+.round-btn,
+.icon-btn {
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
   flex: none;
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: var(--accent);
-  color: #fff;
   transition:
     transform 140ms var(--ease-out),
+    background-color 140ms ease,
+    color 140ms ease,
     filter 140ms ease;
+}
+
+.round-btn {
+  width: 36px;
+  height: 36px;
+  background: var(--accent);
+  color: #fff;
+}
+
+.icon-btn {
+  width: 30px;
+  height: 30px;
+  background: transparent;
+  color: var(--ink-3);
+}
+
+.icon-btn:hover {
+  background: var(--surface-2);
+  color: var(--ink);
 }
 
 .round-btn:hover {
   filter: brightness(1.1);
 }
 
-.round-btn:active {
+.round-btn:active,
+.icon-btn:active {
   transform: scale(0.92);
 }
 
 .round-btn svg {
   display: none;
-  width: 16px;
-  height: 16px;
 }
 
 .round-btn .i-play {
@@ -450,7 +641,7 @@ svg {
 
 .meter.thin {
   height: 3px;
-  margin-top: -4px;
+  margin-top: -6px;
 }
 
 .meter > span {
@@ -476,7 +667,7 @@ svg {
   color: var(--warn);
 }
 
-/* ---------- full: details ---------- */
+/* ---------- expanded: the mini app ---------- */
 .panel {
   display: flex;
   flex-direction: column;
@@ -490,9 +681,9 @@ svg {
 .panel-scroll {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  max-height: 300px;
-  padding: 12px 16px 4px;
+  gap: 16px;
+  max-height: var(--scroll-max);
+  padding: 14px 16px 6px;
   border-top: 1px solid var(--line);
   overflow-y: auto;
   scrollbar-width: thin;
@@ -521,33 +712,48 @@ svg {
 .rows {
   display: flex;
   flex-direction: column;
-  margin: 0;
+  margin: 0 -8px;
   padding: 0;
   list-style: none;
 }
 
-.rows li {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  padding: 5px 0;
-  border-top: 1px solid var(--line);
-}
-
-.rows li:first-child {
-  border-top: 0;
-}
-
 .rows li.empty {
+  padding: 6px 8px;
   color: var(--ink-3);
   font-size: 12px;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 34px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  text-align: left;
+  transition: background-color 120ms ease;
+}
+
+.row:hover {
+  background: var(--surface);
+}
+
+.row:active {
+  background: var(--surface-2);
+}
+
+.row:focus-visible {
+  outline-offset: -2px;
 }
 
 .row-dot {
   width: 6px;
   height: 6px;
   flex: none;
-  align-self: center;
+  margin: 0 4px;
   border-radius: 50%;
   background: var(--ink-3);
 }
@@ -566,6 +772,7 @@ svg {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  transition: color 160ms ease;
 }
 
 .row-due {
@@ -579,53 +786,100 @@ svg {
   font-weight: 600;
 }
 
-.duo {
+/* checklist rows */
+.box {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
-  gap: 8px;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  flex: none;
+  border: 1.5px solid var(--ink-3);
+  border-radius: 6px;
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease,
+    transform 160ms var(--ease-out);
 }
 
-.tile {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-  padding: 10px 12px;
-  border-radius: 12px;
-  background: var(--surface);
+.box svg {
+  width: 12px;
+  height: 12px;
+  stroke-width: 2.6;
+  color: #fff;
+  opacity: 0;
+  transform: scale(0.6);
+  transition:
+    opacity 140ms ease,
+    transform 200ms var(--ease-out);
 }
 
-.tile-value {
-  margin: 0;
-  font-size: 15px;
-  font-weight: 650;
-  font-variant-numeric: tabular-nums;
+.row.check:active .box {
+  transform: scale(0.9);
 }
 
-.tile-sub {
-  margin: 0;
-  overflow: hidden;
+.row.is-checked .box {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.row.is-checked .box svg {
+  opacity: 1;
+  transform: none;
+}
+
+.row.is-checked .row-title {
   color: var(--ink-3);
-  font-size: 12px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  text-decoration: line-through;
+  text-decoration-color: rgb(255 255 255 / 0.25);
 }
 
-.tile .meter {
-  height: 4px;
-  margin-top: 2px;
+.row.is-pending .row-due {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.sync {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 4px;
+  padding: 8px 8px 8px 12px;
+  border-radius: 12px;
+  background: var(--accent-soft);
+  font-size: 12px;
+}
+
+.sync-text {
+  min-width: 0;
+  color: var(--ink-2);
+}
+
+.text-btn {
+  flex: none;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: color-mix(in srgb, var(--accent) 70%, white);
+  font-weight: 600;
+}
+
+.text-btn:hover {
+  background: rgb(255 255 255 / 0.06);
 }
 
 /* quick actions */
 .actions {
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 4px;
-  padding: 10px 10px 4px;
+  display: flex;
+  gap: 2px;
+  padding: 8px 10px 2px;
+  border-top: 1px solid var(--line);
 }
 
 .action {
   display: flex;
+  flex: 1 1 0;
   flex-direction: column;
   align-items: center;
   gap: 4px;
@@ -644,7 +898,7 @@ svg {
 }
 
 .action:hover {
-  background: var(--surface-2);
+  background: var(--surface);
   color: var(--ink);
 }
 
@@ -721,12 +975,15 @@ svg {
 /* ---------- reduced motion: state changes stay visible, without travel ---------- */
 @media (prefers-reduced-motion: reduce) {
   .island,
+  .pill,
   .layer,
-  .sh[data-state="mini"] .peek,
-  .sh[data-state="full"] .peek,
-  .sh[data-state="full"] .panel {
-    transition: opacity 120ms ease, visibility 0s;
-    transform: none;
+  .sh[data-state="preview"] .peek,
+  .sh[data-state="expanded"] .peek,
+  .sh[data-state="expanded"] .panel {
+    transition:
+      opacity 80ms ease,
+      visibility 0s;
+    transform: none !important;
   }
 
   .island:has(> .pill:active) {
@@ -734,14 +991,23 @@ svg {
   }
 
   .sh[data-tone="live"] .pill-dot::after {
-    animation: none;
     display: none;
+    animation: none;
+  }
+
+  .pill.swap .pill-text,
+  .pill.swap .pill-side,
+  .pill.swap .pill-short {
+    animation: none;
   }
 
   .meter > span,
   .ring-value,
   .round-btn,
-  .action {
+  .icon-btn,
+  .action,
+  .box,
+  .box svg {
     transition: none;
   }
 }

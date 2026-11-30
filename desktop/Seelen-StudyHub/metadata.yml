@@ -2,7 +2,7 @@ id: "@eliasaslan/studyhub-card"
 
 metadata:
   displayName: Study Hub
-  description: Eine kleine Insel auf dem Desktop. Ruhig, solange nichts ansteht; zeigt Timer und Fristen, wenn es zählt. Daten aus Study Hub.
+  description: Ein ruhiger Begleiter am Bildschirmrand. Zeigt Fokus-Timer, Prüfungen und Fristen, wenn es zählt, und klappt zur kleinen App auf. Daten aus Study Hub.
   tags:
     - study
     - productivity
@@ -18,16 +18,50 @@ html: !include index.html
 js: !include dist/index.js
 css: !include dist/index.css
 
-# Sections, accent, hover and peek behaviour are chosen in Study Hub
-# (Einstellungen › Desktop-Widget) and travel with the data.
+# Look, sections, hover and pill behaviour are chosen in Study Hub
+# (Einstellungen › Desktop-Widget) and travel with the data. Position is
+# per computer, so it lives here.
 settings:
-  - type: text
+  - type: Select
+    key: position
+    label: Position
+    description: An welchem Bildschirmrand der Begleiter sitzt. «Frei» lässt ihn mit der Maus verschieben.
+    subtype: List
+    defaultValue: top
+    options:
+      - value: top
+        label: Oben
+      - value: bottom
+        label: Unten
+      - value: left
+        label: Links
+      - value: right
+        label: Rechts
+      - value: free
+        label: Frei verschiebbar
+  - type: Range
+    key: edge-offset
+    label: Lage am Rand (%)
+    description: 0 = Anfang, 50 = Mitte, 100 = Ende des Randes.
+    min: 0
+    max: 100
+    step: 5
+    defaultValue: 50
+  - type: Range
+    key: edge-gap
+    label: Abstand zum Rand (px)
+    description: Unten zählt die Taskleiste (48 px) automatisch dazu.
+    min: 0
+    max: 120
+    step: 2
+    defaultValue: 12
+  - type: Switch
+    key: always-on-top
+    label: Immer im Vordergrund
+    description: Der Begleiter bleibt über anderen Fenstern sichtbar. Aus bedeutet, er liegt auf dem Desktop.
+    defaultValue: false
+  - type: InputText
     key: app-url
     label: Adresse von Study Hub
     description: Wird mit «Öffnen» im Browser geöffnet.
     defaultValue: https://em-vs-study-hub.vercel.app
-  - type: switch
-    key: always-on-top
-    label: Immer im Vordergrund
-    description: Die Insel bleibt über anderen Fenstern sichtbar. Aus bedeutet, sie liegt auf dem Desktop.
-    defaultValue: false
