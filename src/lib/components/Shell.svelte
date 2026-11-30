@@ -25,6 +25,16 @@
   let menuButton = null;
   let pendingG = false;
   let pendingTimer = null;
+  let mainWrap = null;
+  let lastRouteName = null;
+
+  // Zen: every programme tints the window chrome in its own colour.
+  $: spaceColor =
+    ($appState.programs || []).find((p) => p.id === $appState.settings.currentProgramId)?.accent || null;
+  $: if (typeof document !== 'undefined') {
+    if (spaceColor) document.documentElement.style.setProperty('--space', spaceColor);
+    else document.documentElement.style.removeProperty('--space');
+  }
 
   const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || '');
 
@@ -148,6 +158,15 @@
     const stopRoute = route.subscribe((next) => {
       rememberRoute(next);
       closeDrawer();
+      // A new page starts at the top; note list and note detail keep their place.
+      const notesPair = ['notes', 'note'];
+      const samePlace =
+        lastRouteName === next.name || (notesPair.includes(lastRouteName) && notesPair.includes(next.name));
+      if (lastRouteName !== null && !samePlace) {
+        mainWrap?.scrollTo({ top: 0 });
+        window.scrollTo({ top: 0 });
+      }
+      lastRouteName = next.name;
     });
     const desktop = window.matchMedia('(min-width: 900px)');
     const onDesktop = (event) => {
@@ -329,7 +348,7 @@
     <Sidebar open={drawerOpen} onClose={() => closeDrawer({ restoreFocus: true })} />
   </div>
 
-  <div class="main-wrap" inert={drawerOpen || captureMenuOpen}>
+  <div class="main-wrap" bind:this={mainWrap} inert={drawerOpen || captureMenuOpen}>
     <header class="mobile-head">
       <button
         class="icon-btn"
@@ -343,7 +362,8 @@
         <Icon name="menu" />
       </button>
       <a class="mobile-brand" href="#/">
-        <span class="brand-word"><span class="brand-initial" aria-hidden="true">S</span>tudy Hub</span>
+        <span class="brand-mark" aria-hidden="true">S</span>
+        <span class="brand-word">Study Hub</span>
       </a>
       <button class="icon-btn" type="button" on:click={openPalette} aria-label="Suchen">
         <Icon name="search" />
@@ -428,6 +448,9 @@
   .app {
     min-height: 100vh;
   }
+  :global(body) {
+    transition: background-color 600ms var(--ease-out);
+  }
   .main-wrap {
     /* Clear the tab bar and the floating capture button above it. */
     padding-bottom: calc(var(--tabbar-h) + 88px + env(safe-area-inset-bottom, 0px));
@@ -440,13 +463,16 @@
   main:focus {
     outline: none;
   }
+  /* iOS-style bar: translucent, content blurs underneath. */
   .mobile-head {
     display: flex;
     align-items: center;
     gap: var(--space-2);
-    padding: var(--space-3) var(--space-4);
-    border-bottom: 1px solid var(--rule);
-    background: var(--bg);
+    padding: calc(var(--space-2) + env(safe-area-inset-top, 0px)) var(--space-3) var(--space-2);
+    border-bottom: 0.5px solid var(--glass-edge);
+    background: color-mix(in srgb, var(--bg) 78%, transparent);
+    backdrop-filter: saturate(1.6) blur(18px);
+    -webkit-backdrop-filter: saturate(1.6) blur(18px);
     position: sticky;
     top: 0;
     z-index: 30;
@@ -459,7 +485,10 @@
     min-width: 0;
     color: var(--ink);
     text-decoration: none;
-    font-weight: 700;
+    font-weight: 650;
+  }
+  .mobile-brand:hover {
+    color: var(--ink);
   }
   .scrim {
     position: fixed;
@@ -484,32 +513,22 @@
     pointer-events: auto;
   }
   .brand-word {
-    font-size: 1.0625rem;
-    font-weight: 700;
-    letter-spacing: -0.03em;
-  }
-  .brand-initial {
-    display: inline-grid;
-    place-items: center;
-    width: 22px;
-    height: 22px;
-    margin-right: 2px;
-    border-radius: var(--radius-1);
-    background: var(--accent);
-    color: var(--accent-ink);
-    font-size: 0.75rem;
-    font-weight: 800;
-    vertical-align: 1px;
+    font-family: var(--font-display);
+    font-size: 1rem;
+    font-weight: 650;
+    letter-spacing: -0.015em;
   }
   .brand-mark {
     display: grid;
     place-items: center;
-    width: 26px;
-    height: 26px;
+    width: 24px;
+    height: 24px;
+    flex: none;
     border-radius: 7px;
-    background: var(--accent);
+    background: linear-gradient(160deg, color-mix(in srgb, var(--accent) 82%, white), var(--accent));
+    box-shadow: inset 0 0 0 0.5px rgb(255 255 255 / 0.25), 0 1px 2px rgb(0 0 0 / 0.18);
     color: var(--accent-ink);
-    font-size: var(--text-xs);
+    font-size: 0.75rem;
     font-weight: 800;
   }
   .icon-btn {
@@ -517,10 +536,15 @@
     place-items: center;
     width: 40px;
     height: 40px;
-    border: 1px solid var(--rule);
-    border-radius: var(--radius-2);
-    background: var(--surface);
-    color: var(--ink-2);
+    border: 0;
+    border-radius: 50%;
+    background: var(--chrome-hover);
+    color: var(--ink);
+    transition: background var(--motion-quick), transform 100ms var(--ease-out);
+  }
+  .icon-btn:active {
+    transform: scale(0.92);
+    background: var(--chrome-active);
   }
   .fab {
     position: fixed;
@@ -535,10 +559,23 @@
     border-radius: 50%;
     background: var(--accent);
     color: var(--accent-ink);
-    box-shadow: var(--shadow-2);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.18),
+      0 6px 20px color-mix(in srgb, var(--accent) 35%, transparent),
+      0 2px 6px rgb(0 0 0 / 0.15);
+    transition: transform var(--motion-smooth), box-shadow var(--motion-quick);
+  }
+  .fab :global(svg) {
+    transition: transform var(--motion-smooth);
+  }
+  .fab[aria-expanded='true'] :global(svg) {
+    transform: rotate(90deg);
+  }
+  .fab:hover {
+    transform: translateY(-1px) scale(1.03);
   }
   .fab:active {
-    transform: scale(0.97);
+    transform: scale(0.94);
   }
   .fab-scrim {
     position: fixed;
@@ -548,8 +585,20 @@
     height: 100%;
     padding: 0;
     border: 0;
-    background: var(--overlay);
-    backdrop-filter: blur(2px);
+    background: color-mix(in srgb, var(--overlay) 55%, transparent);
+    backdrop-filter: blur(3px);
+    animation: fade-in 200ms var(--ease-out) backwards;
+  }
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes menu-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px) scale(0.96);
+    }
   }
   .fab-menu {
     position: fixed;
@@ -561,10 +610,14 @@
     gap: 2px;
     width: min(240px, calc(100vw - 32px));
     padding: var(--space-2);
-    border: 1px solid var(--rule);
-    border-radius: var(--radius-3);
-    background: var(--surface);
+    border: 0.5px solid var(--glass-edge);
+    border-radius: 14px;
+    background: var(--glass);
+    backdrop-filter: saturate(1.8) blur(24px);
+    -webkit-backdrop-filter: saturate(1.8) blur(24px);
     box-shadow: var(--shadow-3);
+    transform-origin: bottom right;
+    animation: menu-in 260ms var(--ease-spring) backwards;
   }
   .fab-menu-title {
     padding: var(--space-1) var(--space-3) var(--space-2);
@@ -576,20 +629,28 @@
     display: flex;
     align-items: center;
     gap: var(--space-3);
-    min-height: 42px;
+    min-height: 38px;
     padding: 0 var(--space-3);
     border: 0;
-    border-radius: var(--radius-2);
+    border-radius: 8px;
     background: transparent;
     color: var(--ink);
     font-size: var(--text-sm);
     text-align: left;
   }
-  .fab-item:hover {
-    background: var(--surface-2);
+  /* macOS menus: the hovered item fills with the accent. */
+  .fab-item:hover,
+  .fab-item:focus-visible {
+    background: var(--accent);
+    color: var(--accent-ink);
+    outline: none;
   }
   .fab-item :global(svg) {
-    color: var(--ink-3);
+    color: var(--ink-2);
+  }
+  .fab-item:hover :global(svg),
+  .fab-item:focus-visible :global(svg) {
+    color: inherit;
   }
   .shortcut-list {
     display: flex;
@@ -614,16 +675,38 @@
     font-size: 10px;
   }
   @media (min-width: 900px) {
+    :global(body) {
+      background: var(--chrome-tint);
+    }
     .scrim {
       display: none;
     }
+    /* Zen / Helium: the page is one floating, rounded frame beside the
+       sidebar. It scrolls on its own, so the chrome never moves. */
     .main-wrap {
-      margin-left: var(--sidebar-w);
+      --view-h: calc(100dvh - 2 * var(--frame-gap));
+      position: fixed;
+      top: var(--frame-gap);
+      right: var(--frame-gap);
+      bottom: var(--frame-gap);
+      left: var(--sidebar-w);
+      z-index: 41;
       padding-bottom: calc(var(--space-6) + 40px);
-      transition: margin-left var(--motion);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      border-radius: var(--frame-radius);
+      background: var(--frame);
+      box-shadow: var(--frame-shadow);
+      transition: left var(--motion-smooth);
     }
     .app.collapsed .main-wrap {
-      margin-left: var(--sidebar-w-collapsed);
+      left: var(--sidebar-w-collapsed);
+    }
+    /* Focus mode takes the whole window. */
+    :global(body.pomodoro-immersive) .main-wrap {
+      inset: 0;
+      border-radius: 0;
+      box-shadow: none;
     }
     .mobile-head {
       display: none;
@@ -632,12 +715,12 @@
       padding: var(--space-6) var(--space-6) var(--space-8);
     }
     .fab {
-      bottom: var(--space-6);
-      right: var(--space-6);
+      bottom: calc(var(--space-5) + var(--frame-gap));
+      right: calc(var(--space-5) + var(--frame-gap));
     }
     .fab-menu {
-      bottom: calc(var(--space-6) + 66px);
-      right: var(--space-6);
+      bottom: calc(var(--space-5) + var(--frame-gap) + 66px);
+      right: calc(var(--space-5) + var(--frame-gap));
     }
   }
 </style>

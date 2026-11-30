@@ -37,6 +37,30 @@
 
   --overlay: rgb(17 18 22 / 45%);
 
+  /* Window chrome (Zen / macOS): the sidebar sits on a tinted canvas and the
+     page floats on it as one rounded frame. --space is the current programme
+     colour; Shell sets it so every programme gets its own gentle tint. */
+  --space: #6b7280;
+  --chrome: #e6e7ea;
+  --chrome-tint: color-mix(in srgb, var(--space) 9%, var(--chrome));
+  --chrome-hover: rgb(0 0 0 / 0.055);
+  --chrome-active: rgb(0 0 0 / 0.085);
+  --chrome-ink: #3d4046;
+  --frame: #ffffff;
+  --frame-edge: rgb(0 0 0 / 0.07);
+  --frame-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.08), 0 1px 2px rgb(0 0 0 / 0.05), 0 8px 28px rgb(0 0 0 / 0.06);
+  --frame-gap: 8px;
+  --frame-radius: 12px;
+  --glass: rgb(255 255 255 / 0.72);
+  --glass-edge: rgb(0 0 0 / 0.08);
+
+  /* macOS system colours for smart-list tiles. */
+  --sys-blue: #0a7cff;
+  --sys-orange: #e06c00;
+  --sys-red: #e0352b;
+  --sys-green: #1f9d48;
+  --sys-gray: #6e6e73;
+
   /* Radius tokens — all names stay defined so no view renders square corners. */
   --radius-1: 6px;
   --radius-2: 9px;
@@ -64,7 +88,8 @@
   --space-7: 48px;
   --space-8: 64px;
 
-  --font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI", Inter, Roboto, "Helvetica Neue", sans-serif;
+  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI Variable Display", "Segoe UI Variable", "Segoe UI", Inter, Roboto, sans-serif;
   --font-read: "Iowan Old Style", "Palatino Linotype", Charter, Georgia, serif;
   --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", Consolas, monospace;
 
@@ -81,7 +106,13 @@
   --shadow-3: 0 20px 60px rgb(0 0 0 / 0.14);
 
   --motion: 160ms cubic-bezier(0.2, 0.7, 0.3, 1);
-  --sidebar-w: 272px;
+  /* macOS / iOS-like curves: quick start, long soft settle. */
+  --ease-spring: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --motion-quick: 140ms var(--ease-out);
+  --motion-smooth: 320ms var(--ease-spring);
+  --motion-page: 280ms var(--ease-out);
+  --sidebar-w: 264px;
   --sidebar-w-collapsed: 72px;
   --tabbar-h: 60px;
   --reading-width: 68ch;
@@ -128,6 +159,23 @@
   --danger-soft: #3a1e1d;
 
   --overlay: rgb(0 0 0 / 55%);
+
+  --chrome: #161618;
+  --chrome-tint: color-mix(in srgb, var(--space) 12%, var(--chrome));
+  --chrome-hover: rgb(255 255 255 / 0.06);
+  --chrome-active: rgb(255 255 255 / 0.1);
+  --chrome-ink: #c9cbd0;
+  --frame: #1c1d20;
+  --frame-edge: rgb(255 255 255 / 0.07);
+  --frame-shadow: 0 0 0 0.5px rgb(255 255 255 / 0.08), 0 1px 2px rgb(0 0 0 / 0.4), 0 10px 32px rgb(0 0 0 / 0.35);
+  --glass: rgb(30 31 34 / 0.72);
+  --glass-edge: rgb(255 255 255 / 0.09);
+
+  --sys-blue: #3d9bff;
+  --sys-orange: #ff9f2e;
+  --sys-red: #ff5a50;
+  --sys-green: #3ccf6b;
+  --sys-gray: #98989d;
 
   --shadow-1: 0 1px 2px rgb(0 0 0 / 0.3);
   --shadow-2: 0 6px 24px rgb(0 0 0 / 0.35);
@@ -203,7 +251,7 @@ h4 {
 
 h1 { font-size: var(--text-3xl); }
 main h1 {
-  font-family: var(--font-ui);
+  font-family: var(--font-display);
   font-weight: 650;
   letter-spacing: -0.025em;
 }
@@ -253,14 +301,36 @@ ol {
 }
 
 :focus-visible {
-  outline: 2px solid var(--accent-strong);
+  outline: 2px solid color-mix(in srgb, var(--accent) 70%, transparent);
   outline-offset: 2px;
-  box-shadow: 0 0 0 4px var(--accent-soft);
 }
 
 ::selection {
   background: var(--accent-soft);
   color: var(--ink);
+}
+
+/* ---------- scrollbars (macOS-like: thin, quiet) ---------- */
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--ink) 22%, transparent) transparent;
+}
+
+/* ---------- page transitions ---------- */
+
+@keyframes view-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.995);
+    filter: blur(2px);
+  }
+}
+
+/* Only the entering state is animated (fill: backwards), so nothing keeps a
+   transform afterwards — fixed overlays like focus mode stay viewport-bound. */
+.view-enter {
+  animation: view-in var(--motion-page) backwards;
 }
 
 /* ---------- utilities ---------- */
@@ -357,7 +427,7 @@ ol {
   min-height: 40px;
   padding: var(--space-2) var(--space-4);
   border: 1px solid var(--rule-strong);
-  border-radius: var(--radius-medium);
+  border-radius: 8px;
   background: var(--surface);
   color: var(--ink);
   font-size: var(--text-sm);
@@ -374,8 +444,8 @@ ol {
 }
 
 .btn:active {
-  transform: scale(0.97) translateY(1px);
-  transition: transform var(--motion);
+  transform: scale(0.97);
+  transition: transform 80ms var(--ease-out);
 }
 
 .btn-pill {
@@ -386,6 +456,7 @@ ol {
   background: var(--accent);
   border-color: var(--accent);
   color: var(--accent-ink);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12), 0 1px 2px rgb(0 0 0 / 0.12);
 }
 
 .btn-primary:hover {

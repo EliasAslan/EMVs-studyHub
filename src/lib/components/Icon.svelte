@@ -46,6 +46,8 @@
     /* Clipboard with checkmarks: clearer than the old homework lines. */
     checklist: 'M9 4h6v2H9V4ZM7 4H5v16h14V4h-2M9 12l1.6 1.6L14 10M9 17l1.6 1.6L14 15',
     keyboard: 'M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Zm2 4h2m2 0h2m2 0h2m2 0h2M6 13h12M6 16h3m2 0h7',
+    /* macOS "sidebar.left": window with a left pane. */
+    sidebar: 'M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Zm4 0v16M5.5 8h1.5M5.5 11h1.5',
     dot: 'M12 12h.01',
   };
 </script>

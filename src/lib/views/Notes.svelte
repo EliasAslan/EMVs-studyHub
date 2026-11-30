@@ -262,7 +262,7 @@
   .list-pane.wide {
     position: sticky;
     top: var(--space-4);
-    height: calc(100vh - var(--space-6));
+    height: calc(var(--view-h, 100vh) - var(--space-6));
     overflow: hidden;
   }
   .page-head {
@@ -372,7 +372,7 @@
     min-height: 220px;
   }
   .list-pane.wide {
-    height: calc(100vh - var(--space-6));
+    height: calc(var(--view-h, 100vh) - var(--space-6));
   }
   .list-pane.wide .list-scroll {
     flex: 1;

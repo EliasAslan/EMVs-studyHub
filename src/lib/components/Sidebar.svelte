@@ -1,9 +1,11 @@
 <script>
-  import { onMount } from 'svelte';
+  import { onMount, tick } from 'svelte';
   import { appState, openHomework, updateSettings } from '../stores/app.js';
   import { aiReady } from '../stores/ai.js';
+  import { openPalette } from '../stores/ui.js';
   import { route, navigate, modulePath } from '../router.js';
   import { persistedStore } from '../stores/viewPrefs.js';
+  import { todayKey } from '../data/dates.js';
   import Icon from './Icon.svelte';
   import { hint } from '../actions/hint.js';
 
@@ -13,10 +15,14 @@
   export let onClose = null;
 
   const modulePrefs = persistedStore('studyhub_sidebar_modules', { collapsed: false });
-  const footPrefs = persistedStore('studyhub_sidebar_foot', { collapsed: false });
+
+  const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || '');
+  const searchKey = isMac ? '⌥K' : 'Alt K';
 
   let navEl;
   let lastModuleId = null;
+  let indicator = { y: 0, h: 0, visible: false };
+  let indicatorReady = false;
   let isDesktop = typeof window === 'undefined' ? true : window.matchMedia('(min-width: 900px)').matches;
 
   onMount(() => {
@@ -24,7 +30,16 @@
     isDesktop = mq.matches;
     const onChange = (event) => (isDesktop = event.matches);
     mq.addEventListener('change', onChange);
-    return () => mq.removeEventListener('change', onChange);
+
+    // The selection pill follows layout changes (fonts, collapsing groups).
+    const ro = new ResizeObserver(() => measureIndicator());
+    if (navEl) ro.observe(navEl);
+    // First placement without animation, then let it glide.
+    measureIndicator().then(() => requestAnimationFrame(() => (indicatorReady = true)));
+    return () => {
+      mq.removeEventListener('change', onChange);
+      ro.disconnect();
+    };
   });
 
   $: modules = $appState.modules || [];
@@ -34,13 +49,26 @@
   // The rail only exists on desktop; the mobile drawer always shows full labels.
   $: compact = collapsed && isDesktop;
   $: modulesCollapsed = !!$modulePrefs.collapsed;
-  $: footCollapsed = !!$footPrefs.collapsed;
   $: openCount = $openHomework.length;
+  $: today = todayKey(new Date());
+  $: dueNow = $openHomework.filter((h) => h.dueDate && h.dueDate <= today).length;
+  $: examCount = ($appState.exams || []).filter((e) => e.date && e.date >= today).length;
+  $: noteCount = ($appState.notes || []).length;
   $: currentProgram = programs.find((p) => p.id === currentProgramId) || programs[0] || null;
+  $: programIndex = Math.max(0, programs.findIndex((p) => p.id === currentProgramId));
   $: programModules = modules
     .filter((m) => m.programId === currentProgramId)
     .sort((a, b) => (a.order || 0) - (b.order || 0));
   $: activeModuleId = $route.name === 'module' ? $route.id : null;
+  $: name = $route.name;
+
+  // macOS Reminders-style smart lists: the four places used every day.
+  $: tiles = [
+    { key: 'today', href: '#/', label: 'Heute', icon: 'today', color: 'var(--sys-blue)', count: dueNow, active: name === 'today' },
+    { key: 'homework', href: '#/homework', label: 'Aufgaben', full: 'Hausaufgaben', icon: 'homework', color: 'var(--sys-orange)', count: openCount, active: name === 'homework' },
+    { key: 'exams', href: '#/exams', label: 'Prüfungen', icon: 'exams', color: 'var(--sys-red)', count: examCount, active: name === 'exams' },
+    { key: 'notes', href: '#/notes', label: 'Notizen', icon: 'notes', color: 'var(--sys-gray)', count: noteCount, active: name === 'notes' || name === 'note' },
+  ];
 
   // Opening a module from search/Today should bring its program into view.
   $: if (activeModuleId && activeModuleId !== lastModuleId) {
@@ -51,46 +79,47 @@
     }
   }
 
-  // Keep the active row visible when the nav list scrolls.
-  $: if ($route.path && navEl) {
-    queueMicrotask(revealActive);
-  }
+  // Re-place the selection pill whenever the list or the route changes.
+  $: $route.path, programModules, modulesCollapsed, compact, $aiReady, navEl && measureIndicator();
 
-  function revealActive() {
+  async function measureIndicator() {
+    await tick();
     const active = navEl?.querySelector('.nav-link.active');
-    if (active) active.scrollIntoView({ block: 'nearest' });
+    if (!active) {
+      indicator = { ...indicator, visible: false };
+      return;
+    }
+    indicator = { y: active.offsetTop, h: active.offsetHeight, visible: true };
+    active.scrollIntoView({ block: 'nearest' });
   }
 
   function toggleCollapsed() {
     updateSettings({ navCollapsed: !collapsed });
-    // When collapsing the sidebar on desktop, also collapse the module list.
-    if (isDesktop) {
-      modulePrefs.update((prefs) => ({ ...prefs, collapsed: !prefs.collapsed }));
-    }
   }
 
   function toggleModules() {
     modulePrefs.update((prefs) => ({ ...prefs, collapsed: !prefs.collapsed }));
   }
 
-  function toggleFoot() {
-    footPrefs.update((prefs) => ({ ...prefs, collapsed: !prefs.collapsed }));
-  }
-
   function selectProgram(programId) {
+    if (programId === currentProgramId) return;
     updateSettings({ currentProgramId: programId });
     if ($route.name === 'module') navigate('/modules');
   }
 
   function cycleProgram() {
     if (programs.length < 2) return;
-    const index = programs.findIndex((p) => p.id === currentProgramId);
-    const next = programs[(index + 1) % programs.length];
-    updateSettings({ currentProgramId: next.id });
+    const next = programs[(programIndex + 1) % programs.length];
+    selectProgram(next.id);
   }
 
   function moduleTitle(mod) {
     return [mod.code, mod.title].filter(Boolean).join(' ');
+  }
+
+  function search() {
+    if (!isDesktop) onClose?.();
+    openPalette();
   }
 
   // Close the mobile drawer after a navigation link, including links to the
@@ -120,313 +149,673 @@
 >
   <div class="brand-row">
     <a class="brand" href="#/" aria-label={compact ? 'Study Hub' : undefined} on:click={() => !isDesktop && onClose?.()}>
-      {#if compact}
-        <span class="brand-mark" aria-hidden="true">S</span>
-      {:else}
-        <span class="brand-word"><span class="brand-initial" aria-hidden="true">S</span>tudy Hub</span>
-      {/if}
+      <span class="brand-mark" aria-hidden="true">S</span>
+      {#if !compact}<span class="brand-word">Study Hub</span>{/if}
     </a>
-    {#if isDesktop && !compact}
+    {#if isDesktop}
       <button
         class="collapse"
         type="button"
         on:click={toggleCollapsed}
-        aria-label="Sidebar einklappen"
-        title="Einklappen"
+        aria-label={compact ? 'Sidebar ausklappen' : 'Sidebar einklappen'}
+        use:hint={{ text: compact ? 'Sidebar ausklappen' : 'Sidebar einklappen' }}
       >
-        <Icon name="chevronLeft" size={18} />
+        <Icon name="sidebar" size={18} />
       </button>
-    {:else if !isDesktop}
-      <button
-        class="collapse"
-        type="button"
-        on:click={() => onClose?.()}
-        aria-label="Navigation schliessen"
-        title="Schliessen"
-      >
+    {:else}
+      <button class="collapse" type="button" on:click={() => onClose?.()} aria-label="Navigation schliessen" title="Schliessen">
         <Icon name="x" size={18} />
       </button>
     {/if}
   </div>
 
-  {#if compact}
-    <button
-      class="collapse rail-toggle"
-      type="button"
-      on:click={toggleCollapsed}
-      aria-label="Sidebar ausklappen"
-      title="Ausklappen"
-    >
-      <Icon name="chevronRight" size={18} />
-    </button>
-  {/if}
-
-  {#if programs.length > 1}
-    {#if compact}
-      <button
-        class="program-rail"
-        type="button"
-        on:click={cycleProgram}
-        title={`Programm: ${currentProgram?.name || '—'} — wechseln`}
-        aria-label={`Programm wechseln, aktuell ${currentProgram?.name || '—'}`}
-      >
-        <span class="rail-code">{currentProgram?.code || currentProgram?.name?.slice(0, 2)}</span>
-      </button>
-    {:else}
-      <div
-        class="program-switch"
-        role="group"
-        aria-label="Programm wählen"
-        style:--seg-index={Math.max(0, programs.findIndex((p) => p.id === currentProgramId))}
-        style:--seg-count={programs.length}
-      >
-        {#each programs as program (program.id)}
-          <button
-            class="program-option"
-            class:active={program.id === currentProgramId}
-            type="button"
-            aria-pressed={program.id === currentProgramId}
-            on:click={() => selectProgram(program.id)}
-          >
-            <span class="dot" style:--dot={program.accent} aria-hidden="true"></span>
-            <span>{program.name}</span>
-          </button>
-        {/each}
-      </div>
+  <!-- Zen: the address bar lives at the top of the sidebar. -->
+  <button
+    class="search"
+    type="button"
+    on:click={search}
+    aria-label={compact ? 'Suchen' : undefined}
+    aria-keyshortcuts="Alt+K"
+    use:hint={compact ? { text: 'Suchen', shortcut: searchKey } : undefined}
+  >
+    <Icon name="search" size={15} />
+    {#if !compact}
+      <span class="search-text">Suchen oder springen</span>
+      <kbd>{searchKey}</kbd>
     {/if}
-  {/if}
+  </button>
+
+  <div class="tiles" use:closeDrawerOnNavigation>
+    {#each tiles as tile (tile.key)}
+      <a
+        class="tile"
+        class:active={tile.active}
+        href={tile.href}
+        style:--tile={tile.color}
+        aria-current={tile.active ? 'page' : undefined}
+        aria-label={compact ? `${tile.full || tile.label}${tile.count ? `, ${tile.count}` : ''}` : undefined}
+        use:hint={compact ? { text: tile.full || tile.label } : undefined}
+      >
+        <span class="tile-icon" aria-hidden="true"><Icon name={tile.icon} size={compact ? 17 : 15} stroke={2} /></span>
+        {#if compact}
+          {#if tile.count}<span class="tile-dot" aria-hidden="true"></span>{/if}
+        {:else}
+          <span class="tile-count" aria-hidden={tile.count ? undefined : 'true'}>{tile.count || ''}</span>
+          <span class="tile-label">{tile.full || tile.label}</span>
+        {/if}
+      </a>
+    {/each}
+  </div>
 
   <nav class="nav-scroll" bind:this={navEl} aria-label="Seiten" use:closeDrawerOnNavigation>
-    <a class="nav-link" class:active={$route.name === 'today'} href="#/" aria-current={$route.name === 'today' ? 'page' : undefined} use:hint={compact ? { text: 'Heute' } : undefined}>
-      <Icon name="today" />
-      {#if !compact}<span>Heute</span>{/if}
-    </a>
+    <span
+      class="indicator"
+      class:visible={indicator.visible}
+      class:ready={indicatorReady}
+      style:--y={`${indicator.y}px`}
+      style:--h={`${indicator.h}px`}
+      aria-hidden="true"
+    ></span>
+
     {#if !compact}
-      <div class="module-head">
-        <button
-          class="module-toggle"
-          type="button"
-          aria-expanded={!modulesCollapsed}
-          on:click={toggleModules}
-        >
-          <span>Module</span>
-          <span class="module-count">{programModules.length}</span>
-          <Icon name={modulesCollapsed ? 'chevronRight' : 'chevronDown'} size={14} />
-        </button>
+      <button class="section-head" type="button" aria-expanded={!modulesCollapsed} on:click={toggleModules}>
+        <span class="section-name">{currentProgram?.name || 'Module'}</span>
+        <span class="section-sub">Module</span>
+        <span class="section-chevron" class:closed={modulesCollapsed}><Icon name="chevronDown" size={13} stroke={2.2} /></span>
+      </button>
+    {/if}
+
+    <div class="group" class:closed={modulesCollapsed && !compact} on:transitionend={measureIndicator}>
+      <div class="group-inner" inert={modulesCollapsed && !compact}>
+        {#each programModules as mod (mod.id)}
+          <a
+            class="nav-link module-link"
+            class:active={$route.name === 'module' && $route.id === mod.id}
+            href="#{modulePath(mod.id)}"
+            aria-current={$route.name === 'module' && $route.id === mod.id ? 'page' : undefined}
+            use:hint={compact ? { text: moduleTitle(mod) } : undefined}
+          >
+            {#if compact}
+              <span class="rail-code">{mod.code || mod.title?.slice(0, 2)}</span>
+            {:else}
+              <span class="mod-dot" style:--dot={mod.accent || currentProgram?.accent} aria-hidden="true"></span>
+              <span class="module-title">{mod.title || mod.code}</span>
+              {#if mod.code && mod.title}<span class="module-code">{mod.code}</span>{/if}
+            {/if}
+          </a>
+        {/each}
+
+        {#if programModules.length === 0}
+          <a class="nav-link quiet" href="#/modules" use:hint={compact ? { text: 'Modul erstellen' } : undefined}>
+            <Icon name="plus" size={16} />
+            {#if !compact}<span>Modul erstellen</span>{/if}
+          </a>
+        {:else}
+          <a
+            class="nav-link quiet"
+            class:active={$route.name === 'modules'}
+            href="#/modules"
+            aria-label={compact ? 'Alle Module' : undefined}
+            aria-current={$route.name === 'modules' ? 'page' : undefined}
+            use:hint={compact ? { text: 'Alle Module' } : undefined}
+          >
+            <Icon name="modules" size={16} />
+            {#if !compact}<span>Alle Module</span>{/if}
+          </a>
+        {/if}
       </div>
-    {/if}
+    </div>
 
-    {#if !modulesCollapsed || compact}
-      {#each programModules as mod (mod.id)}
-        <a
-          class="nav-link module-link"
-          class:active={$route.name === 'module' && $route.id === mod.id}
-          href="#{modulePath(mod.id)}"
-          aria-current={$route.name === 'module' && $route.id === mod.id ? 'page' : undefined}
-          use:hint={compact ? { text: moduleTitle(mod) } : undefined}
-        >
-          {#if compact}
-            <span class="rail-code">{mod.code || mod.title?.slice(0, 2)}</span>
-          {:else}
-            <span class="mod-dot" style:--dot={mod.accent} aria-hidden="true"></span>
-            {#if mod.code}<span class="module-code">{mod.code}</span>{/if}
-            <span class="module-title">{mod.title}</span>
-          {/if}
-        </a>
-      {/each}
-
-      {#if programModules.length === 0}
-        <a class="nav-link module-empty" href="#/modules" use:hint={compact ? { text: 'Modul erstellen' } : undefined}>
-          <Icon name="plus" size={16} />
-          {#if !compact}<span>Modul erstellen</span>{/if}
-        </a>
-      {:else if !compact}
-        <a class="nav-link all-modules" href="#/modules">
-          <span class="all-label">Alle Module</span>
-          <Icon name="chevronRight" size={14} />
-        </a>
-      {:else}
-        <a class="nav-link module-link rail-all" href="#/modules" aria-label="Alle Module" use:hint={{ text: 'Alle Module' }}>
-          <Icon name="modules" size={16} />
-        </a>
-      {/if}
-    {/if}
-
-    {#if !compact}<p class="group-label">Arbeit</p>{/if}
-    <a class="nav-link" class:active={$route.name === 'homework'} href="#/homework" aria-current={$route.name === 'homework' ? 'page' : undefined} use:hint={compact ? { text: 'Hausaufgaben' } : undefined}>
-      <Icon name="homework" />
-      {#if !compact}<span>Hausaufgaben</span>{/if}
-      {#if openCount > 0}<span class="nav-count" aria-label={`${openCount} offen`}>{openCount}</span>{/if}
-    </a>
-    <a class="nav-link" class:active={$route.name === 'exams'} href="#/exams" aria-current={$route.name === 'exams' ? 'page' : undefined} use:hint={compact ? { text: 'Prüfungen' } : undefined}>
-      <Icon name="exams" />
-      {#if !compact}<span>Prüfungen</span>{/if}
-    </a>
-    <a class="nav-link" class:active={$route.name === 'notes' || $route.name === 'note'} href="#/notes" aria-current={$route.name === 'notes' || $route.name === 'note' ? 'page' : undefined} use:hint={compact ? { text: 'Notizen' } : undefined}>
-      <Icon name="notes" />
-      {#if !compact}<span>Notizen</span>{/if}
-    </a>
-    <a class="nav-link" class:active={$route.name === 'calendar'} href="#/calendar" aria-current={$route.name === 'calendar' ? 'page' : undefined} use:hint={compact ? { text: 'Kalender' } : undefined}>
-      <Icon name="calendar" />
+    {#if !compact}<p class="section-label">Werkzeuge</p>{:else}<span class="rail-rule" aria-hidden="true"></span>{/if}
+    <a class="nav-link" class:active={name === 'calendar'} href="#/calendar" aria-current={name === 'calendar' ? 'page' : undefined} use:hint={compact ? { text: 'Kalender' } : undefined}>
+      <Icon name="calendar" size={17} />
       {#if !compact}<span>Kalender</span>{/if}
     </a>
+    <a class="nav-link" class:active={name === 'focus'} href="#/focus" aria-current={name === 'focus' ? 'page' : undefined} use:hint={compact ? { text: 'Fokus' } : undefined}>
+      <Icon name="focus" size={17} />
+      {#if !compact}<span>Fokus</span>{/if}
+    </a>
+    <a class="nav-link" class:active={name === 'links'} href="#/links" aria-current={name === 'links' ? 'page' : undefined} use:hint={compact ? { text: 'Links' } : undefined}>
+      <Icon name="links" size={17} />
+      {#if !compact}<span>Links</span>{/if}
+    </a>
     {#if $aiReady}
-      <a class="nav-link" class:active={$route.name === 'assistant'} href="#/assistant" aria-current={$route.name === 'assistant' ? 'page' : undefined} use:hint={compact ? { text: 'Assistent' } : undefined}>
-        <Icon name="sparkle" />
+      <a class="nav-link" class:active={name === 'assistant'} href="#/assistant" aria-current={name === 'assistant' ? 'page' : undefined} use:hint={compact ? { text: 'Assistent' } : undefined}>
+        <Icon name="sparkle" size={17} />
         {#if !compact}<span>Assistent</span>{/if}
       </a>
     {/if}
   </nav>
 
-  <div class="foot-wrap" class:collapsed={footCollapsed}>
-    <button
-      class="foot-toggle"
-      type="button"
-      aria-expanded={!footCollapsed}
-      aria-controls="sidebar-foot"
-      aria-label={footCollapsed ? 'Untere Navigation ausklappen' : 'Untere Navigation einklappen'}
-      title={footCollapsed ? 'Ausklappen' : 'Einklappen'}
-      on:click={toggleFoot}
+  <!-- Zen: spaces live at the bottom; settings sit beside them. -->
+  <div class="dock" use:closeDrawerOnNavigation>
+    <a
+      class="dock-btn settings-link"
+      class:active={name === 'settings'}
+      href="#/settings"
+      aria-label="Einstellungen"
+      aria-current={name === 'settings' ? 'page' : undefined}
+      use:hint={{ text: 'Einstellungen' }}
     >
-      <Icon name="chevronDown" size={16} />
-    </button>
-    <div class="foot-clip" inert={footCollapsed}>
-      <div class="foot" id="sidebar-foot" use:closeDrawerOnNavigation>
-        <a class="nav-link" class:active={$route.name === 'links'} href="#/links" aria-current={$route.name === 'links' ? 'page' : undefined} use:hint={compact ? { text: 'Links' } : undefined}>
-          <Icon name="links" />
-          {#if !compact}<span>Links</span>{/if}
-        </a>
-        <a class="nav-link" class:active={$route.name === 'focus'} href="#/focus" aria-current={$route.name === 'focus' ? 'page' : undefined} use:hint={compact ? { text: 'Fokus' } : undefined}>
-          <Icon name="focus" />
-          {#if !compact}<span>Fokus</span>{/if}
-        </a>
-      </div>
-    </div>
+      <Icon name="settings" size={17} />
+    </a>
+
+    {#if programs.length > 1}
+      {#if compact}
+        <button
+          class="dock-btn program-rail"
+          type="button"
+          on:click={cycleProgram}
+          style:--dot={currentProgram?.accent}
+          aria-label={`Programm wechseln, aktuell ${currentProgram?.name || '—'}`}
+          use:hint={{ text: `${currentProgram?.name || '—'} — wechseln` }}
+        >
+          <span class="space-dot" aria-hidden="true"></span>
+        </button>
+      {:else}
+        <div
+          class="spaces"
+          role="group"
+          aria-label="Programm wählen"
+          style:--seg-index={programIndex}
+          style:--seg-count={programs.length}
+        >
+          {#each programs as program (program.id)}
+            <button
+              class="program-option"
+              class:active={program.id === currentProgramId}
+              type="button"
+              aria-pressed={program.id === currentProgramId}
+              style:--dot={program.accent}
+              on:click={() => selectProgram(program.id)}
+            >
+              <span class="space-dot" aria-hidden="true"></span>
+              <span>{program.name}</span>
+            </button>
+          {/each}
+        </div>
+      {/if}
+    {/if}
   </div>
-  <a
-    class="nav-link settings-link"
-    class:active={$route.name === 'settings'}
-    href="#/settings"
-    aria-current={$route.name === 'settings' ? 'page' : undefined}
-    use:hint={compact ? { text: 'Einstellungen' } : undefined}
-    use:closeDrawerOnNavigation
-  >
-    <Icon name="settings" />
-    {#if !compact}<span>Einstellungen</span>{/if}
-  </a>
 </aside>
 
 <style>
   .sidebar {
+    --row-h: 32px;
     position: fixed;
     inset: 0 auto 0 0;
     z-index: 80;
     display: flex;
     flex-direction: column;
+    gap: 10px;
     width: min(var(--sidebar-w), 86vw);
     height: 100dvh;
-    padding: 14px 12px calc(12px + env(safe-area-inset-bottom, 0px));
+    padding: 12px 10px calc(10px + env(safe-area-inset-bottom, 0px));
     overflow: hidden;
-    background: var(--surface);
-    border-right: 1px solid var(--rule);
+    background: var(--chrome-tint);
+    color: var(--chrome-ink);
     box-shadow: var(--shadow-3);
-    transform: translateX(-100%);
+    border-radius: 0 16px 16px 0;
+    transform: translateX(-104%);
     visibility: hidden;
     transition:
-      transform var(--motion),
-      width var(--motion),
-      visibility 0s linear var(--motion);
+      transform var(--motion-smooth),
+      width var(--motion-smooth),
+      background-color 600ms var(--ease-out),
+      visibility 0s linear 320ms;
   }
   .sidebar.open {
     transform: translateX(0);
     visibility: visible;
     transition:
-      transform var(--motion),
-      width var(--motion),
+      transform var(--motion-smooth),
+      width var(--motion-smooth),
+      background-color 600ms var(--ease-out),
       visibility 0s;
   }
-  .sidebar.collapsed {
-    width: var(--sidebar-w-collapsed);
-    padding-right: 8px;
-    padding-left: 8px;
-  }
+
+  /* ---------- brand + window controls ---------- */
   .brand-row {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 4px;
     flex: none;
-    margin-bottom: 12px;
+    min-height: 32px;
+    padding-left: 4px;
   }
   .brand {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 9px;
     flex: 1;
     min-width: 0;
-    padding: 6px 10px;
-    border-radius: var(--radius-2);
+    padding: 4px;
+    border-radius: 8px;
     color: var(--ink);
     text-decoration: none;
-    font-weight: 650;
-    letter-spacing: -0.01em;
   }
   .brand:hover {
-    background: var(--surface-2);
+    color: var(--ink);
   }
   .brand-word {
-    font-size: 1.0625rem;
-    font-weight: 700;
-    letter-spacing: -0.03em;
-  }
-  .brand-initial {
-    display: inline-grid;
-    place-items: center;
-    width: 22px;
-    height: 22px;
-    margin-right: 2px;
-    border-radius: var(--radius-1);
-    background: var(--accent);
-    color: var(--accent-ink);
-    font-size: 0.75rem;
-    font-weight: 800;
-    vertical-align: 1px;
+    font-family: var(--font-display);
+    font-size: 0.9375rem;
+    font-weight: 650;
+    letter-spacing: -0.015em;
+    white-space: nowrap;
   }
   .brand-mark {
     display: grid;
     place-items: center;
-    width: 28px;
-    height: 28px;
+    width: 22px;
+    height: 22px;
     flex: none;
-    border-radius: 8px;
-    background: var(--accent);
+    border-radius: 6px;
+    background: linear-gradient(160deg, color-mix(in srgb, var(--accent) 82%, white), var(--accent));
+    box-shadow: inset 0 0 0 0.5px rgb(255 255 255 / 0.25), 0 1px 2px rgb(0 0 0 / 0.18);
     color: var(--accent-ink);
-    font-size: var(--text-sm);
+    font-size: 0.6875rem;
     font-weight: 800;
+    transition: transform var(--motion-smooth);
   }
-  .program-switch {
+  .brand:hover .brand-mark {
+    transform: rotate(-6deg) scale(1.06);
+  }
+  .collapse {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    flex: none;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--ink-2);
+    transition: background var(--motion-quick), color var(--motion-quick);
+  }
+  .collapse:hover {
+    background: var(--chrome-hover);
+    color: var(--ink);
+  }
+  .collapse:active {
+    background: var(--chrome-active);
+  }
+
+  /* ---------- search (Zen address bar) ---------- */
+  .search {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: none;
+    width: 100%;
+    height: 34px;
+    padding: 0 8px 0 10px;
+    border: 0;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--frame) 62%, transparent);
+    box-shadow: inset 0 0 0 0.5px var(--frame-edge);
+    color: var(--ink-2);
+    font-size: 0.8125rem;
+    text-align: left;
+    transition: background var(--motion-quick), box-shadow var(--motion-quick), transform 80ms var(--ease-out);
+  }
+  .search:hover {
+    background: var(--frame);
+    box-shadow: inset 0 0 0 0.5px var(--frame-edge), 0 1px 3px rgb(0 0 0 / 0.06);
+    color: var(--ink);
+  }
+  .search:active {
+    transform: scale(0.985);
+  }
+  .search-text {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .search kbd {
+    padding: 1px 5px;
+    border-radius: 5px;
+    background: var(--chrome-hover);
+    color: var(--ink-2);
+    font-family: var(--font-ui);
+    font-size: 0.6875rem;
+    font-weight: 550;
+  }
+
+  /* ---------- smart-list tiles (macOS Reminders) ---------- */
+  .tiles {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    flex: none;
+  }
+  .tile {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    grid-template-rows: auto auto;
+    align-items: center;
+    row-gap: 6px;
+    min-width: 0;
+    padding: 8px 9px 7px;
+    border-radius: 11px;
+    background: color-mix(in srgb, var(--frame) 55%, transparent);
+    box-shadow: inset 0 0 0 0.5px var(--frame-edge);
+    color: var(--ink);
+    text-decoration: none;
+    transition:
+      background var(--motion-quick),
+      box-shadow var(--motion-quick),
+      transform 120ms var(--ease-out);
+  }
+  .tile:hover {
+    background: color-mix(in srgb, var(--frame) 85%, transparent);
+    color: var(--ink);
+  }
+  .tile:active {
+    transform: scale(0.965);
+  }
+  .tile.active {
+    background: var(--frame);
+    box-shadow:
+      inset 0 0 0 1.5px color-mix(in srgb, var(--tile) 70%, transparent),
+      0 2px 8px color-mix(in srgb, var(--tile) 18%, transparent);
+  }
+  .tile-icon {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--tile);
+    color: #fff;
+    box-shadow: inset 0 -1px 0 rgb(0 0 0 / 0.12);
+    transition: transform var(--motion-smooth);
+  }
+  .tile.active .tile-icon {
+    transform: scale(1.08);
+  }
+  .tile-count {
+    justify-self: end;
+    font-family: var(--font-display);
+    font-size: 1.125rem;
+    font-weight: 700;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+  }
+  .tile-label {
+    grid-column: 1 / -1;
+    overflow: hidden;
+    color: var(--ink-2);
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .tile.active .tile-label {
+    color: var(--ink);
+  }
+
+  /* ---------- list ---------- */
+  .nav-scroll {
     position: relative;
     display: flex;
-    flex: none;
-    gap: 2px;
-    margin: 0 2px 10px;
-    padding: 3px;
-    border-radius: var(--radius-2);
-    background: var(--surface-2);
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 1px;
+    min-height: 0;
+    margin: 0 -4px;
+    padding: 2px 4px 8px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+    mask-image: linear-gradient(to bottom, transparent 0, #000 6px, #000 calc(100% - 14px), transparent 100%);
   }
-  /* Sliding selection: the active pill travels from option a to option b. */
-  .program-switch::before {
+  .nav-scroll::-webkit-scrollbar {
+    display: none;
+  }
+  /* Zen-style selection: one raised pill that glides to the active row. */
+  .indicator {
+    position: absolute;
+    top: 0;
+    right: 4px;
+    left: 4px;
+    z-index: 0;
+    height: var(--h);
+    border-radius: 8px;
+    background: var(--frame);
+    box-shadow: 0 0 0 0.5px var(--frame-edge), 0 1px 2px rgb(0 0 0 / 0.07);
+    opacity: 0;
+    transform: translateY(var(--y)) scale(0.96);
+    pointer-events: none;
+  }
+  .indicator.visible {
+    opacity: 1;
+    transform: translateY(var(--y));
+  }
+  .indicator.ready {
+    transition:
+      transform var(--motion-smooth),
+      height var(--motion-smooth),
+      opacity 200ms var(--ease-out);
+  }
+  .nav-link {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: none;
+    width: 100%;
+    min-height: var(--row-h);
+    padding: 0 9px;
+    border-radius: 8px;
+    color: var(--chrome-ink);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    line-height: 1.2;
+    text-decoration: none;
+    transition: background var(--motion-quick), color var(--motion-quick);
+  }
+  .nav-link :global(svg) {
+    flex: none;
+    color: var(--ink-2);
+    transition: color var(--motion-quick), transform var(--motion-smooth);
+  }
+  .nav-link:hover {
+    background: var(--chrome-hover);
+    color: var(--ink);
+  }
+  .nav-link:active :global(svg) {
+    transform: scale(0.9);
+  }
+  .nav-link.active {
+    background: transparent;
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .nav-link.active :global(svg) {
+    color: var(--accent-strong);
+  }
+  .quiet {
+    color: var(--ink-2);
+  }
+
+  .section-head {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    width: 100%;
+    margin-top: 4px;
+    padding: 6px 9px 4px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--ink-2);
+    text-align: left;
+  }
+  .section-name {
+    color: var(--ink);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+  }
+  .section-sub,
+  .section-label {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--ink-2);
+  }
+  .section-label {
+    margin: 12px 9px 4px;
+  }
+  /* Finder: the disclosure chevron only shows on hover/focus. */
+  .section-chevron {
+    display: grid;
+    place-items: center;
+    align-self: center;
+    margin-left: auto;
+    opacity: 0;
+    transition: opacity var(--motion-quick), transform var(--motion-smooth);
+  }
+  .section-chevron.closed {
+    transform: rotate(-90deg);
+  }
+  .section-head:hover .section-chevron,
+  .section-head:focus-visible .section-chevron,
+  .section-chevron.closed {
+    opacity: 1;
+  }
+  .group {
+    display: grid;
+    grid-template-rows: 1fr;
+    transition: grid-template-rows var(--motion-smooth);
+  }
+  .group.closed {
+    grid-template-rows: 0fr;
+  }
+  .group-inner {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-height: 0;
+    overflow: hidden;
+    transition: opacity var(--motion-smooth);
+  }
+  .group.closed .group-inner {
+    opacity: 0;
+  }
+  .module-link {
+    gap: 9px;
+  }
+  .mod-dot {
+    width: 8px;
+    height: 8px;
+    flex: none;
+    margin-inline: 4px;
+    border-radius: 50%;
+    background: var(--dot, var(--accent));
+    box-shadow: inset 0 0 0 0.5px rgb(0 0 0 / 0.15);
+    transition: transform var(--motion-smooth), box-shadow var(--motion-smooth);
+  }
+  .nav-link.active .mod-dot {
+    transform: scale(1.15);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--dot, var(--accent)) 20%, transparent);
+  }
+  .module-title {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .module-code {
+    flex: none;
+    color: var(--ink-2);
+    font-size: 0.6875rem;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+  }
+  .rail-code {
+    font-size: 0.6875rem;
+    font-weight: 650;
+    letter-spacing: 0.01em;
+    color: var(--ink-2);
+  }
+  .nav-link.active .rail-code {
+    color: var(--accent-strong);
+  }
+  .rail-rule {
+    display: block;
+    width: 22px;
+    height: 1px;
+    margin: 8px auto;
+    background: var(--frame-edge);
+  }
+
+  /* ---------- dock: settings + spaces ---------- */
+  .dock {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex: none;
+    padding-top: 8px;
+    border-top: 0.5px solid var(--frame-edge);
+  }
+  .dock-btn {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    flex: none;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--ink-2);
+    transition: background var(--motion-quick), color var(--motion-quick);
+  }
+  .dock-btn:hover {
+    background: var(--chrome-hover);
+    color: var(--ink);
+  }
+  .dock-btn.active {
+    background: var(--frame);
+    box-shadow: 0 0 0 0.5px var(--frame-edge), 0 1px 2px rgb(0 0 0 / 0.07);
+    color: var(--accent-strong);
+  }
+  .dock-btn :global(svg) {
+    transition: transform 500ms var(--ease-spring);
+  }
+  .settings-link:hover :global(svg) {
+    transform: rotate(60deg);
+  }
+  .spaces {
+    position: relative;
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    padding: 2px;
+    border-radius: 9px;
+    background: var(--chrome-hover);
+  }
+  /* Sliding thumb, like a macOS segmented control. */
+  .spaces::before {
     content: '';
     position: absolute;
-    z-index: 0;
-    top: 3px;
-    bottom: 3px;
-    left: 3px;
-    width: calc((100% - 6px - (var(--seg-count, 2) - 1) * 2px) / var(--seg-count, 2));
-    border-radius: var(--radius-2);
-    background: var(--surface);
-    box-shadow: var(--shadow-1);
-    transform: translateX(calc(var(--seg-index, 0) * (100% + 2px)));
-    transition: transform var(--motion);
+    top: 2px;
+    bottom: 2px;
+    left: 2px;
+    width: calc((100% - 4px) / var(--seg-count, 2));
+    border-radius: 7px;
+    background: var(--frame);
+    box-shadow: 0 0 0 0.5px var(--frame-edge), 0 1px 3px rgb(0 0 0 / 0.1);
+    transform: translateX(calc(var(--seg-index, 0) * 100%));
+    transition: transform var(--motion-smooth);
     pointer-events: none;
   }
   .program-option {
@@ -437,350 +826,118 @@
     justify-content: center;
     gap: 6px;
     flex: 1;
-    min-height: 40px;
+    min-width: 0;
+    height: 28px;
     padding: 0 6px;
     border: 0;
-    border-radius: var(--radius-2);
+    border-radius: 7px;
     background: transparent;
     color: var(--ink-2);
-    font-size: 0.8125rem;
+    font-size: 0.75rem;
     font-weight: 600;
     white-space: nowrap;
+    transition: color var(--motion-quick);
   }
-  .program-option .dot {
+  .program-option:hover,
+  .program-option.active {
+    color: var(--ink);
+  }
+  .space-dot {
     width: 7px;
     height: 7px;
-    border-radius: 50%;
-    background: var(--dot);
-  }
-  /* Zen: a colour per space — a soft halo around each programme's dot. */
-  .program-option:nth-child(1) .dot { box-shadow: 0 0 0 4px var(--space-emvs); }
-  .program-option:nth-child(2) .dot { box-shadow: 0 0 0 4px var(--space-bm); }
-  .program-option.active {
-    background: transparent;
-    color: var(--ink);
-  }
-  .program-rail {
-    display: grid;
-    place-items: center;
-    flex: none;
-    width: 38px;
-    height: 38px;
-    margin: 0 auto 10px;
-    padding: 0;
-    border: 1px solid var(--rule);
-    border-radius: var(--radius-2);
-    background: var(--surface);
-  }
-  .program-rail:hover {
-    background: var(--surface-2);
-  }
-  .nav-scroll {
-    display: flex;
-    flex: 1 1 auto;
-    flex-direction: column;
-    gap: 1px;
-    min-height: 0;
-    margin: 0 -2px;
-    padding: 0 2px 8px;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    scrollbar-width: none;
-  }
-  .nav-scroll::-webkit-scrollbar {
-    display: none;
-  }
-  .nav-link {
-    position: relative;
-    display: flex;
-    align-items: center;
-    gap: 11px;
-    flex: none;
-    width: 100%;
-    min-height: 40px;
-    padding: 0 10px;
-    border: 0;
-    border-radius: var(--radius-2);
-    background: transparent;
-    color: var(--ink-2);
-    font-size: 0.8125rem;
-    font-weight: 500;
-    line-height: 1.2;
-    text-align: left;
-    text-decoration: none;
-  }
-  .nav-link:hover {
-    background: var(--surface-tint);
-    color: var(--ink);
-  }
-  .nav-link.active {
-    background: var(--accent-soft);
-    color: var(--accent-strong);
-    font-weight: 650;
-    border-radius: var(--radius-2);
-  }
-  .nav-link.active :global(svg) {
-    color: var(--accent-strong);
-  }
-  .nav-link.active .mod-dot {
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--dot) 18%, transparent);
-  }
-  .group-label {
-    margin: 14px 10px 5px;
-    font-size: 0.71875rem;
-    font-weight: 500;
-    letter-spacing: 0;
-    color: var(--ink-3);
-  }
-  .module-head {
-    display: flex;
-    align-items: center;
-    margin: 10px 0 4px;
-  }
-  .module-toggle {
-    display: flex;
-    align-items: center;
-    gap: 7px;
-    width: 100%;
-    min-height: 38px;
-    padding: 0 10px;
-    border: 1px solid transparent;
-    border-radius: 8px;
-    background: transparent;
-    color: var(--ink-2);
-    font-size: 12.5px;
-    font-weight: 650;
-    text-align: left;
-    transition:
-      background var(--motion),
-      border-color var(--motion),
-      color var(--motion);
-  }
-  .module-toggle:hover {
-    border-color: var(--rule);
-    background: var(--surface-2);
-    color: var(--ink);
-  }
-  .module-toggle :global(svg) {
-    color: var(--ink-3);
-    transition: transform var(--motion);
-  }
-  .module-count {
-    margin-left: auto;
-    min-width: 20px;
-    padding: 2px 6px;
-    border-radius: var(--radius-pill);
-    background: var(--surface-2);
-    color: var(--ink-3);
-    font-family: var(--font-mono);
-    font-size: 10px;
-    text-align: center;
-  }
-  .module-toggle:hover .module-count {
-    background: var(--accent-soft);
-    color: var(--accent-strong);
-  }
-  .module-link {
-    gap: 9px;
-  }
-  .mod-dot {
-    width: 8px;
-    height: 8px;
     flex: none;
     border-radius: 50%;
     background: var(--dot, var(--accent));
+    transition: transform var(--motion-smooth), box-shadow var(--motion-smooth);
   }
-  .module-code {
-    flex: none;
-    font-family: var(--font-mono);
-    font-size: 10.5px;
-    letter-spacing: 0.02em;
-    color: var(--ink-3);
+  .program-option.active .space-dot,
+  .program-rail .space-dot {
+    transform: scale(1.2);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--dot) 22%, transparent);
   }
-  .module-title {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .all-modules {
-    gap: 6px;
-    color: var(--ink-3);
-    font-size: 12.5px;
-  }
-  .all-modules .all-label {
-    flex: 1;
-  }
-  .module-empty {
-    color: var(--ink-3);
-  }
-  .rail-all {
-    justify-content: center;
-    gap: 0;
-    color: var(--ink-3);
-  }
-  .rail-code {
-    font-family: var(--font-mono);
-    font-size: 0.6875rem;
-    font-weight: 600;
-    letter-spacing: 0.01em;
-    color: var(--ink-2);
-  }
-  .nav-count {
-    display: grid;
-    place-items: center;
-    min-width: 18px;
-    height: 18px;
-    margin-left: auto;
-    padding: 0 5px;
-    border-radius: var(--radius-pill);
-    background: var(--surface-2);
-    color: var(--ink-2);
-    font-family: var(--font-mono);
-    font-size: 10px;
-    line-height: 1;
-  }
-  .nav-link.active .nav-count {
-    background: var(--surface);
-    color: var(--accent-strong);
-  }
-  .foot-wrap {
-    --foot-motion: 220ms cubic-bezier(0.22, 1, 0.36, 1);
-    position: relative;
-    display: grid;
-    flex: none;
-    grid-template-rows: 1fr;
-    margin-top: 8px;
-    padding-top: 10px;
-    border-top: 1px solid var(--rule);
-    transition:
-      grid-template-rows var(--foot-motion),
-      padding-top var(--foot-motion),
-      padding-bottom var(--foot-motion);
-  }
-  .foot-wrap.collapsed {
-    grid-template-rows: 0fr;
-    padding-top: 0;
-    padding-bottom: 10px;
-  }
-  .foot-clip {
-    min-height: 0;
-    overflow: hidden;
-    opacity: 1;
-    transform: translateY(0);
-    transition:
-      opacity var(--foot-motion),
-      transform var(--foot-motion);
-  }
-  .foot-wrap.collapsed .foot-clip {
-    opacity: 0;
-    transform: translateY(-4px);
-  }
-  .foot {
-    display: flex;
-    flex-direction: column;
-    gap: 1px;
-  }
-  .foot-toggle {
-    position: absolute;
-    top: -34px;
-    left: 50%;
-    z-index: 1;
-    display: grid;
-    place-items: center;
-    width: 28px;
-    height: 28px;
-    padding: 0;
-    border: 1px solid var(--rule);
-    border-radius: 50%;
-    background: var(--surface);
-    color: var(--ink-3);
-    cursor: pointer;
-    transform: translateX(-50%);
-    transition:
-      background var(--motion),
-      color var(--motion),
-      transform var(--motion);
-  }
-  .foot-toggle:hover {
-    background: var(--surface-2);
-    color: var(--ink);
-  }
-  .foot-toggle:active {
-    transform: translateX(-50%) scale(0.92);
-  }
-  .foot-toggle :global(svg) {
-    transform: none;
-    transition: transform var(--foot-motion);
-  }
-  .foot-wrap.collapsed .foot-toggle :global(svg) {
-    transform: rotate(180deg);
-  }
-  .collapse {
-    display: grid;
-    place-items: center;
-    width: 32px;
-    height: 32px;
-    flex: none;
-    padding: 0;
-    border: 0;
-    border-radius: 8px;
-    background: transparent;
-    color: var(--ink-3);
-  }
-  .collapse:hover {
-    background: var(--surface-2);
-    color: var(--ink);
-  }
-  .rail-toggle {
-    width: 100%;
-    height: 34px;
-    margin-bottom: 10px;
+
+  /* ---------- collapsed rail ---------- */
+  .sidebar.collapsed {
+    width: var(--sidebar-w-collapsed);
+    align-items: center;
+    padding-inline: 8px;
   }
   .sidebar.collapsed .brand-row {
-    justify-content: center;
-    margin-bottom: 6px;
+    flex-direction: column;
+    gap: 8px;
+    padding: 0;
   }
   .sidebar.collapsed .brand {
     flex: none;
+    padding: 4px;
+  }
+  .sidebar.collapsed .search {
     justify-content: center;
-    padding: 6px 0;
+    width: 40px;
+    padding: 0;
+  }
+  .sidebar.collapsed .tiles {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+  .sidebar.collapsed .tile {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  .sidebar.collapsed .tile:hover {
+    background: var(--chrome-hover);
+  }
+  .sidebar.collapsed .tile.active {
+    background: var(--frame);
+    box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--tile) 70%, transparent);
+  }
+  .sidebar.collapsed .tile-icon {
+    width: 28px;
+    height: 28px;
+  }
+  .tile-dot {
+    position: absolute;
+    top: 5px;
+    right: 5px;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--tile);
+    box-shadow: 0 0 0 2px var(--chrome-tint);
+  }
+  .sidebar.collapsed .nav-scroll {
+    align-items: center;
+    width: 100%;
+  }
+  .sidebar.collapsed .indicator {
+    right: auto;
+    left: 50%;
+    width: 40px;
+    margin-left: -20px;
   }
   .sidebar.collapsed .nav-link {
     justify-content: center;
     gap: 0;
-    width: 44px;
-    margin-inline: auto;
+    width: 40px;
+    min-height: 36px;
     padding: 0;
   }
-  .sidebar.collapsed .nav-link.active {
-    background: var(--surface-tint);
-    color: var(--accent-strong);
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 14%, transparent);
+  .sidebar.collapsed .dock {
+    flex-direction: column-reverse;
+    gap: 4px;
   }
-  .sidebar.collapsed .program-rail,
-  .sidebar.collapsed .collapse {
-    border-radius: var(--radius-2);
-  }
-  .sidebar.collapsed .nav-link.active .rail-code {
-    color: var(--accent-strong);
-  }
-  .sidebar.collapsed .nav-count {
-    position: absolute;
-    top: 5px;
-    right: 7px;
-    width: 6px;
-    min-width: 6px;
-    height: 6px;
-    padding: 0;
-    font-size: 0;
-    background: var(--accent);
-  }
+
   @media (min-width: 900px) {
     .sidebar {
       z-index: 40;
       width: var(--sidebar-w);
-      padding-bottom: 12px;
+      padding-top: 14px;
+      border-radius: 0;
       box-shadow: none;
       transform: none;
       visibility: visible;
@@ -789,26 +946,30 @@
       width: var(--sidebar-w-collapsed);
     }
   }
-  @media (max-width: 899px) {
-    .rail-toggle {
-      display: none;
-    }
-  }
   @media (pointer: coarse) {
-    .nav-link {
-      min-height: 44px;
+    .sidebar {
+      --row-h: 44px;
     }
-    .collapse {
-      min-width: 44px;
-      min-height: 44px;
+    .collapse,
+    .dock-btn {
+      width: 44px;
+      height: 44px;
+    }
+    .search {
+      height: 44px;
+    }
+    .program-option {
+      height: 40px;
+    }
+    .section-chevron {
+      opacity: 1;
     }
   }
   @media (prefers-reduced-motion: reduce) {
     .sidebar,
-    .foot-wrap,
-    .foot-clip,
-    .foot-toggle,
-    .foot-toggle :global(svg) {
+    .indicator.ready,
+    .group,
+    .group-inner {
       transition: none;
     }
   }

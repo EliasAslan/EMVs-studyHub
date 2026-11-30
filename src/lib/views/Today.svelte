@@ -11,7 +11,6 @@
     recentNotes,
     moduleTitle,
   } from '../stores/app.js';
-  import { openPalette } from '../stores/ui.js';
   import { navigate } from '../router.js';
   import {
     subscribePomodoro,
@@ -53,7 +52,6 @@
   const isMac =
     typeof navigator !== 'undefined' &&
     /Mac|iPhone|iPad|iPod/.test(navigator.platform || navigator.userAgent);
-  const shortcutLabel = isMac ? '⌥K' : 'Alt K';
   const focusShortcutLabel = isMac ? '⌘⇧H' : 'Ctrl Shift H';
   const LINK_ICONS = { teams: 'teams', onenote: 'onenote', website: 'website', youtube: 'youtube', custom: 'links' };
 
@@ -156,11 +154,6 @@
         on:click={() => updateSettings({ focusOnly: !focusOnly })}
       >
         <Icon name="essentials" size={16} />
-      </button>
-      <button class="search-pill" type="button" on:click={openPalette}>
-        <Icon name="search" size={15} />
-        <span>Suchen</span>
-        <kbd>{shortcutLabel}</kbd>
       </button>
     </div>
   </header>
@@ -351,8 +344,7 @@
     color: var(--ink-2);
     font-size: var(--text-sm);
   }
-  .focus-pill,
-  .search-pill {
+  .focus-pill {
     display: inline-flex;
     align-items: center;
     gap: var(--space-2);
@@ -371,8 +363,7 @@
     justify-content: center;
     flex: none;
   }
-  .focus-pill:hover,
-  .search-pill:hover {
+  .focus-pill:hover {
     background: var(--surface-tint);
     color: var(--ink);
   }
@@ -380,18 +371,6 @@
     background: var(--accent-soft);
     color: var(--accent-strong);
     border-color: var(--accent);
-  }
-  .search-pill {
-    display: none;
-    border-color: var(--rule);
-    background: var(--surface);
-  }
-  kbd {
-    padding: 1px 5px;
-    border: 1px solid var(--rule);
-    border-radius: 4px;
-    font-family: var(--font-mono);
-    font-size: 10px;
   }
   .backup-note {
     display: flex;
@@ -757,11 +736,6 @@
     .focus-compact { gap: var(--space-2); padding-inline: var(--space-3); }
     .focus-compact-clock { font-size: var(--text-lg); }
     .focus-compact-action { font-size: 0.8125rem; }
-  }
-  @media (min-width: 700px) {
-    .search-pill {
-      display: inline-flex;
-    }
   }
   @container (min-width: 760px) {
     .lower {

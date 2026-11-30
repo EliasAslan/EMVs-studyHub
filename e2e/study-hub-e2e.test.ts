@@ -147,12 +147,12 @@ test.describe('Study Hub v2 — Core Flows', () => {
     });
   });
 
-  test('Collapsing the sidebar footer keeps Settings available', async ({ page }) => {
+  test('Collapsing the sidebar to the rail keeps Settings available', async ({ page }) => {
     await page.goto(BASE_URL);
     const sidebar = page.locator('#app-sidebar');
 
-    await sidebar.getByRole('button', { name: 'Untere Navigation einklappen' }).click();
-    await expect(sidebar.getByRole('button', { name: 'Untere Navigation ausklappen' })).toBeVisible();
+    await sidebar.getByRole('button', { name: 'Sidebar einklappen' }).click();
+    await expect(sidebar.getByRole('button', { name: 'Sidebar ausklappen' })).toBeVisible();
 
     const settings = sidebar.getByRole('link', { name: 'Einstellungen' });
     await expect(settings).toBeVisible();

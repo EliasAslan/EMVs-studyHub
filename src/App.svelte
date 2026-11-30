@@ -51,7 +51,9 @@
         <span class="sr-only">Ansicht wird geladen</span>
       </div>
     {:then module}
-      <svelte:component this={module.default} />
+      <div class="view-enter">
+        <svelte:component this={module.default} />
+      </div>
     {:catch}
       <EmptyState
         title="Ansicht nicht geladen"
