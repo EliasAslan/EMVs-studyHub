@@ -118,7 +118,7 @@
               {@const c = counts(mod)}
               <article class="module-card" style:--mod={mod.accent}>
                 <a class="module-link" href="#{modulePath(mod.id)}">
-                  <span class="mod-code mono">{mod.code || '—'}</span>
+                  <span class="mod-code"><i aria-hidden="true"></i>{mod.code || '—'}</span>
                   <h3>{mod.title || 'Ohne Titel'}</h3>
                   {#if c.homework || c.notes || c.exams}
                     <span class="stats">
@@ -249,13 +249,7 @@
     background: var(--surface);
     overflow: hidden;
   }
-  .module-card::before {
-    content: '';
-    position: absolute;
-    inset: 0 auto 0 0;
-    width: 4px;
-    background: var(--mod);
-  }
+
   .module-link {
     display: flex;
     flex-direction: column;
@@ -266,9 +260,18 @@
     text-decoration: none;
   }
   .mod-code {
-    font-size: 10px;
-    color: var(--ink-3);
-    letter-spacing: 0.04em;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--ink-2);
+  }
+  .mod-code i {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--mod, var(--accent));
   }
   .module-link h3 {
     font-size: var(--text-base);

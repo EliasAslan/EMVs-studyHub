@@ -94,7 +94,6 @@
     line-height: 1.3;
   }
   p {
-    font-family: var(--font-read);
     font-size: var(--text-sm);
     line-height: 1.5;
     color: var(--ink-2);

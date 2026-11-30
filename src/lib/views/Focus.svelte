@@ -417,10 +417,10 @@
   @media (pointer: coarse) { .focus-exit { opacity:1; } }
 
   h1 {
-    font-family: var(--font-read);
+    font-family: var(--font-display);
     font-size: clamp(1.8rem, 4vw, 2.4rem);
-    font-weight: 600;
-    letter-spacing: -0.02em;
+    font-weight: 650;
+    letter-spacing: -0.01em;
   }
   .timer-card {
     position: relative;

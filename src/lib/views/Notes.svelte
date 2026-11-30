@@ -273,6 +273,12 @@
   .head-titles {
     min-width: 0;
   }
+  /* Full-width list: title and action share one line. */
+  .page:not(.wide) .page-head {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
   .head-actions {
     display: flex;
     align-items: center;

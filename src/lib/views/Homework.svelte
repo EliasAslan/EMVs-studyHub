@@ -408,8 +408,8 @@
   }
   /* The toggle morphs into the editor surface. */
   .add-wrap {
-    align-self: flex-start;
-    width: min(100%, 760px);
+    align-self: stretch;
+    width: 100%;
     border: 1px solid transparent;
     border-radius: var(--radius-pill);
     background: transparent;

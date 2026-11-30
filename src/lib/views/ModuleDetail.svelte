@@ -382,12 +382,12 @@
 
     <header class="module-head" style:--mod={mod.accent}>
       <div class="head-text">
-        <p class="code mono">{mod.code || '—'}</p>
+        <p class="code"><i aria-hidden="true"></i>{mod.code || '—'}</p>
         <h1>{mod.title || 'Ohne Titel'}</h1>
         <p class="stats">
           <span>{openHw.length} offen</span>
           <span>{notes.length} Notizen</span>
-          <span>{exams.length} Prüfungen</span>
+          <span>{exams.length} {exams.length === 1 ? 'Prüfung' : 'Prüfungen'}</span>
           <span>{links.length} Links</span>
         </p>
       </div>
@@ -798,13 +798,22 @@
     gap: var(--space-4);
     padding: var(--space-5);
     border: 1px solid var(--rule);
-    border-left: 4px solid var(--mod);
     border-radius: var(--radius-3);
     background: var(--surface);
   }
   .code {
-    font-size: var(--text-xs);
-    color: var(--ink-3);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--ink-2);
+  }
+  .code i {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--mod, var(--accent));
   }
   h1 {
     font-size: clamp(1.8rem, 4vw, 2.4rem);

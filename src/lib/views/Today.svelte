@@ -227,7 +227,8 @@
   <header class="page-head">
     <div class="head-copy">
       <h1>Heute</h1>
-      <p class="summary">{formatDate(today, 'long')}{#if !focusOnly}{'. '}{summary}.{/if}</p>
+      <p class="date">{dayMonth.format(dayNow)}</p>
+      {#if !focusOnly}<p class="summary">{summary}.</p>{/if}
     </div>
     <div class="head-actions">
       <button class="quick-add" type="button" on:click={() => openCapture('homework')}>
@@ -447,10 +448,16 @@
     font-weight: 700;
     letter-spacing: -0.01em;
   }
-  .summary {
+  .date {
     margin-top: 6px;
-    color: var(--ink-2);
+    color: var(--ink);
     font-size: var(--text-base);
+    font-weight: 550;
+  }
+  .summary {
+    margin-top: 2px;
+    color: var(--ink-2);
+    font-size: var(--text-sm);
     line-height: 1.5;
   }
   .head-actions {
@@ -879,15 +886,33 @@
     .quick-add span {
       display: none;
     }
-    .quick-add {
-      width: 34px;
+    .quick-add,
+    .focus-pill {
+      width: 40px;
+      min-height: 40px;
       padding: 0;
+    }
+    .head-actions {
+      padding-top: 2px;
     }
     .hero {
       padding: 22px 20px 20px;
     }
+    .hero-actions .btn {
+      flex: 1;
+    }
     .exam-line {
+      flex-wrap: wrap;
+      gap: 2px var(--space-3);
       padding: 14px 20px;
+    }
+    .exam-main {
+      flex-basis: calc(100% - 32px);
+    }
+    .exam-when {
+      order: 3;
+      flex-basis: 100%;
+      font-size: 0.8125rem;
     }
     .focus-row {
       flex-wrap: wrap;
@@ -895,6 +920,16 @@
     }
     .focus-clock {
       font-size: 1.75rem;
+    }
+    .focus-action {
+      flex-basis: 100%;
+    }
+    .week-day {
+      padding: 4px 0;
+    }
+    .dn {
+      width: 30px;
+      height: 30px;
     }
   }
 </style>

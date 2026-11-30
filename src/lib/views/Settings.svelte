@@ -646,7 +646,7 @@
       <span class="accent-label" id="layout-label">Layout <span class="hint-inline">gilt für dieses Gerät</span></span>
       <div class="layout-row" role="group" aria-labelledby="layout-label">
         {#each [
-          { value: 'zen', label: 'Zen', text: 'Getönte Sidebar, Inhalt in einem Rahmen' },
+          { value: 'zen', label: 'Zen', text: 'Inhalt im Rahmen, Sidebar blendet sich beim Einklappen aus' },
           { value: 'classic', label: 'Klassisch', text: 'Weisse Sidebar, Inhalt ohne Rahmen' },
         ] as option (option.value)}
           <button

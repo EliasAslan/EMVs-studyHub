@@ -371,6 +371,11 @@ svg {
   max-width: 100%;
 }
 
+/* Icons keep their size inside flex rows and buttons. */
+svg {
+  flex-shrink: 0;
+}
+
 ul,
 ol {
   margin: 0;
@@ -583,8 +588,17 @@ ol {
   border-radius: var(--radius-medium);
   background: var(--surface);
   color: var(--ink);
-  font-size: 16px;
+  font-size: 0.875rem;
   transition: border-color var(--motion), box-shadow var(--motion);
+}
+
+/* Touch screens: 16px keeps iOS from zooming into a focused field. */
+@media (pointer: coarse) {
+  .input,
+  .select,
+  .textarea {
+    font-size: 16px;
+  }
 }
 
 .select {

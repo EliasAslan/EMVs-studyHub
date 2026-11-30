@@ -38,6 +38,7 @@
   .row {
     display: flex;
     flex-direction: column;
+    align-items: stretch;
     align-self: stretch;
     gap: 2px;
     padding: var(--space-2) var(--space-3);
@@ -62,8 +63,8 @@
     display: flex;
     align-items: baseline;
     gap: 6px;
-    font-size: 10px;
-    color: var(--ink-3);
+    font-size: 11px;
+    color: var(--ink-2);
     min-width: 0;
   }
   .row-type {
@@ -88,7 +89,6 @@
     white-space: nowrap;
   }
   .excerpt {
-    font-family: var(--font-read);
     font-size: var(--text-xs);
     line-height: 1.45;
     color: var(--ink-2);
