@@ -62,7 +62,7 @@ async function d(e, t) {
 		payload: t
 	});
 }
-async function ee(e, t, n) {
+async function f(e, t, n) {
 	await a("plugin:event|emit_to", {
 		target: typeof e == "string" ? {
 			kind: "AnyLabel",
@@ -73,25 +73,25 @@ async function ee(e, t, n) {
 	});
 }
 // node_modules/@seelen-ui/lib/esm/src/handlers/events.js
-var f;
-(function(e) {
-	e.VirtualDesktopsChanged = "virtual-desktops::changed", e.GlobalFocusChanged = "global-focus-changed", e.GlobalMouseMove = "global-mouse-move", e.SystemMonitorsChanged = "system::monitors-changed", e.SystemLanguagesChanged = "system::languages-changed", e.SystemImeStateChanged = "system::ime-state-changed", e.SystemMonitorsBrightnessChanged = "system::monitors-brightness-changed", e.UserChanged = "user-changed", e.UserFolderChanged = "user::known-folder-changed", e.UserAppWindowsChanged = "user::windows-changed", e.UserAppWindowsPreviewsChanged = "user::windows-previews-changed", e.UserAppWindowsColorsChanged = "user::windows-colors-changed", e.MediaSessions = "media-sessions", e.MediaDevices = "media::devices", e.MediaInputs = "media-inputs", e.MediaOutputs = "media-outputs", e.MediaWaveform = "media::waveform", e.NetworkDefaultLocalIp = "network-default-local-ip", e.NetworkAdapters = "network-adapters", e.NetworkInternetConnection = "network-internet-connection", e.NetworkWlanScanned = "wlan-scanned", e.PowerStatus = "power-status", e.PowerMode = "power-mode", e.BatteriesStatus = "batteries-status", e.ColorsChanged = "colors-changed", e.SystemFontsChanged = "system::fonts-changed", e.WMSetReservation = "wm::set-reservation", e.WMForceRetiling = "wm::force-retiling", e.WMTreeChanged = "wm::tree-changed", e.StateSettingsChanged = "settings-changed", e.StateThemesChanged = "themes", e.StateIconPacksChanged = "icon-packs", e.StatePluginsChanged = "plugins-changed", e.StateWidgetsChanged = "widgets-changed", e.StateWallpapersChanged = "UserResources::wallpapers-changed", e.SystemTrayChanged = "system-tray::changed", e.StatePerformanceModeChanged = "state::performance-mode-changed", e.WidgetTriggered = "widget::triggered", e.RadiosChanged = "radio::changed", e.SystemDisksChanged = "system::disks-changed", e.SystemNetworkChanged = "system::network-changed", e.SystemMemoryChanged = "system::memory-changed", e.SystemCoresChanged = "system::cores-changed", e.BluetoothDevicesChanged = "bluetooth-devices-changed", e.StartMenuItemsChanged = "start-menu::items-changed", e.WegAddItem = "weg::add-item", e.WegItemsChanged = "weg::items-changed", e.TrashBinChanged = "trash-bin::changed", e.SeelenSessionChanged = "session::changed", e.SeelenBackupStatusChanged = "backup::status-changed", e.ClipboardDataChanged = "clipboard::data-changed", e.FocusAssistChanged = "focus-assist::changed", e.NotificationsModeChanged = "notifications::mode-changed", e.Notifications = "notifications", e.PluginEnabled = "plugin::enabled", e.ShortcutsPaused = "shortcuts::paused", e.WidgetDebugInfoChanged = "widget::debug-info-changed";
-})(f ||= {});
-// node_modules/@seelen-ui/lib/esm/src/handlers/commands.js
 var p;
 (function(e) {
-	e.StateGetVirtualDesktops = "get_virtual_desktops", e.SwitchWorkspace = "switch_workspace", e.CreateWorkspace = "create_workspace", e.CreateWorkspaceRow = "create_workspace_row", e.DestroyWorkspace = "destroy_workspace", e.RenameWorkspace = "rename_workspace", e.MoveWindowToWorkspace = "move_window_to_workspace", e.WallpaperNext = "wallpaper_next", e.WallpaperPrev = "wallpaper_prev", e.WallpaperSaveThumbnail = "wallpaper_save_thumbnail", e.SetAsWallpaper = "set_as_wallpaper", e.LogFromWebview = "log_from_webview", e.OpenFile = "open_file", e.SelectFileOnExplorer = "select_file_on_explorer", e.Run = "run", e.SimulatePerm = "simulate_perm", e.IsDevMode = "is_dev_mode", e.IsAppxPackage = "is_appx_package", e.HasFixedRuntime = "has_fixed_runtime", e.GetFocusedApp = "get_focused_app", e.GetMousePosition = "get_mouse_position", e.GetKeyState = "get_key_state", e.GetUserEnvs = "get_user_envs", e.ShowStartMenu = "show_start_menu", e.GetIcon = "get_icon", e.ShowDesktop = "show_desktop", e.RequestToUserInputShortcut = "request_to_user_input_shortcut", e.CheckForUpdates = "check_for_updates", e.InstallLastAvailableUpdate = "install_last_available_update", e.SystemGetForegroundWindowColor = "get_foreground_window_color", e.SystemGetMonitors = "get_connected_monitors", e.SystemGetColors = "get_system_colors", e.SystemSetAccentColor = "set_system_accent_color", e.SystemGetLanguages = "get_system_languages", e.SystemSetKeyboardLayout = "set_system_keyboard_layout", e.SystemGetImeState = "get_ime_state", e.RegisterAppBar = "register_app_bar", e.UnregisterAppBar = "unregister_app_bar", e.StateGetDefaultSettings = "state_get_default_settings", e.StateGetDefaultMonitorSettings = "state_get_default_monitor_settings", e.StateGetDefaultWallpaperSettings = "state_get_default_wallpaper_settings", e.SetAutoStart = "set_auto_start", e.GetAutoStartStatus = "get_auto_start_status", e.RemoveResource = "remove_resource", e.StateGetThemes = "state_get_themes", e.StateGetWegItems = "state_get_weg_items", e.StateWriteWegItems = "state_write_weg_items", e.StateGetToolbarItems = "state_get_toolbar_items", e.StateWriteToolbarItems = "state_write_toolbar_items", e.StateGetSettings = "state_get_settings", e.StateWriteSettings = "state_write_settings", e.StateGetSettingsByApp = "state_get_settings_by_app", e.StateGetPlugins = "state_get_plugins", e.StateGetWidgets = "state_get_widgets", e.StateGetSystemShortcuts = "state_get_system_shortcuts", e.StateGetIconPacks = "state_get_icon_packs", e.StateGetWallpapers = "state_get_wallpapers", e.StateSetCustomIconPack = "state_add_icon_to_custom_icon_pack", e.StateDeleteCachedIcons = "state_delete_cached_icons", e.RegisterUserCustomAppIcon = "register_user_custom_app_icon", e.DeleteUserCustomAppIcon = "delete_user_custom_app_icon", e.StateRequestWallpaperAddition = "state_request_wallpaper_addition", e.StateGetPerformanceMode = "state_get_performance_mode", e.DebugGetWidgetsStatuses = "debug_get_widgets_statuses", e.DebugOpenDevTools = "debug_open_dev_tools", e.TriggerWidget = "trigger_widget", e.TriggerContextMenu = "trigger_context_menu", e.TriggerDialog = "trigger_dialog", e.SetCurrentWidgetStatus = "set_current_widget_status", e.GetSelfWindowId = "get_self_window_handle", e.SetSelfPosition = "set_self_position", e.SetSelfZOrder = "set_self_z_order", e.WriteFile = "write_data_file", e.ReadFile = "read_data_file", e.GetNativeShellWallpaper = "get_native_shell_wallpaper", e.SetNativeShellWallpaper = "set_native_shell_wallpaper", e.GetUser = "get_user", e.GetUserFolderContent = "get_user_folder_content", e.GetUserAppWindows = "get_user_app_windows", e.GetUserAppWindowsPreviews = "get_user_app_windows_previews", e.GetUserAppWindowsColors = "get_user_app_windows_colors", e.GetMediaDevices = "get_media_devices", e.GetMediaSessions = "get_media_sessions", e.MediaPrev = "media_prev", e.MediaTogglePlayPause = "media_toggle_play_pause", e.MediaNext = "media_next", e.MediaSeek = "media_seek", e.SetVolumeLevel = "set_volume_level", e.MediaToggleMute = "media_toggle_mute", e.MediaSetDefaultDevice = "media_set_default_device", e.GetMediaWaveform = "get_media_waveform", e.GetAllMonitorsBrightness = "get_all_monitors_brightness", e.SetMonitorBrightness = "set_monitor_brightness", e.GetPowerStatus = "get_power_status", e.GetPowerMode = "get_power_mode", e.GetBatteries = "get_batteries", e.LogOut = "log_out", e.Suspend = "suspend", e.Hibernate = "hibernate", e.Restart = "restart", e.Shutdown = "shutdown", e.Lock = "lock", e.WegCloseApp = "weg_close_app", e.WegKillApp = "weg_kill_app", e.WegToggleWindowState = "weg_toggle_window_state", e.WegPinItem = "weg_pin_item", e.WegImportPinnedTaskbarItems = "weg_import_pinned_taskbar_items", e.WmGetRenderTree = "wm_get_render_tree", e.SetAppWindowsPositions = "set_app_windows_positions", e.RequestFocus = "request_focus", e.WmSetStackActiveWindow = "wm_set_stack_active_window", e.WlanScan = "wlan_scan", e.WlanConnect = "wlan_connect", e.WlanDisconnect = "wlan_disconnect", e.WlanForget = "wlan_forget", e.GetNetworkDefaultLocalIp = "get_network_default_local_ip", e.GetNetworkAdapters = "get_network_adapters", e.GetNetworkInternetConnection = "get_network_internet_connection", e.GetSystemTrayIcons = "get_system_tray_icons", e.SendSystemTrayIconAction = "send_system_tray_icon_action", e.GetNotifications = "get_notifications", e.NotificationsClose = "notifications_close", e.NotificationsCloseAll = "notifications_close_all", e.ActivateNotification = "activate_notification", e.GetRadios = "get_radios", e.SetRadioState = "set_radios_state", e.GetSystemDisks = "get_system_disks", e.GetSystemNetwork = "get_system_network", e.GetSystemMemory = "get_system_memory", e.GetSystemCores = "get_system_cores", e.GetBluetoothDevices = "get_bluetooth_devices", e.StartBluetoothScanning = "start_bluetooth_scanning", e.StopBluetoothScanning = "stop_bluetooth_scanning", e.RequestPairBluetoothDevice = "request_pair_bluetooth_device", e.ConfirmBluetoothDevicePairing = "confirm_bluetooth_device_pairing", e.DisconnectBluetoothDevice = "disconnect_bluetooth_device", e.ConnectBluetoothDevice = "connect_bluetooth_device", e.ForgetBluetoothDevice = "forget_bluetooth_device", e.GetStartMenuItems = "get_start_menu_items", e.GetNativeStartMenu = "get_native_start_menu", e.GetTrashBinInfo = "get_trash_bin_info", e.TrashBinEmpty = "trash_bin_empty", e.GetSeelenSession = "get_seelen_session", e.SeelenLogin = "seelen_login", e.SeelenLogout = "seelen_logout", e.GetBackupStatus = "get_backup_status", e.ClipboardGetData = "clipboard_get_data", e.ClipboardDeleteEntry = "clipboard_delete_entry", e.ClipboardClearHistory = "clipboard_clear_history", e.ClipboardSetContent = "clipboard_set_content", e.ClipboardPaste = "clipboard_paste", e.ClipboardPinEntry = "clipboard_pin_entry", e.ClipboardUnpinEntry = "clipboard_unpin_entry", e.GetFonts = "get_fonts", e.GetFocusAssist = "get_focus_assist", e.SetFocusAssist = "set_focus_assist", e.GetNotificationsMode = "get_notifications_mode", e.SetNotificationsMode = "set_notifications_mode";
+	e.VirtualDesktopsChanged = "virtual-desktops::changed", e.GlobalFocusChanged = "global-focus-changed", e.GlobalMouseMove = "global-mouse-move", e.SystemMonitorsChanged = "system::monitors-changed", e.SystemLanguagesChanged = "system::languages-changed", e.SystemImeStateChanged = "system::ime-state-changed", e.SystemMonitorsBrightnessChanged = "system::monitors-brightness-changed", e.UserChanged = "user-changed", e.UserFolderChanged = "user::known-folder-changed", e.UserAppWindowsChanged = "user::windows-changed", e.UserAppWindowsPreviewsChanged = "user::windows-previews-changed", e.UserAppWindowsColorsChanged = "user::windows-colors-changed", e.MediaSessions = "media-sessions", e.MediaDevices = "media::devices", e.MediaInputs = "media-inputs", e.MediaOutputs = "media-outputs", e.MediaWaveform = "media::waveform", e.NetworkDefaultLocalIp = "network-default-local-ip", e.NetworkAdapters = "network-adapters", e.NetworkInternetConnection = "network-internet-connection", e.NetworkWlanScanned = "wlan-scanned", e.PowerStatus = "power-status", e.PowerMode = "power-mode", e.BatteriesStatus = "batteries-status", e.ColorsChanged = "colors-changed", e.SystemFontsChanged = "system::fonts-changed", e.WMSetReservation = "wm::set-reservation", e.WMForceRetiling = "wm::force-retiling", e.WMTreeChanged = "wm::tree-changed", e.StateSettingsChanged = "settings-changed", e.StateThemesChanged = "themes", e.StateIconPacksChanged = "icon-packs", e.StatePluginsChanged = "plugins-changed", e.StateWidgetsChanged = "widgets-changed", e.StateWallpapersChanged = "UserResources::wallpapers-changed", e.SystemTrayChanged = "system-tray::changed", e.StatePerformanceModeChanged = "state::performance-mode-changed", e.WidgetTriggered = "widget::triggered", e.RadiosChanged = "radio::changed", e.SystemDisksChanged = "system::disks-changed", e.SystemNetworkChanged = "system::network-changed", e.SystemMemoryChanged = "system::memory-changed", e.SystemCoresChanged = "system::cores-changed", e.BluetoothDevicesChanged = "bluetooth-devices-changed", e.StartMenuItemsChanged = "start-menu::items-changed", e.WegAddItem = "weg::add-item", e.WegItemsChanged = "weg::items-changed", e.TrashBinChanged = "trash-bin::changed", e.SeelenSessionChanged = "session::changed", e.SeelenBackupStatusChanged = "backup::status-changed", e.ClipboardDataChanged = "clipboard::data-changed", e.FocusAssistChanged = "focus-assist::changed", e.NotificationsModeChanged = "notifications::mode-changed", e.Notifications = "notifications", e.PluginEnabled = "plugin::enabled", e.ShortcutsPaused = "shortcuts::paused", e.WidgetDebugInfoChanged = "widget::debug-info-changed";
 })(p ||= {});
+// node_modules/@seelen-ui/lib/esm/src/handlers/commands.js
+var m;
+(function(e) {
+	e.StateGetVirtualDesktops = "get_virtual_desktops", e.SwitchWorkspace = "switch_workspace", e.CreateWorkspace = "create_workspace", e.CreateWorkspaceRow = "create_workspace_row", e.DestroyWorkspace = "destroy_workspace", e.RenameWorkspace = "rename_workspace", e.MoveWindowToWorkspace = "move_window_to_workspace", e.WallpaperNext = "wallpaper_next", e.WallpaperPrev = "wallpaper_prev", e.WallpaperSaveThumbnail = "wallpaper_save_thumbnail", e.SetAsWallpaper = "set_as_wallpaper", e.LogFromWebview = "log_from_webview", e.OpenFile = "open_file", e.SelectFileOnExplorer = "select_file_on_explorer", e.Run = "run", e.SimulatePerm = "simulate_perm", e.IsDevMode = "is_dev_mode", e.IsAppxPackage = "is_appx_package", e.HasFixedRuntime = "has_fixed_runtime", e.GetFocusedApp = "get_focused_app", e.GetMousePosition = "get_mouse_position", e.GetKeyState = "get_key_state", e.GetUserEnvs = "get_user_envs", e.ShowStartMenu = "show_start_menu", e.GetIcon = "get_icon", e.ShowDesktop = "show_desktop", e.RequestToUserInputShortcut = "request_to_user_input_shortcut", e.CheckForUpdates = "check_for_updates", e.InstallLastAvailableUpdate = "install_last_available_update", e.SystemGetForegroundWindowColor = "get_foreground_window_color", e.SystemGetMonitors = "get_connected_monitors", e.SystemGetColors = "get_system_colors", e.SystemSetAccentColor = "set_system_accent_color", e.SystemGetLanguages = "get_system_languages", e.SystemSetKeyboardLayout = "set_system_keyboard_layout", e.SystemGetImeState = "get_ime_state", e.RegisterAppBar = "register_app_bar", e.UnregisterAppBar = "unregister_app_bar", e.StateGetDefaultSettings = "state_get_default_settings", e.StateGetDefaultMonitorSettings = "state_get_default_monitor_settings", e.StateGetDefaultWallpaperSettings = "state_get_default_wallpaper_settings", e.SetAutoStart = "set_auto_start", e.GetAutoStartStatus = "get_auto_start_status", e.RemoveResource = "remove_resource", e.StateGetThemes = "state_get_themes", e.StateGetWegItems = "state_get_weg_items", e.StateWriteWegItems = "state_write_weg_items", e.StateGetToolbarItems = "state_get_toolbar_items", e.StateWriteToolbarItems = "state_write_toolbar_items", e.StateGetSettings = "state_get_settings", e.StateWriteSettings = "state_write_settings", e.StateGetSettingsByApp = "state_get_settings_by_app", e.StateGetPlugins = "state_get_plugins", e.StateGetWidgets = "state_get_widgets", e.StateGetSystemShortcuts = "state_get_system_shortcuts", e.StateGetIconPacks = "state_get_icon_packs", e.StateGetWallpapers = "state_get_wallpapers", e.StateSetCustomIconPack = "state_add_icon_to_custom_icon_pack", e.StateDeleteCachedIcons = "state_delete_cached_icons", e.RegisterUserCustomAppIcon = "register_user_custom_app_icon", e.DeleteUserCustomAppIcon = "delete_user_custom_app_icon", e.StateRequestWallpaperAddition = "state_request_wallpaper_addition", e.StateGetPerformanceMode = "state_get_performance_mode", e.DebugGetWidgetsStatuses = "debug_get_widgets_statuses", e.DebugOpenDevTools = "debug_open_dev_tools", e.TriggerWidget = "trigger_widget", e.TriggerContextMenu = "trigger_context_menu", e.TriggerDialog = "trigger_dialog", e.SetCurrentWidgetStatus = "set_current_widget_status", e.GetSelfWindowId = "get_self_window_handle", e.SetSelfPosition = "set_self_position", e.SetSelfZOrder = "set_self_z_order", e.WriteFile = "write_data_file", e.ReadFile = "read_data_file", e.GetNativeShellWallpaper = "get_native_shell_wallpaper", e.SetNativeShellWallpaper = "set_native_shell_wallpaper", e.GetUser = "get_user", e.GetUserFolderContent = "get_user_folder_content", e.GetUserAppWindows = "get_user_app_windows", e.GetUserAppWindowsPreviews = "get_user_app_windows_previews", e.GetUserAppWindowsColors = "get_user_app_windows_colors", e.GetMediaDevices = "get_media_devices", e.GetMediaSessions = "get_media_sessions", e.MediaPrev = "media_prev", e.MediaTogglePlayPause = "media_toggle_play_pause", e.MediaNext = "media_next", e.MediaSeek = "media_seek", e.SetVolumeLevel = "set_volume_level", e.MediaToggleMute = "media_toggle_mute", e.MediaSetDefaultDevice = "media_set_default_device", e.GetMediaWaveform = "get_media_waveform", e.GetAllMonitorsBrightness = "get_all_monitors_brightness", e.SetMonitorBrightness = "set_monitor_brightness", e.GetPowerStatus = "get_power_status", e.GetPowerMode = "get_power_mode", e.GetBatteries = "get_batteries", e.LogOut = "log_out", e.Suspend = "suspend", e.Hibernate = "hibernate", e.Restart = "restart", e.Shutdown = "shutdown", e.Lock = "lock", e.WegCloseApp = "weg_close_app", e.WegKillApp = "weg_kill_app", e.WegToggleWindowState = "weg_toggle_window_state", e.WegPinItem = "weg_pin_item", e.WegImportPinnedTaskbarItems = "weg_import_pinned_taskbar_items", e.WmGetRenderTree = "wm_get_render_tree", e.SetAppWindowsPositions = "set_app_windows_positions", e.RequestFocus = "request_focus", e.WmSetStackActiveWindow = "wm_set_stack_active_window", e.WlanScan = "wlan_scan", e.WlanConnect = "wlan_connect", e.WlanDisconnect = "wlan_disconnect", e.WlanForget = "wlan_forget", e.GetNetworkDefaultLocalIp = "get_network_default_local_ip", e.GetNetworkAdapters = "get_network_adapters", e.GetNetworkInternetConnection = "get_network_internet_connection", e.GetSystemTrayIcons = "get_system_tray_icons", e.SendSystemTrayIconAction = "send_system_tray_icon_action", e.GetNotifications = "get_notifications", e.NotificationsClose = "notifications_close", e.NotificationsCloseAll = "notifications_close_all", e.ActivateNotification = "activate_notification", e.GetRadios = "get_radios", e.SetRadioState = "set_radios_state", e.GetSystemDisks = "get_system_disks", e.GetSystemNetwork = "get_system_network", e.GetSystemMemory = "get_system_memory", e.GetSystemCores = "get_system_cores", e.GetBluetoothDevices = "get_bluetooth_devices", e.StartBluetoothScanning = "start_bluetooth_scanning", e.StopBluetoothScanning = "stop_bluetooth_scanning", e.RequestPairBluetoothDevice = "request_pair_bluetooth_device", e.ConfirmBluetoothDevicePairing = "confirm_bluetooth_device_pairing", e.DisconnectBluetoothDevice = "disconnect_bluetooth_device", e.ConnectBluetoothDevice = "connect_bluetooth_device", e.ForgetBluetoothDevice = "forget_bluetooth_device", e.GetStartMenuItems = "get_start_menu_items", e.GetNativeStartMenu = "get_native_start_menu", e.GetTrashBinInfo = "get_trash_bin_info", e.TrashBinEmpty = "trash_bin_empty", e.GetSeelenSession = "get_seelen_session", e.SeelenLogin = "seelen_login", e.SeelenLogout = "seelen_logout", e.GetBackupStatus = "get_backup_status", e.ClipboardGetData = "clipboard_get_data", e.ClipboardDeleteEntry = "clipboard_delete_entry", e.ClipboardClearHistory = "clipboard_clear_history", e.ClipboardSetContent = "clipboard_set_content", e.ClipboardPaste = "clipboard_paste", e.ClipboardPinEntry = "clipboard_pin_entry", e.ClipboardUnpinEntry = "clipboard_unpin_entry", e.GetFonts = "get_fonts", e.GetFocusAssist = "get_focus_assist", e.SetFocusAssist = "set_focus_assist", e.GetNotificationsMode = "get_notifications_mode", e.SetNotificationsMode = "set_notifications_mode";
+})(m ||= {});
 // node_modules/@seelen-ui/lib/esm/src/handlers/mod.js
-function m(...e) {
+function h(...e) {
 	let [t, n, r] = e;
 	return a(t, n, r);
 }
-function te(e, t, n) {
+function ee(e, t, n) {
 	return l(e, t, n);
 }
 // node_modules/@seelen-ui/lib/esm/src/utils/List.js
-var ne = class {
+var te = class {
 	inner;
 	constructor(e) {
 		if (this.inner = e, !e) throw Error("The inner array cannot be null or undefined.");
@@ -111,16 +111,16 @@ var ne = class {
 	}
 };
 // node_modules/@seelen-ui/lib/esm/src/utils/State.js
-async function h(e, t, n) {
+async function g(e, t, n) {
 	return new e(await a(t, n));
 }
-function re(e, t, n, r) {
+function ne(e, t, n, r) {
 	return l(n, (n) => {
 		e(new t(n.payload));
 	}, r);
 }
-var ie = ae(globalThis, {});
-function ae(e, t) {
+var re = ie(globalThis, {});
+function ie(e, t) {
 	return new Proxy(e, {
 		get(n, r, i) {
 			return r in t ? t[r] : e[r];
@@ -148,301 +148,301 @@ function ae(e, t) {
 	});
 }
 // node_modules/@seelen-ui/lib/esm/gen/types/UpdateChannel.js
-var oe;
+var ae;
 (function(e) {
 	e.Release = "Release", e.Beta = "Beta", e.Nightly = "Nightly";
-})(oe ||= {});
+})(ae ||= {});
 // node_modules/@seelen-ui/lib/esm/gen/types/SeelenWegMode.js
-var se;
+var oe;
 (function(e) {
 	e.FullWidth = "FullWidth", e.MinContent = "MinContent";
-})(se ||= {});
+})(oe ||= {});
 // node_modules/@seelen-ui/lib/esm/gen/types/FancyToolbarSide.js
-var ce;
+var se;
 (function(e) {
 	e.Top = "Top", e.Bottom = "Bottom";
-})(ce ||= {});
+})(se ||= {});
 // node_modules/@seelen-ui/lib/esm/gen/types/ResourceAttribute.js
-var le;
+var ce;
 (function(e) {
 	e.NotWorking = "NotWorking", e.StaffLiked = "StaffLiked", e.Promoted = "Promoted";
-})(le ||= {});
+})(ce ||= {});
 // node_modules/@seelen-ui/lib/esm/gen/types/ToastTemplateType.js
-var ue;
+var le;
 (function(e) {
 	e.ToastImageAndText01 = "ToastImageAndText01", e.ToastImageAndText02 = "ToastImageAndText02", e.ToastImageAndText03 = "ToastImageAndText03", e.ToastImageAndText04 = "ToastImageAndText04", e.ToastText01 = "ToastText01", e.ToastText02 = "ToastText02", e.ToastText03 = "ToastText03", e.ToastText04 = "ToastText04", e.ToastGeneric = "ToastGeneric", e.Unknown = "Unknown";
-})(ue ||= {});
+})(le ||= {});
 // node_modules/@seelen-ui/lib/esm/gen/types/AppBarEdge.js
-var de;
+var ue;
 (function(e) {
 	e.Top = "Top", e.Left = "Left", e.Bottom = "Bottom", e.Right = "Right";
-})(de ||= {});
+})(ue ||= {});
 // node_modules/@seelen-ui/lib/esm/gen/types/WegMiddleClickAction.js
-var fe;
+var de;
 (function(e) {
 	e.CloseApp = "CloseApp", e.OpenNewInstance = "OpenNewInstance";
-})(fe ||= {});
+})(de ||= {});
 // node_modules/@seelen-ui/lib/esm/gen/types/ResourceStatus.js
-var pe;
+var fe;
 (function(e) {
 	e.Draft = "Draft", e.Reviewing = "Reviewing", e.Rejected = "Rejected", e.Published = "Published", e.Deleted = "Deleted";
-})(pe ||= {});
+})(fe ||= {});
 // node_modules/@seelen-ui/lib/esm/gen/types/MatchingStrategy.js
-var me;
+var pe;
 (function(e) {
 	e.Equals = "Equals", e.StartsWith = "StartsWith", e.EndsWith = "EndsWith", e.Contains = "Contains", e.Regex = "Regex";
-})(me ||= {});
+})(pe ||= {});
 // node_modules/@seelen-ui/lib/esm/gen/types/ToastImageCropType.js
-var he;
+var me;
 (function(e) {
 	e.Circle = "Circle", e.Unknown = "Unknown";
-})(he ||= {});
+})(me ||= {});
 // node_modules/@seelen-ui/lib/esm/gen/types/ToastActionAfterActivationBehavior.js
-var ge;
+var he;
 (function(e) {
 	e.Default = "Default", e.PendingUpdate = "PendingUpdate", e.Unknown = "Unknown";
-})(ge ||= {});
+})(he ||= {});
 // node_modules/@seelen-ui/lib/esm/gen/types/WidgetInstanceMode.js
-var _e;
+var ge;
 (function(e) {
 	e.Single = "Single", e.Multiple = "Multiple", e.ReplicaByMonitor = "ReplicaByMonitor";
-})(_e ||= {});
+})(ge ||= {});
 // node_modules/@seelen-ui/lib/esm/gen/types/TwmNodeKind.js
-var ve;
+var _e;
 (function(e) {
 	e.Leaf = "Leaf", e.Stack = "Stack", e.Vertical = "Vertical", e.Horizontal = "Horizontal";
-})(ve ||= {});
+})(_e ||= {});
 // node_modules/@seelen-ui/lib/esm/gen/types/AppExtraFlag.js
-var ye;
+var ve;
 (function(e) {
 	e.NoInteractive = "NoInteractive", e.WmFloat = "WmFloat", e.WmForce = "WmForce", e.WmUnmanage = "WmUnmanage", e.VdPinned = "VdPinned", e.Unknown = "Unknown";
-})(ye ||= {});
+})(ve ||= {});
 // node_modules/@seelen-ui/lib/esm/gen/types/PlaybackSpeed.js
-var be;
+var ye;
 (function(e) {
 	e.xDot25 = "xDot25", e.xDot5 = "xDot5", e.xDot75 = "xDot75", e.x1 = "x1", e.x1Dot25 = "x1Dot25", e.x1Dot5 = "x1Dot5", e.x1Dot75 = "x1Dot75", e.x2 = "x2";
-})(be ||= {});
+})(ye ||= {});
 // node_modules/@seelen-ui/lib/esm/gen/types/MixBlendMode.js
-var xe;
+var be;
 (function(e) {
 	e.normal = "normal", e.multiply = "multiply", e.screen = "screen", e.overlay = "overlay", e.darken = "darken", e.lighten = "lighten", e["color-dodge"] = "color-dodge", e["color-burn"] = "color-burn", e["hard-light"] = "hard-light", e["soft-light"] = "soft-light", e.difference = "difference", e.exclusion = "exclusion", e.hue = "hue", e.saturation = "saturation", e.color = "color", e.luminosity = "luminosity", e["plus-darker"] = "plus-darker", e["plus-lighter"] = "plus-lighter";
-})(xe ||= {});
+})(be ||= {});
 // node_modules/@seelen-ui/lib/esm/gen/types/ZOrder.js
-var Se;
+var xe;
 (function(e) {
 	e.TopMost = "TopMost", e.NoTopMost = "NoTopMost", e.Top = "Top", e.Bottom = "Bottom";
-})(Se ||= {});
+})(xe ||= {});
 // node_modules/@seelen-ui/lib/esm/gen/types/Alignment.js
-var g;
-(function(e) {
-	e.Start = "Start", e.Center = "Center", e.End = "End";
-})(g ||= {});
-// node_modules/@seelen-ui/lib/esm/gen/types/WidgetLoader.js
-var Ce;
-(function(e) {
-	e.Legacy = "Legacy", e.InternalReact = "InternalReact", e.Internal = "Internal", e.ThirdParty = "ThirdParty";
-})(Ce ||= {});
-// node_modules/@seelen-ui/lib/esm/gen/types/CanvasSize.js
-var we;
-(function(e) {
-	e.Small = "Small", e.Medium = "Medium", e.Large = "Large";
-})(we ||= {});
-// node_modules/@seelen-ui/lib/esm/gen/types/TwmReservation.js
-var Te;
-(function(e) {
-	e.Left = "Left", e.Right = "Right", e.Top = "Top", e.Bottom = "Bottom", e.Stack = "Stack", e.Float = "Float";
-})(Te ||= {});
-// node_modules/@seelen-ui/lib/esm/gen/types/WidgetPreset.js
 var _;
 (function(e) {
-	e.None = "None", e.Desktop = "Desktop", e.Overlay = "Overlay", e.Popup = "Popup";
+	e.Start = "Start", e.Center = "Center", e.End = "End";
 })(_ ||= {});
+// node_modules/@seelen-ui/lib/esm/gen/types/WidgetLoader.js
+var Se;
+(function(e) {
+	e.Legacy = "Legacy", e.InternalReact = "InternalReact", e.Internal = "Internal", e.ThirdParty = "ThirdParty";
+})(Se ||= {});
+// node_modules/@seelen-ui/lib/esm/gen/types/CanvasSize.js
+var Ce;
+(function(e) {
+	e.Small = "Small", e.Medium = "Medium", e.Large = "Large";
+})(Ce ||= {});
+// node_modules/@seelen-ui/lib/esm/gen/types/TwmReservation.js
+var we;
+(function(e) {
+	e.Left = "Left", e.Right = "Right", e.Top = "Top", e.Bottom = "Bottom", e.Stack = "Stack", e.Float = "Float";
+})(we ||= {});
+// node_modules/@seelen-ui/lib/esm/gen/types/WidgetPreset.js
+var v;
+(function(e) {
+	e.None = "None", e.Desktop = "Desktop", e.Overlay = "Overlay", e.Popup = "Popup";
+})(v ||= {});
 // node_modules/@seelen-ui/lib/esm/gen/types/WmDragBehavior.js
-var Ee;
+var Te;
 (function(e) {
 	e.Sort = "Sort", e.Swap = "Swap";
-})(Ee ||= {});
+})(Te ||= {});
 // node_modules/@seelen-ui/lib/esm/gen/types/HideMode.js
-var De;
+var Ee;
 (function(e) {
 	e.Never = "Never", e.Always = "Always", e.OnOverlap = "OnOverlap";
-})(De ||= {});
+})(Ee ||= {});
 // node_modules/@seelen-ui/lib/esm/gen/types/WallpaperKind.js
-var Oe;
+var De;
 (function(e) {
 	e.Image = "Image", e.Video = "Video", e.Layered = "Layered", e.MediaPlayer = "MediaPlayer", e.Unsupported = "Unsupported";
-})(Oe ||= {});
+})(De ||= {});
 // node_modules/@seelen-ui/lib/esm/gen/types/OldWegItemSubtype.js
-var ke;
+var Oe;
 (function(e) {
 	e.File = "File", e.Folder = "Folder", e.App = "App", e.UnknownV2_1_6 = "UnknownV2_1_6";
-})(ke ||= {});
+})(Oe ||= {});
 // node_modules/@seelen-ui/lib/esm/gen/types/WegPinnedItemsVisibility.js
-var Ae;
+var ke;
 (function(e) {
 	e.Always = "Always", e.WhenPrimary = "WhenPrimary";
-})(Ae ||= {});
+})(ke ||= {});
 // node_modules/@seelen-ui/lib/esm/gen/types/ToastDuration.js
-var je;
+var Ae;
 (function(e) {
 	e.Short = "Short", e.Long = "Long", e.Unknown = "Unknown";
-})(je ||= {});
+})(Ae ||= {});
 // node_modules/@seelen-ui/lib/esm/gen/types/NotificationsMode.js
-var Me;
+var je;
 (function(e) {
 	e.All = "All", e.PriorityOnly = "PriorityOnly", e.AlarmsOnly = "AlarmsOnly";
-})(Me ||= {});
+})(je ||= {});
 // node_modules/@seelen-ui/lib/esm/gen/types/FolderType.js
-var Ne;
+var Me;
 (function(e) {
 	e.Recent = "Recent", e.Desktop = "Desktop", e.Downloads = "Downloads", e.Documents = "Documents", e.Music = "Music", e.Pictures = "Pictures", e.Videos = "Videos";
-})(Ne ||= {});
+})(Me ||= {});
 // node_modules/@seelen-ui/lib/esm/gen/types/TwmStackPolicy.js
-var Pe;
+var Ne;
 (function(e) {
 	e.Manual = "Manual", e.AutoWhenOverflow = "AutoWhenOverflow", e.Auto = "Auto";
-})(Pe ||= {});
+})(Ne ||= {});
 // node_modules/@seelen-ui/lib/esm/gen/types/PowerMode.js
-var Fe;
+var Pe;
 (function(e) {
 	e.BatterySaver = "BatterySaver", e.BetterBattery = "BetterBattery", e.Balanced = "Balanced", e.HighPerformance = "HighPerformance", e.MaxPerformance = "MaxPerformance", e.GameMode = "GameMode", e.MixedReality = "MixedReality", e.Unknown = "Unknown";
-})(Fe ||= {});
+})(Pe ||= {});
 // node_modules/@seelen-ui/lib/esm/gen/types/ToastInputType.js
-var Ie;
+var Fe;
 (function(e) {
 	e.Text = "Text", e.Selection = "Selection", e.Unknown = "Unknown";
-})(Ie ||= {});
+})(Fe ||= {});
 // node_modules/@seelen-ui/lib/esm/gen/types/MediaDeviceType.js
-var Le;
+var Ie;
 (function(e) {
 	e.input = "input", e.output = "output";
-})(Le ||= {});
+})(Ie ||= {});
 // node_modules/@seelen-ui/lib/esm/gen/types/RadioDeviceKind.js
-var Re;
+var Le;
 (function(e) {
 	e.Other = "Other", e.WiFi = "WiFi", e.MobileBroadband = "MobileBroadband", e.Bluetooth = "Bluetooth", e.FM = "FM";
-})(Re ||= {});
+})(Le ||= {});
 // node_modules/@seelen-ui/lib/esm/gen/types/Operand.js
-var ze;
+var Re;
 (function(e) {
 	e["tiling-windows"] = "tiling-windows", e["is-reindexing"] = "is-reindexing";
-})(ze ||= {});
+})(Re ||= {});
 // node_modules/@seelen-ui/lib/esm/gen/types/ToastActionActivationType.js
-var Be;
+var ze;
 (function(e) {
 	e.Foreground = "Foreground", e.Background = "Background", e.Protocol = "Protocol", e.System = "System", e.Unknown = "Unknown";
-})(Be ||= {});
+})(ze ||= {});
 // node_modules/@seelen-ui/lib/esm/gen/types/WidgetSelectSubtype.js
-var Ve;
+var Be;
 (function(e) {
 	e.List = "List", e.Inline = "Inline";
-})(Ve ||= {});
+})(Be ||= {});
 // node_modules/@seelen-ui/lib/esm/gen/types/SystrayIconAction.js
-var He;
+var Ve;
 (function(e) {
 	e.HoverEnter = "HoverEnter", e.HoverLeave = "HoverLeave", e.HoverMove = "HoverMove", e.LeftClick = "LeftClick", e.RightClick = "RightClick", e.MiddleClick = "MiddleClick", e.LeftDoubleClick = "LeftDoubleClick";
-})(He ||= {});
+})(Ve ||= {});
 // node_modules/@seelen-ui/lib/esm/gen/types/ObjectPosition.js
-var Ue;
+var He;
 (function(e) {
 	e.top = "top", e.center = "center", e.bottom = "bottom", e.left = "left", e.right = "right";
-})(Ue ||= {});
+})(He ||= {});
 // node_modules/@seelen-ui/lib/esm/gen/types/StartOfWeek.js
-var We;
+var Ue;
 (function(e) {
 	e.Monday = "Monday", e.Sunday = "Sunday", e.Saturday = "Saturday";
-})(We ||= {});
+})(Ue ||= {});
 // node_modules/@seelen-ui/lib/esm/gen/types/TwmNodeLifetime.js
-var Ge;
+var We;
 (function(e) {
 	e.Temporal = "Temporal", e.Permanent = "Permanent";
-})(Ge ||= {});
+})(We ||= {});
 // node_modules/@seelen-ui/lib/esm/gen/types/WmStackBarVisibility.js
-var Ke;
+var Ge;
 (function(e) {
 	e.Always = "Always", e.AsNeeded = "AsNeeded";
-})(Ke ||= {});
+})(Ge ||= {});
 // node_modules/@seelen-ui/lib/esm/gen/types/ToastActionPlacement.js
-var qe;
+var Ke;
 (function(e) {
 	e.ContextMenu = "ContextMenu", e.Unknown = "Unknown";
-})(qe ||= {});
+})(Ke ||= {});
 // node_modules/@seelen-ui/lib/esm/gen/types/ToastActionButtonStyle.js
-var Je;
+var qe;
 (function(e) {
 	e.Sucess = "Sucess", e.Critical = "Critical", e.Unknown = "Unknown";
-})(Je ||= {});
+})(qe ||= {});
 // node_modules/@seelen-ui/lib/esm/gen/types/WidgetStatus.js
-var Ye;
+var Je;
 (function(e) {
 	e.Pending = "Pending", e.Creating = "Creating", e.Mounting = "Mounting", e.Ready = "Ready", e.CrashedOnCreation = "CrashedOnCreation", e.Restarting = "Restarting";
-})(Ye ||= {});
+})(Je ||= {});
 // node_modules/@seelen-ui/lib/esm/gen/types/AdapterStatus.js
-var Xe;
+var Ye;
 (function(e) {
 	e.up = "up", e.down = "down";
-})(Xe ||= {});
+})(Ye ||= {});
 // node_modules/@seelen-ui/lib/esm/gen/types/PerformanceMode.js
-var Ze;
+var Xe;
 (function(e) {
 	e.Disabled = "Disabled", e.Minimal = "Minimal", e.Extreme = "Extreme";
-})(Ze ||= {});
+})(Xe ||= {});
 // node_modules/@seelen-ui/lib/esm/gen/types/MultimonitorBehaviour.js
-var Qe;
+var Ze;
 (function(e) {
 	e.PerMonitor = "PerMonitor", e.Extend = "Extend";
-})(Qe ||= {});
+})(Ze ||= {});
 // node_modules/@seelen-ui/lib/esm/gen/types/SeelenWegSide.js
-var $e;
+var Qe;
 (function(e) {
 	e.Left = "Left", e.Right = "Right", e.Top = "Top", e.Bottom = "Bottom";
-})($e ||= {});
+})(Qe ||= {});
 // node_modules/@seelen-ui/lib/esm/gen/types/Comparator.js
-var et;
+var $e;
 (function(e) {
 	e.eq = "eq", e.ne = "ne", e.lt = "lt", e.le = "le", e.gt = "gt", e.ge = "ge";
-})(et ||= {});
+})($e ||= {});
 // node_modules/@seelen-ui/lib/esm/gen/types/ResourceKind.js
-var tt;
+var et;
 (function(e) {
 	e.Theme = "Theme", e.IconPack = "IconPack", e.Widget = "Widget", e.Plugin = "Plugin", e.Wallpaper = "Wallpaper", e.SoundPack = "SoundPack";
-})(tt ||= {});
+})(et ||= {});
 // node_modules/@seelen-ui/lib/esm/gen/types/WegTemporalItemsVisibility.js
-var nt;
+var tt;
 (function(e) {
 	e.All = "All", e.OnMonitor = "OnMonitor";
-})(nt ||= {});
+})(tt ||= {});
 // node_modules/@seelen-ui/lib/esm/gen/types/AppIdentifierType.js
-var rt;
+var nt;
 (function(e) {
 	e.Exe = "Exe", e.Class = "Class", e.Title = "Title", e.Path = "Path";
-})(rt ||= {});
+})(nt ||= {});
 // node_modules/@seelen-ui/lib/esm/gen/types/ObjectFit.js
-var it;
+var rt;
 (function(e) {
 	e.fill = "fill", e.contain = "contain", e.cover = "cover";
-})(it ||= {}), new TextEncoder();
-var at = {
+})(rt ||= {}), new TextEncoder();
+var it = {
 	base32: new TextEncoder().encode("ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"),
 	base32hex: new TextEncoder().encode("0123456789ABCDEFGHIJKLMNOPQRSTUV"),
 	base32crockford: new TextEncoder().encode("0123456789ABCDEFGHJKMNPQRSTVWXYZ")
-}, ot = {
+}, at = {
 	base32: (/* @__PURE__ */ new Uint8Array(128)).fill(32),
 	base32hex: (/* @__PURE__ */ new Uint8Array(128)).fill(32),
 	base32crockford: (/* @__PURE__ */ new Uint8Array(128)).fill(32)
 };
-at.base32.forEach((e, t) => ot.base32[e] = t), at.base32hex.forEach((e, t) => ot.base32hex[e] = t), at.base32crockford.forEach((e, t) => ot.base32crockford[e] = t);
-var st = new TextEncoder().encode("ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"), ct = (/* @__PURE__ */ new Uint8Array(128)).fill(32);
-st.forEach((e, t) => ct[e] = t), "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz".split("");
-var lt = {
+it.base32.forEach((e, t) => at.base32[e] = t), it.base32hex.forEach((e, t) => at.base32hex[e] = t), it.base32crockford.forEach((e, t) => at.base32crockford[e] = t);
+var ot = new TextEncoder().encode("ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"), st = (/* @__PURE__ */ new Uint8Array(128)).fill(32);
+ot.forEach((e, t) => st[e] = t), "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz".split("");
+var ct = {
 	base64: new TextEncoder().encode("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"),
 	base64url: new TextEncoder().encode("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_")
-}, ut = {
+}, lt = {
 	base64: (/* @__PURE__ */ new Uint8Array(128)).fill(64),
 	base64url: (/* @__PURE__ */ new Uint8Array(128)).fill(64)
 };
-lt.base64.forEach((e, t) => ut.base64[e] = t), lt.base64url.forEach((e, t) => ut.base64url[e] = t);
-function dt(e, t, n, r, i) {
+ct.base64.forEach((e, t) => lt.base64[e] = t), ct.base64url.forEach((e, t) => lt.base64url[e] = t);
+function ut(e, t, n, r, i) {
 	for (let t = e.length - 2; t < e.length; ++t) if (e[t] === i) {
 		for (let n = t + 1; n < e.length; ++n) if (e[n] !== i) throw TypeError(`Cannot decode input as base64: Invalid character (${String.fromCharCode(e[n])})`);
 		e = e.subarray(0, t);
@@ -450,48 +450,48 @@ function dt(e, t, n, r, i) {
 	}
 	if ((e.length - n) % 4 == 1) throw RangeError(`Cannot decode input as base64: Length (${e.length - n}), excluding padding, must not have a remainder of 1 when divided by 4`);
 	for (t += 3; t < e.length; t += 4) {
-		let i = v(e[t - 3], r) << 18 | v(e[t - 2], r) << 12 | v(e[t - 1], r) << 6 | v(e[t], r);
+		let i = y(e[t - 3], r) << 18 | y(e[t - 2], r) << 12 | y(e[t - 1], r) << 6 | y(e[t], r);
 		e[n++] = i >> 16, e[n++] = i >> 8 & 255, e[n++] = i & 255;
 	}
 	switch (t) {
 		case e.length + 1: {
-			let i = v(e[t - 3], r) << 18 | v(e[t - 2], r) << 12;
+			let i = y(e[t - 3], r) << 18 | y(e[t - 2], r) << 12;
 			e[n++] = i >> 16;
 			break;
 		}
 		case e.length: {
-			let i = v(e[t - 3], r) << 18 | v(e[t - 2], r) << 12 | v(e[t - 1], r) << 6;
+			let i = y(e[t - 3], r) << 18 | y(e[t - 2], r) << 12 | y(e[t - 1], r) << 6;
 			e[n++] = i >> 16, e[n++] = i >> 8 & 255;
 			break;
 		}
 	}
 	return n;
 }
-function v(e, t) {
+function y(e, t) {
 	let n = t[e] ?? 64;
 	if (n === 64) throw TypeError(`Cannot decode input as base64: Invalid character (${String.fromCharCode(e)})`);
 	return n;
 }
-var ft = new TextEncoder().encode("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"), pt = (/* @__PURE__ */ new Uint8Array(128)).fill(64);
-ft.forEach((e, t) => pt[e] = t);
+var dt = new TextEncoder().encode("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"), ft = (/* @__PURE__ */ new Uint8Array(128)).fill(64);
+dt.forEach((e, t) => ft[e] = t);
 // node_modules/@seelen-ui/lib/esm/deps/jsr.io/@std/encoding/1.0.11/base64url.js
-var mt = 61, ht = new TextEncoder().encode("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"), gt = (/* @__PURE__ */ new Uint8Array(128)).fill(64);
-ht.forEach((e, t) => gt[e] = t);
-function _t(e) {
+var pt = 61, mt = new TextEncoder().encode("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"), ht = (/* @__PURE__ */ new Uint8Array(128)).fill(64);
+mt.forEach((e, t) => ht[e] = t);
+function gt(e) {
 	let t = new TextEncoder().encode(e);
-	return new Uint8Array(t.buffer.transfer(dt(t, 0, 0, gt, mt)));
+	return new Uint8Array(t.buffer.transfer(ut(t, 0, 0, ht, pt)));
 }
 // node_modules/@seelen-ui/lib/esm/deps/jsr.io/@std/encoding/1.0.11/_common16.js
-var vt = new TextEncoder().encode("0123456789abcdef"), yt = (/* @__PURE__ */ new Uint8Array(128)).fill(16);
-vt.forEach((e, t) => yt[e] = t), new TextEncoder().encode("ABCDEF").forEach((e, t) => yt[e] = t + 10);
+var _t = new TextEncoder().encode("0123456789abcdef"), vt = (/* @__PURE__ */ new Uint8Array(128)).fill(16);
+_t.forEach((e, t) => vt[e] = t), new TextEncoder().encode("ABCDEF").forEach((e, t) => vt[e] = t + 10);
 // node_modules/@seelen-ui/lib/esm/deps/jsr.io/@std/encoding/1.0.11/hex.js
-var bt = new TextEncoder().encode("0123456789abcdef"), xt = (/* @__PURE__ */ new Uint8Array(128)).fill(16);
-bt.forEach((e, t) => xt[e] = t), new TextEncoder().encode("ABCDEF").forEach((e, t) => xt[e] = t + 10);
+var yt = new TextEncoder().encode("0123456789abcdef"), bt = (/* @__PURE__ */ new Uint8Array(128)).fill(16);
+yt.forEach((e, t) => bt[e] = t), new TextEncoder().encode("ABCDEF").forEach((e, t) => bt[e] = t + 10);
 // node_modules/@seelen-ui/lib/esm/deps/jsr.io/@std/encoding/1.0.11/varint.js
-var St = /* @__PURE__ */ new ArrayBuffer(8);
-new Uint32Array(St), new BigUint64Array(St);
+var xt = /* @__PURE__ */ new ArrayBuffer(8);
+new Uint32Array(xt), new BigUint64Array(xt);
 // node_modules/@seelen-ui/lib/esm/src/utils/async.js
-function Ct(e, t) {
+function St(e, t) {
 	let n = null, r = null, i = (...i) => {
 		r = i, n && clearTimeout(n), n = setTimeout(() => {
 			r &&= (e(...r), null), n = null;
@@ -503,7 +503,7 @@ function Ct(e, t) {
 		n &&= (clearTimeout(n), null), r &&= (e(...r), null);
 	}, i.pending = () => n !== null, i;
 }
-var wt = class {
+var Ct = class {
 	_rawValue;
 	constructor(e) {
 		this._rawValue = e;
@@ -518,7 +518,7 @@ var wt = class {
 			__promise: n,
 			__resolve: e,
 			__reject: t
-		}, new Tt(this._rawValue, () => {
+		}, new wt(this._rawValue, () => {
 			this.lock = null, e();
 		});
 	}
@@ -530,27 +530,27 @@ var wt = class {
 			t.release();
 		}
 	}
-}, Tt = class {
+}, wt = class {
 	value;
 	release;
 	constructor(e, t) {
 		this.value = e, this.release = t;
 	}
-}, Et = { value: [] };
-async function Dt() {
-	Et.value = await m(p.SystemGetMonitors), te(f.SystemMonitorsChanged, ({ payload: e }) => {
-		Et.value = e;
+}, Tt = { value: [] };
+async function Et() {
+	Tt.value = await h(m.SystemGetMonitors), ee(p.SystemMonitorsChanged, ({ payload: e }) => {
+		Tt.value = e;
 	});
 }
-function Ot(e, t) {
-	return Et.value.find((n) => n.rect.left <= e && e < n.rect.right && n.rect.top <= t && t < n.rect.bottom);
+function Dt(e, t) {
+	return Tt.value.find((n) => n.rect.left <= e && e < n.rect.right && n.rect.top <= t && t < n.rect.bottom);
 }
-function kt() {
-	return Et.value.find((e) => e.isPrimary);
+function Ot() {
+	return Tt.value.find((e) => e.isPrimary);
 }
-function At({ frame: { x: e, y: t, width: n, height: r }, originX: i, originY: a }) {
-	i === g.Center ? e -= n / 2 : i === g.End && (e -= n), a === g.Center ? t -= r / 2 : a === g.End && (t -= r);
-	let o = jt({
+function kt({ frame: { x: e, y: t, width: n, height: r }, originX: i, originY: a }) {
+	i === _.Center ? e -= n / 2 : i === _.End && (e -= n), a === _.Center ? t -= r / 2 : a === _.End && (t -= r);
+	let o = At({
 		x: e,
 		y: t,
 		width: n,
@@ -563,8 +563,8 @@ function At({ frame: { x: e, y: t, width: n, height: r }, originX: i, originY: a
 		height: Math.round(o.height)
 	};
 }
-function jt({ x: e, y: t, width: n, height: r }) {
-	let i = Ot(Math.round(e), Math.round(t)) || kt();
+function At({ x: e, y: t, width: n, height: r }) {
+	let i = Dt(Math.round(e), Math.round(t)) || Ot();
 	if (i) {
 		n = Math.min(n, i.rect.right - i.rect.left), r = Math.min(r, i.rect.bottom - i.rect.top);
 		let a = e + n, o = t + r;
@@ -577,7 +577,7 @@ function jt({ x: e, y: t, width: n, height: r }) {
 		height: r
 	};
 }
-var y = new wt(new class {
+var b = new Ct(new class {
 	x = 0;
 	y = 0;
 	width = 0;
@@ -585,16 +585,16 @@ var y = new wt(new class {
 	async init(e) {
 		let { width: t, height: n } = await e.window.outerSize(), { x: r, y: i } = await e.window.outerPosition();
 		this.width = t, this.height = n, this.x = r, this.y = i, e.window.onResized((e) => {
-			y.runExclusive((t) => {
+			b.runExclusive((t) => {
 				t.width = e.payload.width, t.height = e.payload.height;
 			});
 		}), e.window.onMoved((e) => {
-			y.runExclusive((t) => {
+			b.runExclusive((t) => {
 				t.x = e.payload.x, t.y = e.payload.y;
 			});
 		});
 	}
-}()), Mt = class {
+}()), jt = class {
 	widget;
 	element;
 	fitOnScreen;
@@ -605,7 +605,7 @@ var y = new wt(new class {
 	}
 	setup() {
 		this.widget.window.setResizable(!1), this.widget.onTrigger(({ alignX: e, alignY: t }) => {
-			y.runExclusive(() => {
+			b.runExclusive(() => {
 				this.originX = e, this.originY = t;
 			});
 		});
@@ -615,7 +615,7 @@ var y = new wt(new class {
 		};
 	}
 	async execute() {
-		let e = await y.acquire(), { x: t, y: n, width: r, height: i } = e.value, a = {
+		let e = await b.acquire(), { x: t, y: n, width: r, height: i } = e.value, a = {
 			x: t,
 			y: n,
 			width: Math.ceil(this.element.scrollWidth * globalThis.window.devicePixelRatio),
@@ -623,7 +623,7 @@ var y = new wt(new class {
 		}, o = a.width - r, s = a.height - i;
 		if (o === 0 && s === 0) e.release();
 		else {
-			this.originX === g.Center ? a.x -= o / 2 : this.originX === g.End && (a.x -= o), this.originY === g.Center ? a.y -= s / 2 : this.originY === g.End && (a.y -= s), this.fitOnScreen && (a = jt(a));
+			this.originX === _.Center ? a.x -= o / 2 : this.originX === _.End && (a.x -= o), this.originY === _.Center ? a.y -= s / 2 : this.originY === _.End && (a.y -= s), this.fitOnScreen && (a = At(a));
 			try {
 				await this.widget.__unsafe_setPosition({
 					left: a.x,
@@ -636,7 +636,7 @@ var y = new wt(new class {
 			}
 		}
 	}
-}, b = class {
+}, Mt = class {
 	#e;
 	#t = [];
 	#n = [];
@@ -663,13 +663,13 @@ var y = new wt(new class {
 		this.inner = e;
 	}
 	static getAsync() {
-		return h(this, p.SystemGetColors);
+		return g(this, m.SystemGetColors);
 	}
 	static onChange(e) {
-		return re(e, this, f.ColorsChanged);
+		return ne(e, this, p.ColorsChanged);
 	}
 	setAsCssVariables() {
-		let e = new b("@deprecated/system-colors"), t = new b("@runtime/system-colors");
+		let e = new Mt("@deprecated/system-colors"), t = new Mt("@runtime/system-colors");
 		for (let [n, r] of Object.entries(this.inner)) {
 			let i = new Pt(r), { r: a, g: o, b: s } = r, c = n.replace("_", "-");
 			e.addVariable(`--config-${c}-color`, i.toHexString()), e.addVariable(`--config-${c}-color-rgb`, `${a}, ${o}, ${s}`), c.startsWith("accent") && t.addVariable(`--system-${c}-color`, i.toHexString());
@@ -733,25 +733,25 @@ var y = new wt(new class {
 			a: this.a
 		});
 	}
-}, x = class {
+}, Ft = class {
 	inner;
 	constructor(e) {
 		this.inner = e, Object.assign(this, this.inner);
 	}
 	static default() {
-		return h(this, p.StateGetDefaultSettings);
+		return g(this, m.StateGetDefaultSettings);
 	}
 	static getAsync() {
-		return h(this, p.StateGetSettings);
+		return g(this, m.StateGetSettings);
 	}
 	static onChange(e) {
-		return re(e, this, f.StateSettingsChanged);
+		return ne(e, this, p.StateSettingsChanged);
 	}
 	static loadCustom(e) {
-		return h(this, p.StateGetSettings, { path: e });
+		return g(this, m.StateGetSettings, { path: e });
 	}
 	getCurrentWidgetConfig() {
-		let e = O.getCurrent(), t = e.id, { monitorId: n, instanceId: r } = e.decoded, i = this.inner.byWidget[t], a = r ? i?.$instances?.[r] : void 0, o = n ? this.inner.monitorsV3[n]?.byWidget[t] : void 0;
+		let e = ln.getCurrent(), t = e.id, { monitorId: n, instanceId: r } = e.decoded, i = this.inner.byWidget[t], a = r ? i?.$instances?.[r] : void 0, o = n ? this.inner.monitorsV3[n]?.byWidget[t] : void 0;
 		return {
 			...e.getDefaultConfig(),
 			...i || {},
@@ -760,47 +760,63 @@ var y = new wt(new class {
 		};
 	}
 	save() {
-		return m(p.StateWriteSettings, { settings: this.inner });
+		return h(m.StateWriteSettings, { settings: this.inner });
 	}
 };
 // node_modules/@seelen-ui/lib/esm/src/state/theme/theming.js
-async function Ft() {
-	let e = await x.getAsync(), t = await ln.getAsync();
-	await ln.onChange((n) => {
+async function It() {
+	let e = await Ft.getAsync(), t = await pn.getAsync();
+	await pn.onChange((n) => {
 		t = n, t.applyToDocument(e.activeThemes, e.byTheme);
-	}), await x.onChange((n) => {
+	}), await Ft.onChange((n) => {
 		e = n, t.applyToDocument(e.activeThemes, e.byTheme);
-	}), Lt(), Rt(), (await Nt.getAsync()).setAsCssVariables(), await Nt.onChange((e) => e.setAsCssVariables()), t.applyToDocument(e.activeThemes, e.byTheme);
+	}), Rt(), zt(), (await Nt.getAsync()).setAsCssVariables(), await Nt.onChange((e) => e.setAsCssVariables()), t.applyToDocument(e.activeThemes, e.byTheme);
 }
-var It = "\nhtml[data-animations-off] *,\nhtml[data-animations-off] *::before,\nhtml[data-animations-off] *::after {\n  animation-duration: 0.001ms !important;\n  animation-iteration-count: 1 !important;\n  animation-delay: 0s !important;\n\n  transition-duration: 0.001ms !important;\n  transition-delay: 0s !important;\n\n  scroll-behavior: auto !important;\n}";
-function Lt() {
-	let e = new b("@static/performance");
-	e.addStyle(It), e.applyToDocument();
-}
+var Lt = "\nhtml[data-animations-off] *,\nhtml[data-animations-off] *::before,\nhtml[data-animations-off] *::after {\n  animation-duration: 0.001ms !important;\n  animation-iteration-count: 1 !important;\n  animation-delay: 0s !important;\n\n  transition-duration: 0.001ms !important;\n  transition-delay: 0s !important;\n\n  scroll-behavior: auto !important;\n}";
 function Rt() {
-	zt(), setInterval(zt, 6e4);
+	let e = new Mt("@static/performance");
+	e.addStyle(Lt), e.applyToDocument();
 }
 function zt() {
-	let e = /* @__PURE__ */ new Date(), t = navigator.language, n = e.getHours(), r = e.getMinutes(), i = new Intl.DateTimeFormat(t, { weekday: "long" }).format(e), a = new Intl.DateTimeFormat(t, { month: "long" }).format(e), o = e.getDate(), s = e.getMonth() + 1, c = e.getFullYear(), l = new b("@runtime/date-variables");
+	Bt(), setInterval(Bt, 6e4);
+}
+function Bt() {
+	let e = /* @__PURE__ */ new Date(), t = navigator.language, n = e.getHours(), r = e.getMinutes(), i = new Intl.DateTimeFormat(t, { weekday: "long" }).format(e), a = new Intl.DateTimeFormat(t, { month: "long" }).format(e), o = e.getDate(), s = e.getMonth() + 1, c = e.getFullYear(), l = new Mt("@runtime/date-variables");
 	l.addVariable("--date-hour", String(n)), l.addVariable("--date-minute", String(r)), l.addVariable("--date-day-name", i), l.addVariable("--date-month-name", a), l.addVariable("--date-day", String(o)), l.addVariable("--date-month", String(s)), l.addVariable("--date-year", String(c)), l.applyToDocument();
 }
 // node_modules/@seelen-ui/lib/esm/src/state/widget/performance.js
-async function Bt() {
-	Vt(await m(p.StateGetPerformanceMode)), te(f.StatePerformanceModeChanged, (e) => {
-		Vt(e.payload);
+async function Vt() {
+	Ht(await h(m.StateGetPerformanceMode)), ee(p.StatePerformanceModeChanged, (e) => {
+		Ht(e.payload);
 	});
 }
-function Vt(e) {
+function Ht(e) {
 	let t = document.documentElement;
-	e === Ze.Extreme ? t.setAttribute("data-animations-off", "") : t.removeAttribute("data-animations-off");
+	e === Xe.Extreme ? t.setAttribute("data-animations-off", "") : t.removeAttribute("data-animations-off");
 }
 // node_modules/@tauri-apps/api/dpi.js
-var Ht = class {
+var Ut = class {
 	constructor(...e) {
 		this.type = "Logical", e.length === 1 ? "Logical" in e[0] ? (this.width = e[0].Logical.width, this.height = e[0].Logical.height) : (this.width = e[0].width, this.height = e[0].height) : (this.width = e[0], this.height = e[1]);
 	}
 	toPhysical(e) {
-		return new S(this.width * e, this.height * e);
+		return new x(this.width * e, this.height * e);
+	}
+	[r]() {
+		return {
+			width: this.width,
+			height: this.height
+		};
+	}
+	toJSON() {
+		return this[r]();
+	}
+}, x = class {
+	constructor(...e) {
+		this.type = "Physical", e.length === 1 ? "Physical" in e[0] ? (this.width = e[0].Physical.width, this.height = e[0].Physical.height) : (this.width = e[0].width, this.height = e[0].height) : (this.width = e[0], this.height = e[1]);
+	}
+	toLogical(e) {
+		return new Ut(this.width / e, this.height / e);
 	}
 	[r]() {
 		return {
@@ -812,30 +828,14 @@ var Ht = class {
 		return this[r]();
 	}
 }, S = class {
-	constructor(...e) {
-		this.type = "Physical", e.length === 1 ? "Physical" in e[0] ? (this.width = e[0].Physical.width, this.height = e[0].Physical.height) : (this.width = e[0].width, this.height = e[0].height) : (this.width = e[0], this.height = e[1]);
-	}
-	toLogical(e) {
-		return new Ht(this.width / e, this.height / e);
-	}
-	[r]() {
-		return {
-			width: this.width,
-			height: this.height
-		};
-	}
-	toJSON() {
-		return this[r]();
-	}
-}, C = class {
 	constructor(e) {
 		this.size = e;
 	}
 	toLogical(e) {
-		return this.size instanceof Ht ? this.size : this.size.toLogical(e);
+		return this.size instanceof Ut ? this.size : this.size.toLogical(e);
 	}
 	toPhysical(e) {
-		return this.size instanceof S ? this.size : this.size.toPhysical(e);
+		return this.size instanceof x ? this.size : this.size.toPhysical(e);
 	}
 	[r]() {
 		return { [`${this.size.type}`]: {
@@ -846,12 +846,28 @@ var Ht = class {
 	toJSON() {
 		return this[r]();
 	}
-}, Ut = class {
+}, Wt = class {
 	constructor(...e) {
 		this.type = "Logical", e.length === 1 ? "Logical" in e[0] ? (this.x = e[0].Logical.x, this.y = e[0].Logical.y) : (this.x = e[0].x, this.y = e[0].y) : (this.x = e[0], this.y = e[1]);
 	}
 	toPhysical(e) {
-		return new w(this.x * e, this.y * e);
+		return new C(this.x * e, this.y * e);
+	}
+	[r]() {
+		return {
+			x: this.x,
+			y: this.y
+		};
+	}
+	toJSON() {
+		return this[r]();
+	}
+}, C = class {
+	constructor(...e) {
+		this.type = "Physical", e.length === 1 ? "Physical" in e[0] ? (this.x = e[0].Physical.x, this.y = e[0].Physical.y) : (this.x = e[0].x, this.y = e[0].y) : (this.x = e[0], this.y = e[1]);
+	}
+	toLogical(e) {
+		return new Wt(this.x / e, this.y / e);
 	}
 	[r]() {
 		return {
@@ -863,30 +879,14 @@ var Ht = class {
 		return this[r]();
 	}
 }, w = class {
-	constructor(...e) {
-		this.type = "Physical", e.length === 1 ? "Physical" in e[0] ? (this.x = e[0].Physical.x, this.y = e[0].Physical.y) : (this.x = e[0].x, this.y = e[0].y) : (this.x = e[0], this.y = e[1]);
-	}
-	toLogical(e) {
-		return new Ut(this.x / e, this.y / e);
-	}
-	[r]() {
-		return {
-			x: this.x,
-			y: this.y
-		};
-	}
-	toJSON() {
-		return this[r]();
-	}
-}, T = class {
 	constructor(e) {
 		this.position = e;
 	}
 	toLogical(e) {
-		return this.position instanceof Ut ? this.position : this.position.toLogical(e);
+		return this.position instanceof Wt ? this.position : this.position.toLogical(e);
 	}
 	toPhysical(e) {
-		return this.position instanceof w ? this.position : this.position.toPhysical(e);
+		return this.position instanceof C ? this.position : this.position.toPhysical(e);
 	}
 	[r]() {
 		return { [`${this.position.type}`]: {
@@ -897,7 +897,7 @@ var Ht = class {
 	toJSON() {
 		return this[r]();
 	}
-}, Wt = class e extends o {
+}, Gt = class e extends o {
 	constructor(e) {
 		super(e);
 	}
@@ -921,15 +921,15 @@ var Ht = class {
 		return a("plugin:image|size", { rid: this.rid });
 	}
 };
-function Gt(e) {
-	return e == null ? null : typeof e == "string" ? e : e instanceof Wt ? e.rid : e;
+function Kt(e) {
+	return e == null ? null : typeof e == "string" ? e : e instanceof Gt ? e.rid : e;
 }
 // node_modules/@tauri-apps/api/window.js
-var Kt;
+var qt;
 (function(e) {
 	e[e.Critical = 1] = "Critical", e[e.Informational = 2] = "Informational";
-})(Kt ||= {});
-var qt = class {
+})(qt ||= {});
+var Jt = class {
 	constructor(e) {
 		this._preventDefault = !1, this.event = e.event, this.id = e.id;
 	}
@@ -939,17 +939,17 @@ var qt = class {
 	isPreventDefault() {
 		return this._preventDefault;
 	}
-}, Jt;
+}, Yt;
 (function(e) {
 	e.None = "none", e.Normal = "normal", e.Indeterminate = "indeterminate", e.Paused = "paused", e.Error = "error";
-})(Jt ||= {});
-function Yt() {
-	return new E(window.__TAURI_INTERNALS__.metadata.currentWindow.label, { skip: !0 });
+})(Yt ||= {});
+function Xt() {
+	return new $t(window.__TAURI_INTERNALS__.metadata.currentWindow.label, { skip: !0 });
 }
-async function Xt() {
-	return a("plugin:window|get_all_windows").then((e) => e.map((e) => new E(e, { skip: !0 })));
+async function Zt() {
+	return a("plugin:window|get_all_windows").then((e) => e.map((e) => new $t(e, { skip: !0 })));
 }
-var Zt = ["tauri://created", "tauri://error"], E = class {
+var Qt = ["tauri://created", "tauri://error"], $t = class {
 	constructor(e, t = {}) {
 		this.label = e, this.listeners = Object.create(null), t?.skip || a("plugin:window|create", { options: {
 			...t,
@@ -958,16 +958,16 @@ var Zt = ["tauri://created", "tauri://error"], E = class {
 		} }).then(async () => this.emit("tauri://created")).catch(async (e) => this.emit("tauri://error", e));
 	}
 	static async getByLabel(e) {
-		return (await Xt()).find((t) => t.label === e) ?? null;
+		return (await Zt()).find((t) => t.label === e) ?? null;
 	}
 	static getCurrent() {
-		return Yt();
-	}
-	static async getAll() {
 		return Xt();
 	}
+	static async getAll() {
+		return Zt();
+	}
 	static async getFocusedWindow() {
-		for (let e of await Xt()) if (await e.isFocused()) return e;
+		for (let e of await Zt()) if (await e.isFocused()) return e;
 		return null;
 	}
 	async listen(e, t) {
@@ -989,7 +989,7 @@ var Zt = ["tauri://created", "tauri://error"], E = class {
 		} });
 	}
 	async emit(e, t) {
-		if (Zt.includes(e)) for (let n of this.listeners[e] || []) n({
+		if (Qt.includes(e)) for (let n of this.listeners[e] || []) n({
 			event: e,
 			id: -1,
 			payload: t
@@ -997,30 +997,30 @@ var Zt = ["tauri://created", "tauri://error"], E = class {
 		else return d(e, t);
 	}
 	async emitTo(e, t, n) {
-		if (Zt.includes(t)) for (let e of this.listeners[t] || []) e({
+		if (Qt.includes(t)) for (let e of this.listeners[t] || []) e({
 			event: t,
 			id: -1,
 			payload: n
 		});
-		else return ee(e, t, n);
+		else return f(e, t, n);
 	}
 	_handleTauriEvent(e, t) {
-		return Zt.includes(e) ? (e in this.listeners ? this.listeners[e].push(t) : this.listeners[e] = [t], !0) : !1;
+		return Qt.includes(e) ? (e in this.listeners ? this.listeners[e].push(t) : this.listeners[e] = [t], !0) : !1;
 	}
 	async scaleFactor() {
 		return a("plugin:window|scale_factor", { label: this.label });
 	}
 	async innerPosition() {
-		return a("plugin:window|inner_position", { label: this.label }).then((e) => new w(e));
+		return a("plugin:window|inner_position", { label: this.label }).then((e) => new C(e));
 	}
 	async outerPosition() {
-		return a("plugin:window|outer_position", { label: this.label }).then((e) => new w(e));
+		return a("plugin:window|outer_position", { label: this.label }).then((e) => new C(e));
 	}
 	async innerSize() {
-		return a("plugin:window|inner_size", { label: this.label }).then((e) => new S(e));
+		return a("plugin:window|inner_size", { label: this.label }).then((e) => new x(e));
 	}
 	async outerSize() {
-		return a("plugin:window|outer_size", { label: this.label }).then((e) => new S(e));
+		return a("plugin:window|outer_size", { label: this.label }).then((e) => new x(e));
 	}
 	async isFullscreen() {
 		return a("plugin:window|is_fullscreen", { label: this.label });
@@ -1072,7 +1072,7 @@ var Zt = ["tauri://created", "tauri://error"], E = class {
 	}
 	async requestUserAttention(e) {
 		let t = null;
-		return e && (t = e === Kt.Critical ? { type: "Critical" } : { type: "Informational" }), a("plugin:window|request_user_attention", {
+		return e && (t = e === qt.Critical ? { type: "Critical" } : { type: "Informational" }), a("plugin:window|request_user_attention", {
 			label: this.label,
 			value: t
 		});
@@ -1188,19 +1188,19 @@ var Zt = ["tauri://created", "tauri://error"], E = class {
 	async setSize(e) {
 		return a("plugin:window|set_size", {
 			label: this.label,
-			value: e instanceof C ? e : new C(e)
+			value: e instanceof S ? e : new S(e)
 		});
 	}
 	async setMinSize(e) {
 		return a("plugin:window|set_min_size", {
 			label: this.label,
-			value: e instanceof C ? e : e ? new C(e) : null
+			value: e instanceof S ? e : e ? new S(e) : null
 		});
 	}
 	async setMaxSize(e) {
 		return a("plugin:window|set_max_size", {
 			label: this.label,
-			value: e instanceof C ? e : e ? new C(e) : null
+			value: e instanceof S ? e : e ? new S(e) : null
 		});
 	}
 	async setSizeConstraints(e) {
@@ -1220,7 +1220,7 @@ var Zt = ["tauri://created", "tauri://error"], E = class {
 	async setPosition(e) {
 		return a("plugin:window|set_position", {
 			label: this.label,
-			value: e instanceof T ? e : new T(e)
+			value: e instanceof w ? e : new w(e)
 		});
 	}
 	async setFullscreen(e) {
@@ -1253,7 +1253,7 @@ var Zt = ["tauri://created", "tauri://error"], E = class {
 	async setIcon(e) {
 		return a("plugin:window|set_icon", {
 			label: this.label,
-			value: Gt(e)
+			value: Kt(e)
 		});
 	}
 	async setSkipTaskbar(e) {
@@ -1289,7 +1289,7 @@ var Zt = ["tauri://created", "tauri://error"], E = class {
 	async setCursorPosition(e) {
 		return a("plugin:window|set_cursor_position", {
 			label: this.label,
-			value: e instanceof T ? e : new T(e)
+			value: e instanceof w ? e : new w(e)
 		});
 	}
 	async setIgnoreCursorEvents(e) {
@@ -1322,7 +1322,7 @@ var Zt = ["tauri://created", "tauri://error"], E = class {
 	async setOverlayIcon(e) {
 		return a("plugin:window|set_overlay_icon", {
 			label: this.label,
-			value: e ? Gt(e) : void 0
+			value: e ? Kt(e) : void 0
 		});
 	}
 	async setProgressBar(e) {
@@ -1351,17 +1351,17 @@ var Zt = ["tauri://created", "tauri://error"], E = class {
 	}
 	async onResized(e) {
 		return this.listen(s.WINDOW_RESIZED, (t) => {
-			t.payload = new S(t.payload), e(t);
+			t.payload = new x(t.payload), e(t);
 		});
 	}
 	async onMoved(e) {
 		return this.listen(s.WINDOW_MOVED, (t) => {
-			t.payload = new w(t.payload), e(t);
+			t.payload = new C(t.payload), e(t);
 		});
 	}
 	async onCloseRequested(e) {
 		return this.listen(s.WINDOW_CLOSE_REQUESTED, async (t) => {
-			let n = new qt(t);
+			let n = new Jt(t);
 			await e(n), n.isPreventDefault() || await this.destroy();
 		});
 	}
@@ -1372,7 +1372,7 @@ var Zt = ["tauri://created", "tauri://error"], E = class {
 				payload: {
 					type: "enter",
 					paths: t.payload.paths,
-					position: new w(t.payload.position)
+					position: new C(t.payload.position)
 				}
 			});
 		}), n = await this.listen(s.DRAG_OVER, (t) => {
@@ -1380,7 +1380,7 @@ var Zt = ["tauri://created", "tauri://error"], E = class {
 				...t,
 				payload: {
 					type: "over",
-					position: new w(t.payload.position)
+					position: new C(t.payload.position)
 				}
 			});
 		}), r = await this.listen(s.DRAG_DROP, (t) => {
@@ -1389,7 +1389,7 @@ var Zt = ["tauri://created", "tauri://error"], E = class {
 				payload: {
 					type: "drop",
 					paths: t.payload.paths,
-					position: new w(t.payload.position)
+					position: new C(t.payload.position)
 				}
 			});
 		}), i = await this.listen(s.DRAG_LEAVE, (t) => {
@@ -1425,36 +1425,36 @@ var Zt = ["tauri://created", "tauri://error"], E = class {
 	}
 	async onScaleChanged(e) {
 		return this.listen(s.WINDOW_SCALE_FACTOR_CHANGED, (t) => {
-			t.payload.size = new S(t.payload.size), e(t);
+			t.payload.size = new x(t.payload.size), e(t);
 		});
 	}
 	async onThemeChanged(e) {
 		return this.listen(s.WINDOW_THEME_CHANGED, e);
 	}
-}, Qt;
+}, en;
 (function(e) {
 	e.Disabled = "disabled", e.Throttle = "throttle", e.Suspend = "suspend";
-})(Qt ||= {});
-var $t;
-(function(e) {
-	e.Default = "default", e.FluentOverlay = "fluentOverlay";
-})($t ||= {});
-var en;
-(function(e) {
-	e.AppearanceBased = "appearanceBased", e.Light = "light", e.Dark = "dark", e.MediumLight = "mediumLight", e.UltraDark = "ultraDark", e.Titlebar = "titlebar", e.Selection = "selection", e.Menu = "menu", e.Popover = "popover", e.Sidebar = "sidebar", e.HeaderView = "headerView", e.Sheet = "sheet", e.WindowBackground = "windowBackground", e.HudWindow = "hudWindow", e.FullScreenUI = "fullScreenUI", e.Tooltip = "tooltip", e.ContentBackground = "contentBackground", e.UnderWindowBackground = "underWindowBackground", e.UnderPageBackground = "underPageBackground", e.LiquidGlassRegular = "liquidGlassRegular", e.LiquidGlassClear = "liquidGlassClear", e.Mica = "mica", e.Blur = "blur", e.Acrylic = "acrylic", e.Tabbed = "tabbed", e.TabbedDark = "tabbedDark", e.TabbedLight = "tabbedLight";
 })(en ||= {});
 var tn;
 (function(e) {
-	e.FollowsWindowActiveState = "followsWindowActiveState", e.Active = "active", e.Inactive = "inactive";
+	e.Default = "default", e.FluentOverlay = "fluentOverlay";
 })(tn ||= {});
+var nn;
+(function(e) {
+	e.AppearanceBased = "appearanceBased", e.Light = "light", e.Dark = "dark", e.MediumLight = "mediumLight", e.UltraDark = "ultraDark", e.Titlebar = "titlebar", e.Selection = "selection", e.Menu = "menu", e.Popover = "popover", e.Sidebar = "sidebar", e.HeaderView = "headerView", e.Sheet = "sheet", e.WindowBackground = "windowBackground", e.HudWindow = "hudWindow", e.FullScreenUI = "fullScreenUI", e.Tooltip = "tooltip", e.ContentBackground = "contentBackground", e.UnderWindowBackground = "underWindowBackground", e.UnderPageBackground = "underPageBackground", e.LiquidGlassRegular = "liquidGlassRegular", e.LiquidGlassClear = "liquidGlassClear", e.Mica = "mica", e.Blur = "blur", e.Acrylic = "acrylic", e.Tabbed = "tabbed", e.TabbedDark = "tabbedDark", e.TabbedLight = "tabbedLight";
+})(nn ||= {});
+var rn;
+(function(e) {
+	e.FollowsWindowActiveState = "followsWindowActiveState", e.Active = "active", e.Inactive = "inactive";
+})(rn ||= {});
 // node_modules/@tauri-apps/api/webview.js
-function D() {
-	return new an(Yt(), window.__TAURI_INTERNALS__.metadata.currentWebview.label, { skip: !0 });
+function an() {
+	return new cn(Xt(), window.__TAURI_INTERNALS__.metadata.currentWebview.label, { skip: !0 });
 }
-async function nn() {
-	return a("plugin:webview|get_all_webviews").then((e) => e.map((e) => new an(new E(e.windowLabel, { skip: !0 }), e.label, { skip: !0 })));
+async function on() {
+	return a("plugin:webview|get_all_webviews").then((e) => e.map((e) => new cn(new $t(e.windowLabel, { skip: !0 }), e.label, { skip: !0 })));
 }
-var rn = ["tauri://created", "tauri://error"], an = class {
+var sn = ["tauri://created", "tauri://error"], cn = class {
 	constructor(e, t, n) {
 		this.window = e, this.label = t, this.listeners = Object.create(null), n?.skip || a("plugin:webview|create_webview", {
 			windowLabel: e.label,
@@ -1465,13 +1465,13 @@ var rn = ["tauri://created", "tauri://error"], an = class {
 		}).then(async () => this.emit("tauri://created")).catch(async (e) => this.emit("tauri://error", e));
 	}
 	static async getByLabel(e) {
-		return (await nn()).find((t) => t.label === e) ?? null;
+		return (await on()).find((t) => t.label === e) ?? null;
 	}
 	static getCurrent() {
-		return D();
+		return an();
 	}
 	static async getAll() {
-		return nn();
+		return on();
 	}
 	async listen(e, t) {
 		return this._handleTauriEvent(e, t) ? () => {
@@ -1492,7 +1492,7 @@ var rn = ["tauri://created", "tauri://error"], an = class {
 		} });
 	}
 	async emit(e, t) {
-		if (rn.includes(e)) for (let n of this.listeners[e] || []) n({
+		if (sn.includes(e)) for (let n of this.listeners[e] || []) n({
 			event: e,
 			id: -1,
 			payload: t
@@ -1500,21 +1500,21 @@ var rn = ["tauri://created", "tauri://error"], an = class {
 		else return d(e, t);
 	}
 	async emitTo(e, t, n) {
-		if (rn.includes(t)) for (let e of this.listeners[t] || []) e({
+		if (sn.includes(t)) for (let e of this.listeners[t] || []) e({
 			event: t,
 			id: -1,
 			payload: n
 		});
-		else return ee(e, t, n);
+		else return f(e, t, n);
 	}
 	_handleTauriEvent(e, t) {
-		return rn.includes(e) ? (e in this.listeners ? this.listeners[e].push(t) : this.listeners[e] = [t], !0) : !1;
+		return sn.includes(e) ? (e in this.listeners ? this.listeners[e].push(t) : this.listeners[e] = [t], !0) : !1;
 	}
 	async position() {
-		return a("plugin:webview|webview_position", { label: this.label }).then((e) => new w(e));
+		return a("plugin:webview|webview_position", { label: this.label }).then((e) => new C(e));
 	}
 	async size() {
-		return a("plugin:webview|webview_size", { label: this.label }).then((e) => new S(e));
+		return a("plugin:webview|webview_size", { label: this.label }).then((e) => new x(e));
 	}
 	async close() {
 		return a("plugin:webview|webview_close", { label: this.label });
@@ -1522,13 +1522,13 @@ var rn = ["tauri://created", "tauri://error"], an = class {
 	async setSize(e) {
 		return a("plugin:webview|set_webview_size", {
 			label: this.label,
-			value: e instanceof C ? e : new C(e)
+			value: e instanceof S ? e : new S(e)
 		});
 	}
 	async setPosition(e) {
 		return a("plugin:webview|set_webview_position", {
 			label: this.label,
-			value: e instanceof T ? e : new T(e)
+			value: e instanceof w ? e : new w(e)
 		});
 	}
 	async setFocus() {
@@ -1574,7 +1574,7 @@ var rn = ["tauri://created", "tauri://error"], an = class {
 				payload: {
 					type: "enter",
 					paths: t.payload.paths,
-					position: new w(t.payload.position)
+					position: new C(t.payload.position)
 				}
 			});
 		}), n = await this.listen(s.DRAG_OVER, (t) => {
@@ -1582,7 +1582,7 @@ var rn = ["tauri://created", "tauri://error"], an = class {
 				...t,
 				payload: {
 					type: "over",
-					position: new w(t.payload.position)
+					position: new C(t.payload.position)
 				}
 			});
 		}), r = await this.listen(s.DRAG_DROP, (t) => {
@@ -1591,7 +1591,7 @@ var rn = ["tauri://created", "tauri://error"], an = class {
 				payload: {
 					type: "drop",
 					paths: t.payload.paths,
-					position: new w(t.payload.position)
+					position: new C(t.payload.position)
 				}
 			});
 		}), i = await this.listen(s.DRAG_LEAVE, (t) => {
@@ -1609,9 +1609,9 @@ var rn = ["tauri://created", "tauri://error"], an = class {
 			]);
 		};
 	}
-}, O = class e {
+}, ln = class e {
 	static getCurrent() {
-		let t = ie;
+		let t = re;
 		if (!t.__SLU_WIDGET) throw Error("The library is being used on a non Seelen UI environment");
 		return t.__SLU_WIDGET_INSTANCE ||= new e(t.__SLU_WIDGET);
 	}
@@ -1632,8 +1632,8 @@ var rn = ["tauri://created", "tauri://error"], an = class {
 		firstFocus: !0
 	};
 	constructor(e) {
-		this.def = e, this.webview = D(), this.window = Yt();
-		let [t, n] = sn(), r = new URLSearchParams(n), i = Object.freeze(Object.fromEntries(r));
+		this.def = e, this.webview = an(), this.window = Xt();
+		let [t, n] = dn(), r = new URLSearchParams(n), i = Object.freeze(Object.fromEntries(r));
 		this.id = t, this.decoded = Object.freeze({
 			label: `${t}${n ? `?${n}` : ""}`,
 			monitorId: i.monitorId || null,
@@ -1649,7 +1649,7 @@ var rn = ["tauri://created", "tauri://error"], an = class {
 	}
 	getDefaultConfig() {
 		let e = { enabled: !0 };
-		for (let t of this.def.settings) Object.assign(e, cn(t));
+		for (let t of this.def.settings) Object.assign(e, fn(t));
 		return e;
 	}
 	applyDesktopPreset() {}
@@ -1660,10 +1660,10 @@ var rn = ["tauri://created", "tauri://error"], an = class {
 		});
 	}
 	hideOnFocusLoss() {
-		let e = !1, t = Ct(() => {
+		let e = !1, t = St(() => {
 			this.hide();
 		}, 100);
-		te(f.GlobalFocusChanged, ({ payload: n }) => {
+		ee(p.GlobalFocusChanged, ({ payload: n }) => {
 			n.hwnd !== this.runtimeState.hwnd && n.ownerHwnd !== this.runtimeState.hwnd ? (e && t(), e = !1) : (e = !0, t.cancel());
 		});
 	}
@@ -1675,7 +1675,7 @@ var rn = ["tauri://created", "tauri://error"], an = class {
 			"height"
 		].map((t) => e.getItem(`${t}`));
 		if (n && r) {
-			let e = jt(await y.runExclusive((e) => ({
+			let e = At(await b.runExclusive((e) => ({
 				x: Number(n),
 				y: Number(r),
 				width: t ? e.width : Number(i),
@@ -1688,10 +1688,10 @@ var rn = ["tauri://created", "tauri://error"], an = class {
 				bottom: e.y + e.height
 			});
 		}
-		this.window.onMoved(Ct((t) => {
+		this.window.onMoved(St((t) => {
 			let { x: n, y: r } = t.payload;
 			e.setItem("x", n.toString()), e.setItem("y", r.toString()), console.info(`Widget position saved: ${n} ${r}`);
-		}, 500)), t || this.window.onResized(Ct((t) => {
+		}, 500)), t || this.window.onResized(St((t) => {
 			let { width: n, height: r } = t.payload;
 			e.setItem("width", n.toString()), e.setItem("height", r.toString()), console.info(`Widget size saved: ${n} ${r}`);
 		}, 500));
@@ -1705,33 +1705,33 @@ var rn = ["tauri://created", "tauri://error"], an = class {
 	async init(e = {}) {
 		if (this.runtimeState.initialized) console.warn("Widget already initialized");
 		else {
-			switch (this.runtimeState.initialized = !0, this.runtimeState.hwnd = await m(p.GetSelfWindowId), this.destroyOnHide = e.closeOnHide ?? this.def.lazy, e.normalizeDevicePixelRatio && await this.normalizeDevicePixelRatio(), await Dt(), await y.runExclusive(async (e) => {
+			switch (this.runtimeState.initialized = !0, this.runtimeState.hwnd = await h(m.GetSelfWindowId), this.destroyOnHide = e.closeOnHide ?? this.def.lazy, e.normalizeDevicePixelRatio && await this.normalizeDevicePixelRatio(), await Et(), await b.runExclusive(async (e) => {
 				await e.init(this);
-			}), e.autoSizeByContent && (this.autoSizer = new Mt(this, e.autoSizeByContent, e.autoSizeFitOnScreen ?? !0)), (e.saveAndRestoreLastRect ?? this.def.preset === _.Desktop) && await this.persistPositionAndSize(), (e.hideOnFocusLoss ?? this.def.preset === _.Popup) && this.hideOnFocusLoss(), this.def.preset) {
-				case _.None: break;
-				case _.Desktop:
+			}), e.autoSizeByContent && (this.autoSizer = new jt(this, e.autoSizeByContent, e.autoSizeFitOnScreen ?? !0)), (e.saveAndRestoreLastRect ?? this.def.preset === v.Desktop) && await this.persistPositionAndSize(), (e.hideOnFocusLoss ?? this.def.preset === v.Popup) && this.hideOnFocusLoss(), this.def.preset) {
+				case v.None: break;
+				case v.Desktop:
 					this.applyDesktopPreset();
 					break;
-				case _.Overlay:
+				case v.Overlay:
 					this.applyOverlayPreset();
 					break;
-				case _.Popup: this.applyPopupPreset();
+				case v.Popup: this.applyPopupPreset();
 			}
-			(e.useThemes ?? !0) && await Ft(), e.disableCssAnimations ?? !0 ? await Bt() : console.trace("Animations won't be disabled because widget configuration");
+			(e.useThemes ?? !0) && await It(), e.disableCssAnimations ?? !0 ? await Vt() : console.trace("Animations won't be disabled because widget configuration");
 		}
 	}
 	async ready(e = {}) {
 		let { show: t = !this.def.lazy } = e;
 		if (!this.runtimeState.initialized) throw Error("Widget was not initialized before ready");
-		this.runtimeState.ready ? console.warn("Widget is already ready") : (this.runtimeState.ready = !0, await this.autoSizer?.execute(), t && !await this.window.isVisible() && await this.show(), await m(p.SetCurrentWidgetStatus, { status: Ye.Ready }));
+		this.runtimeState.ready ? console.warn("Widget is already ready") : (this.runtimeState.ready = !0, await this.autoSizer?.execute(), t && !await this.window.isVisible() && await this.show(), await h(m.SetCurrentWidgetStatus, { status: Je.Ready }));
 	}
 	onTrigger(e) {
-		this.webview.listen(f.WidgetTriggered, ({ payload: t }) => {
+		this.webview.listen(p.WidgetTriggered, ({ payload: t }) => {
 			e(t);
 		});
 	}
 	async __unsafe_setPosition(e, t) {
-		await m(p.SetSelfPosition, { rect: {
+		await h(m.SetSelfPosition, { rect: {
 			left: Math.round(e.left),
 			top: Math.round(e.top),
 			right: Math.round(e.right),
@@ -1739,8 +1739,8 @@ var rn = ["tauri://created", "tauri://error"], an = class {
 		} }), t.x = e.left, t.y = e.top, t.width = e.right - e.left, t.height = e.bottom - e.top;
 	}
 	async adjustAndSetPosition(t, n, r, i) {
-		await y.runExclusive(async (a) => {
-			let o = At({
+		await b.runExclusive(async (a) => {
+			let o = kt({
 				frame: {
 					x: t,
 					y: n,
@@ -1759,30 +1759,30 @@ var rn = ["tauri://created", "tauri://error"], an = class {
 		});
 	}
 	async setPosition(e) {
-		await y.runExclusive(async (t) => {
+		await b.runExclusive(async (t) => {
 			await this.__unsafe_setPosition(e, t);
 		});
 	}
 	async show() {
-		on.cancel(), await this.window.show();
+		un.cancel(), await this.window.show();
 	}
 	async focus() {
-		this.runtimeState.firstFocus && (await D().setFocus(), this.runtimeState.firstFocus = !1), await m(p.RequestFocus, { hwnd: this.runtimeState.hwnd }).catch(() => {});
+		this.runtimeState.firstFocus && (await an().setFocus(), this.runtimeState.firstFocus = !1), await h(m.RequestFocus, { hwnd: this.runtimeState.hwnd }).catch(() => {});
 	}
 	hide() {
-		this.window.hide(), this.destroyOnHide && on();
+		this.window.hide(), this.destroyOnHide && un();
 	}
-}, on = Ct(() => {
-	O.self.window.close();
+}, un = St(() => {
+	ln.self.window.close();
 }, 3e4);
-function sn() {
-	let e = D().label, [t, n] = new TextDecoder().decode(_t(e)).split("?");
+function dn() {
+	let e = an().label, [t, n] = new TextDecoder().decode(gt(e)).split("?");
 	if (!t) throw Error("Missing widget id on webview label");
 	return [t, n];
 }
-function cn(e) {
+function fn(e) {
 	let t = {};
-	if ("group" in e) for (let n of e.group.items) Object.assign(t, cn(n));
+	if ("group" in e) for (let n of e.group.items) Object.assign(t, fn(n));
 	else {
 		let n = e;
 		"key" in n && "defaultValue" in n && (t[n.key] = n.defaultValue);
@@ -1790,30 +1790,30 @@ function cn(e) {
 	return t;
 }
 // node_modules/@seelen-ui/lib/esm/src/state/theme/mod.js
-var ln = class extends ne {
+var pn = class extends te {
 	static getAsync() {
-		return h(this, p.StateGetThemes);
+		return g(this, m.StateGetThemes);
 	}
 	static onChange(e) {
-		return re(e, this, f.StateThemesChanged);
+		return ne(e, this, p.StateThemesChanged);
 	}
 	applyToDocument(e, t) {
 		let n = [];
-		for (let t of this.asArray()) e.includes(t.id) && n.push(new un(t));
-		n.sort((t, n) => e.indexOf(t.id) - e.indexOf(n.id)), pn();
+		for (let t of this.asArray()) e.includes(t.id) && n.push(new mn(t));
+		n.sort((t, n) => e.indexOf(t.id) - e.indexOf(n.id)), _n();
 		for (let e of n) e.applyToDocument(t[e.id]);
 	}
-}, un = class {
+}, mn = class {
 	constructor(e) {
 		Object.assign(this, e);
 	}
 	forEachVariableDefinition(e) {
-		fn(this.settings, e);
+		gn(this.settings, e);
 	}
 	applyToDocument(e = {}) {
-		let t = O.self.id, n = "";
+		let t = ln.self.id, n = "";
 		this.forEachVariableDefinition((e) => {
-			dn(e.name) && (n += `
+			hn(e.name) && (n += `
         @property ${e.name} {
           syntax: "${e.syntax}";
           inherits: true;
@@ -1823,7 +1823,7 @@ var ln = class extends ne {
 		});
 		let r = "theme-" + this.id.toLowerCase().replaceAll("@", "").replaceAll(/[^a-zA-Z0-9\-\_]/g, "_");
 		n += `@layer ${r}-shared {\n${this.sharedStyles}\n}\n`;
-		let i = Object.entries(e).filter(([e, t]) => dn(e)).map(([e, t]) => `${e}: ${t || ""};`).join("\n");
+		let i = Object.entries(e).filter(([e, t]) => hn(e)).map(([e, t]) => `${e}: ${t || ""};`).join("\n");
 		n += `@layer ${r} {\n:root {${i}}\n${this.styles[t] ?? ""}\n}\n`, this.removeFromDocument();
 		let a = document.createElement("style");
 		a.id = this.id, a.textContent = n, a.setAttribute("data-source", "theme"), document.head.appendChild(a);
@@ -1832,123 +1832,432 @@ var ln = class extends ne {
 		document.getElementById(this.id)?.remove();
 	}
 };
-function dn(e) {
+function hn(e) {
 	return /^--[\w\d-]*$/.test(e);
 }
-function fn(e, t) {
-	for (let n of e) "group" in n ? fn(n.group.items, t) : t(n);
+function gn(e, t) {
+	for (let n of e) "group" in n ? gn(n.group.items, t) : t(n);
 }
-function pn() {
+function _n() {
 	let e = document.querySelectorAll("style[data-source=\"theme\"]");
 	for (let t of e) t instanceof HTMLStyleElement && t.remove();
 }
-// node_modules/@tauri-apps/api/app.js
-var mn;
-(function(e) {
-	e.Nsis = "nsis", e.Msi = "msi", e.Deb = "deb", e.Rpm = "rpm", e.AppImage = "appimage", e.App = "app";
-})(mn ||= {});
-// node_modules/@tauri-apps/api/menu/base.js
-var hn;
-(function(e) {
-	e.Add = "Add", e.Advanced = "Advanced", e.Bluetooth = "Bluetooth", e.Bookmarks = "Bookmarks", e.Caution = "Caution", e.ColorPanel = "ColorPanel", e.ColumnView = "ColumnView", e.Computer = "Computer", e.EnterFullScreen = "EnterFullScreen", e.Everyone = "Everyone", e.ExitFullScreen = "ExitFullScreen", e.FlowView = "FlowView", e.Folder = "Folder", e.FolderBurnable = "FolderBurnable", e.FolderSmart = "FolderSmart", e.FollowLinkFreestanding = "FollowLinkFreestanding", e.FontPanel = "FontPanel", e.GoLeft = "GoLeft", e.GoRight = "GoRight", e.Home = "Home", e.IChatTheater = "IChatTheater", e.IconView = "IconView", e.Info = "Info", e.InvalidDataFreestanding = "InvalidDataFreestanding", e.LeftFacingTriangle = "LeftFacingTriangle", e.ListView = "ListView", e.LockLocked = "LockLocked", e.LockUnlocked = "LockUnlocked", e.MenuMixedState = "MenuMixedState", e.MenuOnState = "MenuOnState", e.MobileMe = "MobileMe", e.MultipleDocuments = "MultipleDocuments", e.Network = "Network", e.Path = "Path", e.PreferencesGeneral = "PreferencesGeneral", e.QuickLook = "QuickLook", e.RefreshFreestanding = "RefreshFreestanding", e.Refresh = "Refresh", e.Remove = "Remove", e.RevealFreestanding = "RevealFreestanding", e.RightFacingTriangle = "RightFacingTriangle", e.Share = "Share", e.Slideshow = "Slideshow", e.SmartBadge = "SmartBadge", e.StatusAvailable = "StatusAvailable", e.StatusNone = "StatusNone", e.StatusPartiallyAvailable = "StatusPartiallyAvailable", e.StatusUnavailable = "StatusUnavailable", e.StopProgressFreestanding = "StopProgressFreestanding", e.StopProgress = "StopProgress", e.TrashEmpty = "TrashEmpty", e.TrashFull = "TrashFull", e.User = "User", e.UserAccounts = "UserAccounts", e.UserGroup = "UserGroup", e.UserGuest = "UserGuest";
-})(hn ||= {});
-// node_modules/@tauri-apps/api/path.js
-var gn;
-(function(e) {
-	e[e.Audio = 1] = "Audio", e[e.Cache = 2] = "Cache", e[e.Config = 3] = "Config", e[e.Data = 4] = "Data", e[e.LocalData = 5] = "LocalData", e[e.Document = 6] = "Document", e[e.Download = 7] = "Download", e[e.Picture = 8] = "Picture", e[e.Public = 9] = "Public", e[e.Video = 10] = "Video", e[e.Resource = 11] = "Resource", e[e.Temp = 12] = "Temp", e[e.AppConfig = 13] = "AppConfig", e[e.AppData = 14] = "AppData", e[e.AppLocalData = 15] = "AppLocalData", e[e.AppCache = 16] = "AppCache", e[e.AppLog = 17] = "AppLog", e[e.Desktop = 18] = "Desktop", e[e.Executable = 19] = "Executable", e[e.Font = 20] = "Font", e[e.Home = 21] = "Home", e[e.Runtime = 22] = "Runtime", e[e.Template = 23] = "Template";
-})(gn ||= {});
-// node_modules/@tauri-apps/api/webviewWindow.js
-function _n() {
-	return new yn(D().label, { skip: !0 });
+// node_modules/@seelen-ui/lib/esm/src/system_state/monitors.js
+var vn = class extends te {
+	static getAsync() {
+		return g(this, m.SystemGetMonitors);
+	}
+	static onChange(e) {
+		return ne(e, this, p.SystemMonitorsChanged);
+	}
+}, yn = [
+	"hidden",
+	"compact",
+	"preview",
+	"expanded"
+], bn = [
+	"compact",
+	"preview",
+	"expanded"
+];
+function xn(e) {
+	let t = e?.pinned === !0, n = t && e?.state === "expanded" ? "expanded" : "compact";
+	return {
+		state: n,
+		source: n === "expanded" ? "user" : null,
+		pinned: t
+	};
 }
-async function vn() {
-	return a("plugin:window|get_all_windows").then((e) => e.map((e) => new yn(e, { skip: !0 })));
+function Sn(e) {
+	return {
+		pinned: e.pinned,
+		state: e.pinned && e.state === "expanded" ? "expanded" : "compact"
+	};
 }
-var yn = class e {
-	constructor(e, t = {}) {
-		this.label = e, this.listeners = Object.create(null), t?.skip || a("plugin:webview|create_webview_window", { options: {
-			...t,
-			parent: typeof t.parent == "string" ? t.parent : t.parent?.label,
-			label: e
-		} }).then(async () => this.emit("tauri://created")).catch(async (e) => this.emit("tauri://error", e));
+function T(e, t, n = "user", r = {}) {
+	let i = {
+		...e,
+		...r,
+		state: t,
+		source: t === "compact" || t === "hidden" ? null : n
+	};
+	return i.state === e.state && i.source === e.source && i.pinned === e.pinned ? e : i;
+}
+function Cn(e, t, n = {}) {
+	let { state: r, source: i, pinned: a } = e;
+	switch (t) {
+		case "hover-open": return r === "compact" && n.hoverPeek !== !1 ? T(e, "preview", "hover") : e;
+		case "hover-close": return r === "preview" && i !== "user" ? T(e, "compact") : e;
+		case "pill": return r === "expanded" || r === "hidden" ? T(e, "compact") : T(e, "expanded", "user");
+		case "open": return T(e, "expanded", "user");
+		case "outside": return r === "expanded" && a ? e : r === "expanded" || r === "preview" ? T(e, "compact") : e;
+		case "escape": return r === "expanded" || r === "preview" ? T(e, "compact") : r === "compact" ? T(e, "hidden", null, { pinned: !1 }) : e;
+		case "hotkey": return r === "expanded" ? T(e, "compact") : T(e, "expanded", "user");
+		case "hide": return T(e, "hidden", null, { pinned: !1 });
+		case "reveal": return r === "hidden" ? T(e, "compact") : e;
+		case "announce": return r === "compact" ? T(e, "preview", "announce") : e;
+		case "announce-end": return r === "preview" && i === "announce" ? T(e, "compact") : e;
+		case "watched": return r === "preview" && i === "announce" ? T(e, "preview", "hover") : e;
+		case "pin": return a ? {
+			...e,
+			pinned: !1
+		} : T(e, "expanded", "user", { pinned: !0 });
+		case "step-up":
+		case "step-down": {
+			if (r === "hidden") return t === "step-down" ? T(e, "compact") : e;
+			let n = bn.indexOf(r) + (t === "step-down" ? 1 : -1);
+			return n < 0 || n >= bn.length ? e : T(e, bn[n], "user");
+		}
+		default: return e;
 	}
-	static async getByLabel(t) {
-		let n = (await vn()).find((e) => e.label === t) ?? null;
-		return n ? new e(n.label, { skip: !0 }) : null;
+}
+function wn(e) {
+	return yn.indexOf(e) - 1;
+}
+// src/placement.js
+var Tn = [
+	"top",
+	"bottom",
+	"left",
+	"right",
+	"free"
+], En = Object.freeze({
+	edge: "top",
+	offset: .5,
+	gap: 12,
+	monitorId: null,
+	anchorX: .5,
+	anchorY: .12
+}), Dn = (e, t, n) => Math.min(n, Math.max(t, e)), On = (e, t) => Number.isFinite(e) ? Dn(e, 0, 1) : t;
+function kn(e) {
+	let t = e && typeof e == "object" ? e : {}, n = Number(t.gap);
+	return {
+		edge: Tn.includes(t.edge) ? t.edge : En.edge,
+		offset: On(Number(t.offset), En.offset),
+		gap: Number.isFinite(n) ? Dn(Math.round(n), 0, 200) : En.gap,
+		monitorId: typeof t.monitorId == "string" && t.monitorId ? t.monitorId : null,
+		anchorX: On(Number(t.anchorX), En.anchorX),
+		anchorY: On(Number(t.anchorY), En.anchorY)
+	};
+}
+function An(e) {
+	let t = e?.rect;
+	return t && [
+		t.left,
+		t.top,
+		t.right,
+		t.bottom
+	].every(Number.isFinite) && t.right > t.left && t.bottom > t.top;
+}
+function jn(e, t) {
+	let n = (Array.isArray(e) ? e : []).filter(An);
+	return n.find((e) => t && e.id === t) || n.find((e) => e.isPrimary) || n[0] || null;
+}
+function Mn(e, t) {
+	let n = (Array.isArray(e) ? e : []).filter(An);
+	return n.length < 2 ? null : n[(n.findIndex((e) => e.id === t) + 1) % n.length];
+}
+function Nn(e) {
+	return e.edge === "free" ? e.anchorY > .55 ? "up" : "down" : {
+		top: "down",
+		bottom: "up",
+		left: "right",
+		right: "left"
+	}[e.edge];
+}
+function Pn(e, t, n, r = n) {
+	let i = kn(e), a = t.rect, o = Number.isFinite(t.scaleFactor) && t.scaleFactor > 0 ? t.scaleFactor : 1, s = a.right - a.left, c = a.bottom - a.top, l = Math.min(Math.round(n.width * o), s), u = Math.min(Math.round(n.height * o), c), d = i.gap * o, f, p;
+	switch (i.edge) {
+		case "top":
+			f = a.left + i.offset * s - l / 2, p = a.top + d;
+			break;
+		case "bottom":
+			f = a.left + i.offset * s - l / 2, p = a.bottom - d - 48 * o - u;
+			break;
+		case "left":
+			f = a.left + d, p = a.top + i.offset * c - u / 2;
+			break;
+		case "right":
+			f = a.right - d - l, p = a.top + i.offset * c - u / 2;
+			break;
+		default: {
+			let e = Math.round(r.height * o), t = a.top + i.anchorY * c - e / 2;
+			f = a.left + i.anchorX * s - l / 2, p = Nn(i) === "up" ? t + e - u : t;
+		}
 	}
-	static getCurrent() {
-		return _n();
-	}
-	static async getAll() {
-		return vn();
-	}
-	async listen(e, t) {
-		return this._handleTauriEvent(e, t) ? () => {
-			let n = this.listeners[e];
-			n.splice(n.indexOf(t), 1);
-		} : l(e, t, { target: {
-			kind: "WebviewWindow",
-			label: this.label
-		} });
-	}
-	async once(e, t) {
-		return this._handleTauriEvent(e, t) ? () => {
-			let n = this.listeners[e];
-			n.splice(n.indexOf(t), 1);
-		} : u(e, t, { target: {
-			kind: "WebviewWindow",
-			label: this.label
-		} });
-	}
-	async setBackgroundColor(e) {
-		return a("plugin:window|set_background_color", {
-			label: this.label,
-			value: e
-		}).then(() => a("plugin:webview|set_webview_background_color", {
-			label: this.label,
-			value: e
-		}));
-	}
-};
-bn(yn, [E, an]);
-function bn(e, t) {
-	(Array.isArray(t) ? t : [t]).forEach((t) => {
-		Object.getOwnPropertyNames(t.prototype).forEach((n) => {
-			typeof e.prototype == "object" && e.prototype && n in e.prototype || Object.defineProperty(e.prototype, n, Object.getOwnPropertyDescriptor(t.prototype, n) ?? Object.create(null));
-		});
+	return f = Math.round(Dn(f, a.left, a.right - l)), p = Math.round(Dn(p, a.top, a.bottom - u)), {
+		left: f,
+		top: p,
+		right: f + l,
+		bottom: p + u
+	};
+}
+function Fn(e, t, n) {
+	return (Array.isArray(e) ? e : []).filter(An).find((e) => t >= e.rect.left && t < e.rect.right && n >= e.rect.top && n < e.rect.bottom) || null;
+}
+function In(e, t, n, r) {
+	let i = n.x + r.width / 2, a = n.y + r.height / 2, o = Fn(t, i, a) || jn(t, e.monitorId);
+	if (!o) return kn(e);
+	let s = o.rect;
+	return kn({
+		...e,
+		edge: "free",
+		monitorId: o.id,
+		anchorX: (i - s.left) / (s.right - s.left),
+		anchorY: (a - s.top) / (s.bottom - s.top)
 	});
 }
-// index.js
-var xn = "2.0.0", k = (e) => document.getElementById(e), A = "https://em-vs-study-hub.vercel.app", Sn = "studyhub-seelen-snapshot-v1", Cn = "studyhub-seelen-timer-v1", wn = "studyhub-seelen-ui-state-v2", Tn = "studyhub-seelen-announced-v1", j = {
+function Ln(e, t) {
+	return !!(e && t) && e.left === t.left && e.top === t.top && e.right === t.right && e.bottom === t.bottom;
+}
+// src/content.js
+var E = {
 	focus: 1500,
 	break: 300
-}, En = [
+}, Rn = [
 	"today",
 	"deadlines",
 	"checklist",
 	"focus",
 	"exam"
-], M = {
-	sections: {
+], zn = [
+	"auto",
+	"focus",
+	"exam",
+	"tasks"
+], D = Object.freeze({
+	sections: Object.freeze({
 		today: !0,
 		deadlines: !0,
 		checklist: !0,
 		focus: !0,
 		exam: !0
-	},
-	accent: "#6366f1",
+	}),
+	accent: "#3987f6",
 	refreshMinutes: 1,
 	staleHours: 24,
 	hoverPeek: !0,
-	autoPeek: !0
-}, Dn = 360, On = 220, kn = 450, An = 6e3, N = null;
-try {
-	N = O.self;
-} catch {
-	N = null;
+	autoPeek: !0,
+	pillPin: "auto"
+}), Bn = (e, t = 120) => typeof e == "string" ? e.slice(0, t) : "", O = (e) => Number.isFinite(e) ? e : null, Vn = (e) => typeof e == "string" && e.length <= 120 ? e : null;
+function Hn(e) {
+	return !e || typeof e != "object" ? null : {
+		id: Vn(e.id),
+		kind: e.kind === "exam" ? "exam" : "homework",
+		title: Bn(e.title) || "Ohne Titel",
+		date: /^\d{4}-\d{2}-\d{2}$/.test(e.date || "") ? e.date : null,
+		days: O(e.days),
+		overdue: e.overdue === !0
+	};
 }
-var P = !!N, jn = A, F = null, I = Hn(), Mn = null, Nn = null, Pn = null, Fn = !1, In = 0, Ln = null, L = !1, Rn = null;
-function zn(e, t) {
+function Un(e) {
+	return !e || typeof e != "object" || !Vn(e.id) ? null : {
+		id: e.id,
+		text: Bn(e.text) || "Ohne Titel",
+		checked: e.checked === !0,
+		kind: e.kind === "homework" ? "homework" : "custom"
+	};
+}
+function Wn(e) {
+	let t = e && typeof e == "object" ? e : {}, n = {};
+	for (let e of Rn) n[e] = typeof t.sections?.[e] == "boolean" ? t.sections[e] : D.sections[e];
+	return {
+		sections: n,
+		accent: /^#[0-9a-f]{6}$/i.test(t.accent || "") ? t.accent : D.accent,
+		refreshMinutes: [
+			1,
+			5,
+			15
+		].includes(t.refreshMinutes) ? t.refreshMinutes : D.refreshMinutes,
+		staleHours: [
+			6,
+			12,
+			24,
+			48
+		].includes(t.staleHours) ? t.staleHours : D.staleHours,
+		hoverPeek: typeof t.hoverPeek == "boolean" ? t.hoverPeek : D.hoverPeek,
+		autoPeek: typeof t.autoPeek == "boolean" ? t.autoPeek : D.autoPeek,
+		pillPin: zn.includes(t.pillPin) ? t.pillPin : D.pillPin
+	};
+}
+function Gn(e) {
+	return !e || typeof e != "object" ? null : {
+		phase: e.phase === "work" ? "work" : e.phase ? "break" : null,
+		status: [
+			"running",
+			"paused",
+			"workDone",
+			"breakDone"
+		].includes(e.status) ? e.status : "idle",
+		endsAt: O(e.endsAt),
+		remainingMs: O(e.remainingMs),
+		durationMs: O(e.durationMs),
+		minutesToday: Math.max(0, Math.round(O(e.minutesToday) || 0)),
+		task: Bn(e.task) || null
+	};
+}
+var Kn = "Das sind keine Study-Hub-Daten. In Study Hub auf «Daten kopieren» klicken.";
+function qn(e) {
+	let t = Date.parse(e?.generatedAt);
+	if (!e || e.version !== 1 || !Number.isFinite(t) || !Array.isArray(e.deadlines) || !Number.isFinite(e.openHomeworkCount)) throw Error(Kn);
+	let n = e.checklist && typeof e.checklist == "object" ? e.checklist : null, r = n ? {
+		done: Math.max(0, Math.floor(O(n.done) || 0)),
+		total: Math.max(0, Math.floor(O(n.total) || 0)),
+		items: Array.isArray(n.items) ? n.items.slice(0, 8).map(Un).filter(Boolean) : null
+	} : null;
+	return {
+		version: 1,
+		generatedAt: new Date(t).toISOString(),
+		startHere: Hn(e.startHere),
+		nextExam: Hn(e.nextExam),
+		openHomeworkCount: Math.max(0, Math.floor(e.openHomeworkCount)),
+		deadlines: e.deadlines.slice(0, 3).map(Hn).filter(Boolean),
+		today: Array.isArray(e.today) ? e.today.slice(0, 5).map(Hn).filter(Boolean) : null,
+		checklist: r,
+		focus: Gn(e.focus),
+		display: Wn(e.display)
+	};
+}
+function Jn(e = /* @__PURE__ */ new Date()) {
+	let t = (e) => String(e).padStart(2, "0");
+	return e.getFullYear() + "-" + t(e.getMonth() + 1) + "-" + t(e.getDate());
+}
+function k(e, t = /* @__PURE__ */ new Date()) {
+	if (e?.date) {
+		let [n, r, i] = e.date.split("-").map(Number), a = new Date(n, r - 1, i), o = new Date(t.getFullYear(), t.getMonth(), t.getDate());
+		return Math.round((a - o) / 864e5);
+	}
+	return e?.days ?? null;
+}
+function Yn(e) {
+	return e == null ? "ohne Datum" : e < -1 ? Math.abs(e) + " Tage überfällig" : e === -1 ? "seit gestern" : e === 0 ? "heute" : e === 1 ? "morgen" : "in " + e + " Tagen";
+}
+function Xn(e) {
+	return e == null ? "" : e < 0 ? "!" : e === 0 ? "heute" : e + "T";
+}
+function Zn(e) {
+	let t = Math.max(0, Math.floor(e));
+	return String(Math.floor(t / 60)).padStart(2, "0") + ":" + String(t % 60).padStart(2, "0");
+}
+function A(e, t = Date.now()) {
+	let n = e?.focus;
+	if (!n || n.status !== "running" || !n.endsAt) return null;
+	let r = Math.ceil((n.endsAt - t) / 1e3);
+	return r > 0 ? {
+		...n,
+		remaining: r
+	} : null;
+}
+function Qn(e, t = /* @__PURE__ */ new Date()) {
+	return e?.today ?? (e?.deadlines || []).filter((e) => e.kind === "homework" && (k(e, t) ?? 1) <= 0);
+}
+function $n(e, t = {}) {
+	let n = e?.checklist?.items;
+	return n ? n.map((e) => {
+		let n = Object.hasOwn(t, e.id) ? t[e.id] : e.checked;
+		return {
+			...e,
+			checked: n,
+			pending: n !== e.checked
+		};
+	}) : null;
+}
+function er(e, t = {}) {
+	return (e?.checklist?.items || []).filter((e) => Object.hasOwn(t, e.id) && t[e.id] !== e.checked).map((e) => ({
+		id: e.id,
+		checked: t[e.id]
+	}));
+}
+function tr(e) {
+	let t = e.map((e) => encodeURIComponent(e.id) + "~" + +!!e.checked).join(",");
+	return "/?widget-check=" + encodeURIComponent(t);
+}
+function nr({ snapshot: e, timer: t, pin: n = "auto", now: r = /* @__PURE__ */ new Date() }) {
+	let i = A(e, r.getTime());
+	if (i || t?.running) {
+		let n = i ? i.remaining : t.remaining, r = i ? i.phase !== "work" : t.mode === "break", a = i?.task || e?.focus?.task;
+		return {
+			tone: "live",
+			text: r ? "Pause" : a || "Fokus",
+			side: Zn(n),
+			short: Zn(n)
+		};
+	}
+	if (!e) return {
+		tone: "muted",
+		text: "Study Hub",
+		side: "Strg+V",
+		short: "SH"
+	};
+	let a = e.nextExam, o = a ? k(a, r) : null, s = Qn(e, r), c = s.filter((e) => (k(e, r) ?? 0) < 0), l = e.checklist, u = l && l.total ? l.total - l.done : s.length;
+	if (n === "focus") {
+		let e = t || {
+			mode: "focus",
+			remaining: E.focus
+		};
+		return {
+			tone: "calm",
+			text: e.mode === "break" ? "Pause bereit" : "Fokus bereit",
+			side: Zn(e.remaining),
+			short: Zn(e.remaining)
+		};
+	}
+	return n === "exam" ? a && o !== null && o >= 0 ? {
+		tone: o <= 3 ? "soon" : "calm",
+		text: a.title,
+		side: o === 0 ? "heute" : Yn(o),
+		short: Xn(o)
+	} : {
+		tone: "done",
+		text: "Keine Prüfung geplant",
+		side: "",
+		short: "–"
+	} : n === "tasks" ? c.length ? {
+		tone: "warn",
+		text: e.openHomeworkCount + " offen",
+		side: c.length + " überfällig",
+		short: String(e.openHomeworkCount)
+	} : {
+		tone: u ? "calm" : "done",
+		text: e.openHomeworkCount + " offen",
+		side: l && l.total ? l.done + "/" + l.total + " heute" : "",
+		short: String(e.openHomeworkCount)
+	} : c.length ? {
+		tone: "warn",
+		text: c.length > 1 ? c.length + " überfällig" : c[0].title,
+		side: c.length > 1 ? "" : "überfällig",
+		short: "!" + c.length
+	} : a && o !== null && o >= 0 && o <= 3 ? {
+		tone: "soon",
+		text: a.title,
+		side: o === 0 ? "Prüfung heute" : "Prüfung " + Yn(o),
+		short: Xn(o)
+	} : s.length ? {
+		tone: "soon",
+		text: s.length > 1 ? s.length + " heute fällig" : s[0].title,
+		side: s.length > 1 ? "" : "heute",
+		short: String(s.length)
+	} : u > 0 ? {
+		tone: "calm",
+		text: u === 1 ? "1 Punkt offen" : u + " Punkte offen",
+		side: "heute",
+		short: String(u)
+	} : {
+		tone: "idle",
+		text: "Study Hub",
+		side: "",
+		short: "SH"
+	};
+}
+// index.js
+var rr = "3.0.0", j = (e) => document.getElementById(e), ir = "https://em-vs-study-hub.vercel.app", ar = "studyhub-seelen-snapshot-v1", or = "studyhub-seelen-timer-v1", sr = "studyhub-seelen-ui-state-v3", cr = "studyhub-seelen-announced-v1", lr = "studyhub-seelen-place-v1", ur = "studyhub-seelen-pending-v1", dr = 340, fr = 40, pr = 168, mr = 300, hr = 44, gr = 104, _r = 56, vr = 6, yr = 220, br = 450, xr = 160, Sr = 6e3, Cr = 4, M = null;
+try {
+	M = ln.self;
+} catch {
+	M = null;
+}
+var N = !!M, wr = ir, P = null, F = jr(), I = {}, Tr = null, Er = null, Dr = null, Or = !1, L = !1, kr = null;
+function R(e, t) {
 	try {
 		let n = localStorage.getItem(e);
 		return n ? JSON.parse(n) : t;
@@ -1956,28 +2265,28 @@ function zn(e, t) {
 		return t;
 	}
 }
-function Bn(e, t) {
-	try {
+function z(e, t) {
+	if (N || e === ar) try {
 		localStorage.setItem(e, JSON.stringify(t));
 	} catch (t) {
 		console.warn("[StudyHub] could not save", e, t);
 	}
 }
-function Vn() {
+function Ar() {
 	try {
-		let e = zn(Sn, null);
+		let e = R(ar, null);
 		return e ? qn(e) : null;
 	} catch {
 		return null;
 	}
 }
-function Hn() {
+function jr() {
 	let e = {
 		mode: "focus",
-		remaining: j.focus,
+		remaining: E.focus,
 		running: !1,
 		endsAt: null
-	}, t = zn(Cn, null);
+	}, t = R(or, null);
 	if (!t || !["focus", "break"].includes(t.mode)) return e;
 	let n = Number(t.endsAt);
 	if (t.running === !0 && Number.isFinite(n)) {
@@ -1991,12 +2300,12 @@ function Hn() {
 		let r = t.mode === "focus" ? "break" : "focus";
 		return {
 			mode: r,
-			remaining: j[r],
+			remaining: E[r],
 			running: !1,
 			endsAt: null
 		};
 	}
-	let r = j[t.mode], i = Number.isFinite(t.remaining) ? Math.min(r, Math.max(0, Math.floor(t.remaining))) : r;
+	let r = E[t.mode], i = Number.isFinite(t.remaining) ? Math.min(r, Math.max(0, Math.floor(t.remaining))) : r;
 	return {
 		mode: t.mode,
 		remaining: i,
@@ -2004,518 +2313,562 @@ function Hn() {
 		endsAt: null
 	};
 }
-var Un = (e, t = 120) => typeof e == "string" ? e.slice(0, t) : "", R = (e) => Number.isFinite(e) ? e : null;
-function Wn(e) {
-	return !e || typeof e != "object" ? null : {
-		kind: e.kind === "exam" ? "exam" : "homework",
-		title: Un(e.title) || "Ohne Titel",
-		date: /^\d{4}-\d{2}-\d{2}$/.test(e.date || "") ? e.date : null,
-		days: R(e.days),
-		overdue: e.overdue === !0
-	};
+function Mr() {
+	let e = R(ur, null);
+	return !e || typeof e != "object" ? {} : Object.fromEntries(Object.entries(e).filter(([, e]) => typeof e == "boolean"));
 }
-function Gn(e) {
-	let t = e && typeof e == "object" ? e : {}, n = {};
-	for (let e of En) n[e] = typeof t.sections?.[e] == "boolean" ? t.sections[e] : M.sections[e];
-	return {
-		sections: n,
-		accent: /^#[0-9a-f]{6}$/i.test(t.accent || "") ? t.accent : M.accent,
-		refreshMinutes: [
-			1,
-			5,
-			15
-		].includes(t.refreshMinutes) ? t.refreshMinutes : M.refreshMinutes,
-		staleHours: [
-			6,
-			12,
-			24,
-			48
-		].includes(t.staleHours) ? t.staleHours : M.staleHours,
-		hoverPeek: typeof t.hoverPeek == "boolean" ? t.hoverPeek : M.hoverPeek,
-		autoPeek: typeof t.autoPeek == "boolean" ? t.autoPeek : M.autoPeek
-	};
+function Nr() {
+	let e = P?.checklist?.items || [], t = {};
+	for (let [n, r] of Object.entries(I)) {
+		let i = e.find((e) => e.id === n);
+		i && i.checked !== r && (t[n] = r);
+	}
+	I = t, z(ur, I);
 }
-function Kn(e) {
-	return !e || typeof e != "object" ? null : {
-		phase: e.phase === "work" ? "work" : e.phase ? "break" : null,
-		status: [
-			"running",
-			"paused",
-			"workDone",
-			"breakDone"
-		].includes(e.status) ? e.status : "idle",
-		endsAt: R(e.endsAt),
-		remainingMs: R(e.remainingMs),
-		durationMs: R(e.durationMs),
-		minutesToday: Math.max(0, Math.round(R(e.minutesToday) || 0)),
-		task: Un(e.task) || null
-	};
+function Pr(e, t) {
+	return P = qn(typeof e == "string" ? JSON.parse(e) : e), kr = null, z(ar, P), Nr(), hi(), Ei(), A(P) && $(), t && G("Daten übernommen (Stand " + Ir(P.generatedAt) + ")."), P;
 }
-function qn(e) {
-	let t = Date.parse(e?.generatedAt);
-	if (!e || e.version !== 1 || !Number.isFinite(t) || !Array.isArray(e.deadlines) || !Number.isFinite(e.openHomeworkCount)) throw Error("Das sind keine Study-Hub-Daten. In Study Hub auf «Daten kopieren» klicken.");
-	let n = e.checklist && typeof e.checklist == "object" ? {
-		done: Math.max(0, Math.floor(R(e.checklist.done) || 0)),
-		total: Math.max(0, Math.floor(R(e.checklist.total) || 0))
-	} : null;
-	return {
-		version: 1,
-		generatedAt: new Date(t).toISOString(),
-		startHere: Wn(e.startHere),
-		nextExam: Wn(e.nextExam),
-		openHomeworkCount: Math.max(0, Math.floor(e.openHomeworkCount)),
-		deadlines: e.deadlines.slice(0, 3).map(Wn).filter(Boolean),
-		today: Array.isArray(e.today) ? e.today.slice(0, 5).map(Wn).filter(Boolean) : null,
-		checklist: n,
-		focus: Kn(e.focus),
-		display: Gn(e.display)
-	};
-}
-function Jn(e, t) {
-	let n = qn(typeof e == "string" ? JSON.parse(e) : e);
-	return F = n, Rn = null, Bn(Sn, n), br(), Ar(), X() && $(), t && q("Daten übernommen (Stand " + Zn(n.generatedAt) + ")."), n;
-}
-var Yn = new Intl.DateTimeFormat("de-CH", {
+var Fr = new Intl.DateTimeFormat("de-CH", {
 	weekday: "short",
 	day: "numeric",
 	month: "short"
 });
-function Xn(e = /* @__PURE__ */ new Date()) {
-	let t = (e) => String(e).padStart(2, "0");
-	return e.getFullYear() + "-" + t(e.getMonth() + 1) + "-" + t(e.getDate());
-}
-function z(e) {
-	if (e?.date) {
-		let [t, n, r] = e.date.split("-").map(Number), i = new Date(t, n - 1, r), [a, o, s] = Xn().split("-").map(Number);
-		return Math.round((i - new Date(a, o - 1, s)) / 864e5);
-	}
-	return e?.days ?? null;
-}
-function B(e) {
-	return e == null ? "ohne Datum" : e < -1 ? Math.abs(e) + " Tage überfällig" : e === -1 ? "seit gestern" : e === 0 ? "heute" : e === 1 ? "morgen" : "in " + e + " Tagen";
-}
-function Zn(e) {
+function Ir(e) {
 	return new Date(e).toLocaleTimeString("de-CH", {
 		hour: "2-digit",
 		minute: "2-digit"
 	});
 }
-function Qn(e) {
-	let t = Math.max(0, Math.floor(e));
-	return String(Math.floor(t / 60)).padStart(2, "0") + ":" + String(t % 60).padStart(2, "0");
+function B() {
+	return P?.display || Wn(null);
 }
-var V = [
-	"compact",
-	"mini",
-	"full"
-], H = {
-	state: "compact",
-	source: null,
-	pinned: !1
-}, U = {
-	hoverOpen: 0,
-	hoverClose: 0,
-	announce: 0
-}, $n = !1, er = 0;
-function tr() {
-	let e = zn(wn, null);
-	H.pinned = e?.pinned === !0, H.state = H.pinned && e?.state === "full" ? "full" : "compact", H.source = H.state === "full" ? "user" : null;
+function Lr() {
+	return P ? (Date.now() - Date.parse(P.generatedAt)) / 36e5 >= B().staleHours : !1;
 }
-function nr() {
-	P && Bn(wn, {
-		pinned: H.pinned,
-		state: H.state === "full" ? "full" : "compact"
-	});
-}
-function W(e) {
-	clearTimeout(U[e]), U[e] = 0;
-}
-function rr() {
-	for (let e of Object.keys(U)) W(e);
-}
-function G(e, t = "user") {
-	if (!V.includes(e)) return;
-	rr();
-	let n = H.state;
-	H.state = e, H.source = e === "compact" ? null : t, n === e ? K() : (K(), nr(), J());
-}
-function K() {
-	let e = k("sh");
-	e.dataset.state = H.state, e.dataset.source = H.source || "", e.classList.toggle("pinned", H.pinned);
-	let t = V.indexOf(H.state);
-	k("peek").inert = t < 1, k("panel").inert = t < 2, k("peek").setAttribute("aria-hidden", String(t < 1)), k("panel").setAttribute("aria-hidden", String(t < 2)), k("pill").setAttribute("aria-expanded", String(t > 0)), k("pin").setAttribute("aria-pressed", String(H.pinned)), k("pin").querySelector("span").textContent = H.pinned ? "Angeheftet" : "Anheften";
-	let n = document.activeElement;
-	n && n !== document.body && (k("peek").inert && k("peek").contains(n) || k("panel").inert && k("panel").contains(n)) && k("pill").focus({ preventScroll: !0 });
-}
-function ir(e) {
-	G(V[Math.max(0, Math.min(2, V.indexOf(H.state) + e))], "user");
-}
-function ar() {
-	return H.state !== "compact" && (G("compact"), !0);
-}
-function or() {
-	H.state === "full" && H.pinned || H.state !== "compact" && G("compact");
-}
-function q(e, t = !1) {
-	e && Q(e, t), H.state === "compact" && (G("mini", "announce"), U.announce = setTimeout(() => {
-		H.state === "mini" && H.source === "announce" && !sr() && G("compact");
-	}, An));
-}
-function sr() {
-	try {
-		return k("island").matches(":hover");
-	} catch {
-		return !1;
-	}
-}
-k("island").addEventListener("pointerenter", (e) => {
-	e.pointerType !== "touch" && (W("hoverClose"), H.state === "mini" && H.source === "announce" ? (W("announce"), H.source = "hover", K()) : H.state === "compact" && !$n && Y().hoverPeek && (W("hoverOpen"), U.hoverOpen = setTimeout(() => {
-		H.state === "compact" && sr() && G("mini", "hover");
-	}, On)));
-}), k("island").addEventListener("pointerleave", () => {
-	$n = !1, W("hoverOpen"), H.state === "mini" && (H.source === "hover" || H.source === "announce") && (W("hoverClose"), U.hoverClose = setTimeout(() => {
-		H.state === "mini" && H.source !== "user" && G("compact");
-	}, kn));
-}), k("pill").addEventListener("click", () => {
-	H.state === "full" ? (G("compact"), $n = !0) : G("full", "user");
-}), k("peek").addEventListener("click", (e) => {
-	H.state !== "mini" || e.target.closest("button, a, label, textarea, input") || G("full", "user");
-}), document.addEventListener("pointerdown", (e) => {
-	k("island").contains(e.target) || or();
-}), window.addEventListener("blur", () => {
-	L || ($n = !1, or());
-}), window.addEventListener("focus", () => {
-	setTimeout(() => {
-		L = !1;
-	}, 300);
-});
-var cr = {
-	f: () => Er(),
-	o: () => Sr(),
-	p: () => lr()
-};
-document.addEventListener("keydown", (e) => {
-	let t = e.target.closest?.("textarea, input");
-	if (e.key === "Escape") {
-		if (t && e.target.id === "paste-box") {
-			kr(), e.preventDefault();
-			return;
-		}
-		ar() && e.preventDefault();
-		return;
-	}
-	if (t || e.altKey || e.ctrlKey || e.metaKey) return;
-	if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-		if (e.target !== k("pill")) return;
-		e.preventDefault(), ir(e.key === "ArrowDown" ? 1 : -1);
-		return;
-	}
-	let n = cr[e.key.toLowerCase()];
-	n && !e.repeat && (e.preventDefault(), n());
-});
-function lr() {
-	H.pinned = !H.pinned, H.pinned && H.state !== "full" ? G("full", "user") : (K(), nr()), Q(H.pinned ? "Angeheftet: bleibt offen, bis du es schliesst." : "Nicht mehr angeheftet.");
-}
-function ur(e) {
-	return Math.ceil(e.scrollHeight);
-}
-function J() {
-	let e = V.indexOf(H.state), t = e >= 1 ? ur(k("peek")) : 0, n = e >= 2 ? ur(k("panel")) : 0;
-	k("peek").style.height = t + "px", k("panel").style.height = n + "px";
-	let r = k("pill").offsetHeight || 44;
-	dr(Math.ceil(r + t + n + 16 + 2));
-}
-function dr(e) {
-	let t = ++er;
-	clearTimeout(Ln), e >= In ? fr(e) : Ln = setTimeout(() => {
-		t === er && fr(e);
-	}, pr() ? 0 : 380);
-}
-function fr(e) {
-	e !== In && (In = e, !P && window.parent !== window ? window.parent.postMessage({
-		type: "studyhub:height",
-		height: e
-	}, window.location.origin) : P && Fn && N.window.setSize(new Ht(Dn, e)).catch((e) => console.warn("[StudyHub] resize failed", e)));
-}
-function pr() {
+function Rr() {
 	try {
 		return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 	} catch {
 		return !1;
 	}
 }
-function Y() {
-	return F?.display || Gn(null);
+var V = xn(R(sr, null)), H = {
+	hoverOpen: 0,
+	hoverClose: 0,
+	announce: 0,
+	reveal: 0
+}, zr = !1, Br = !1;
+function U(e) {
+	clearTimeout(H[e]), H[e] = 0;
 }
-function mr() {
-	document.documentElement.style.setProperty("--accent", Y().accent);
+function Vr() {
+	for (let e of Object.keys(H)) U(e);
 }
-function hr(e, t, n) {
-	if (e.replaceChildren(), !t.length) {
-		let t = document.createElement("li");
-		t.className = "empty", t.textContent = n, e.append(t);
-	} else for (let n of t) {
-		let t = z(n), r = document.createElement("li"), i = document.createElement("span");
-		i.className = "row-dot" + (n.kind === "exam" ? " exam" : "") + (t !== null && t < 0 ? " overdue" : "");
-		let a = document.createElement("span");
-		a.className = "row-title", a.textContent = n.title, a.title = n.title;
-		let o = document.createElement("span");
-		o.className = "row-due" + (t !== null && t < 0 ? " overdue" : ""), o.textContent = B(t), r.append(i, a, o), e.append(r);
+function W(e) {
+	let t = Cn(V, e, { hoverPeek: B().hoverPeek });
+	if (t === V) return !1;
+	let n = t.state !== V.state;
+	return V = t, n && Vr(), Hr(), z(sr, Sn(V)), n && Z(), !0;
+}
+function Hr() {
+	let e = j("sh"), t = wn(V.state);
+	e.dataset.state = V.state, e.dataset.source = V.source || "", e.classList.toggle("pinned", V.pinned), j("peek").inert = t < 1, j("panel").inert = t < 2, j("island").inert = t < 0, j("peek").setAttribute("aria-hidden", String(t < 1)), j("panel").setAttribute("aria-hidden", String(t < 2)), j("pill").setAttribute("aria-expanded", String(t > 0)), j("handle").tabIndex = t < 0 ? 0 : -1, j("pin").setAttribute("aria-pressed", String(V.pinned)), j("pin").querySelector("span").textContent = V.pinned ? "Angeheftet" : "Anheften";
+	let n = document.activeElement;
+	n && n !== document.body && (t < 1 && j("peek").contains(n) || t < 2 && j("panel").contains(n) || t < 0 && j("island").contains(n)) && j(t < 0 ? "handle" : "pill").focus({ preventScroll: !0 });
+}
+function G(e, t = !1) {
+	e && Q(e, t), W("announce") && (H.announce = setTimeout(() => {
+		Ur() || W("announce-end");
+	}, Sr));
+}
+function Ur() {
+	try {
+		return j("island").matches(":hover");
+	} catch {
+		return !1;
 	}
 }
-function X() {
-	let e = F?.focus;
-	if (!e || e.status !== "running" || !e.endsAt) return null;
-	let t = Math.ceil((e.endsAt - Date.now()) / 1e3);
-	return t > 0 ? {
-		...e,
-		remaining: t
-	} : null;
-}
-function gr() {
-	return F ? (Date.now() - Date.parse(F.generatedAt)) / 36e5 >= Y().staleHours : !1;
-}
-function _r() {
-	return F?.today ?? (F?.deadlines || []).filter((e) => e.kind === "homework" && (z(e) ?? 1) <= 0);
-}
-function vr() {
-	let e = X();
-	if (e || I.running) {
-		let t = e ? e.remaining : I.remaining, n = e ? e.phase !== "work" : I.mode === "break", r = e?.task || F?.focus?.task;
-		return {
-			tone: "live",
-			text: n ? "Pause" : r || "Fokus läuft",
-			side: Qn(t)
-		};
+j("island").addEventListener("pointerenter", (e) => {
+	e.pointerType === "touch" || Y.active || (U("hoverClose"), V.state === "preview" && V.source === "announce" ? (U("announce"), W("watched")) : V.state !== "compact" || zr || Br || !B().hoverPeek || (U("hoverOpen"), H.hoverOpen = setTimeout(() => {
+		Ur() && !Y.active && W("hover-open");
+	}, yr)));
+}), j("island").addEventListener("pointerleave", () => {
+	zr = !1, U("hoverOpen"), V.state === "preview" && V.source !== "user" && (U("hoverClose"), H.hoverClose = setTimeout(() => W("hover-close"), br));
+}), document.documentElement.addEventListener("pointerenter", () => {
+	V.state === "hidden" && (U("reveal"), H.reveal = setTimeout(() => {
+		Br = !0, W("reveal");
+	}, xr));
+}), document.documentElement.addEventListener("pointerleave", () => {
+	U("reveal"), Br = !1;
+}), j("handle").addEventListener("click", () => W("reveal")), j("pill").addEventListener("click", () => {
+	if (Y.suppressClick) return;
+	let e = V.state === "expanded";
+	W("pill"), e && (zr = !0);
+}), j("peek").addEventListener("click", (e) => {
+	V.state !== "preview" || e.target.closest("button, a, label, textarea, input") || W("open");
+}), document.addEventListener("pointerdown", (e) => {
+	!j("island").contains(e.target) && !j("handle").contains(e.target) && W("outside");
+}), window.addEventListener("blur", () => {
+	L || Y.active || (zr = !1, W("outside"));
+}), window.addEventListener("focus", () => {
+	setTimeout(() => {
+		L = !1;
+	}, 300);
+});
+var Wr = {
+	f: () => Si(),
+	o: () => vi(),
+	p: () => Gr(),
+	h: () => W("hide"),
+	m: () => Yr()
+};
+document.addEventListener("keydown", (e) => {
+	let t = e.target.closest?.("textarea, input");
+	if (e.key === "Escape") {
+		if (t && e.target.id === "paste-box") {
+			Ti(), e.preventDefault();
+			return;
+		}
+		W("escape") && e.preventDefault();
+		return;
 	}
-	if (!F) return {
-		tone: "muted",
-		text: "Study Hub",
-		side: "Strg+V"
-	};
-	let t = _r(), n = t.filter((e) => (z(e) ?? 0) < 0);
-	if (n.length) return {
-		tone: "warn",
-		text: n.length > 1 ? n.length + " überfällig" : n[0].title,
-		side: n.length > 1 ? "" : "überfällig"
-	};
-	if (t.length) return {
-		tone: "soon",
-		text: t.length > 1 ? t.length + " heute fällig" : t[0].title,
-		side: t.length > 1 ? "" : "heute"
-	};
-	let r = F.nextExam ? z(F.nextExam) : null;
-	if (r !== null && r >= 0 && r <= 3) return {
-		tone: "soon",
-		text: F.nextExam.title,
-		side: r === 0 ? "Prüfung heute" : "Prüfung " + B(r)
-	};
-	let i = F.startHere;
-	return i ? {
-		tone: "calm",
-		text: i.title,
-		side: B(z(i))
-	} : {
-		tone: "done",
-		text: "Alles erledigt",
-		side: ""
-	};
-}
-function yr() {
-	let e = vr(), t = k("sh");
-	t.dataset.tone = e.tone, t.classList.toggle("stale", gr()), k("pill-text").textContent = e.text, k("pill-side").textContent = e.side, k("pill").title = e.side ? e.text + " · " + e.side : e.text;
-}
-function br() {
-	mr();
-	let e = Y(), t = F?.startHere, n = t ? z(t) : null, r = n !== null && n < 0;
-	k("next-label").textContent = t ? r ? "Überfällig" : t.kind === "exam" ? "Prüfung" : "Als Nächstes" : "Als Nächstes", k("next-label").classList.toggle("overdue", r), k("next-title").textContent = t ? t.title : F ? "Nichts Dringendes" : "Noch keine Daten", k("next-meta").textContent = t ? [t.date ? Yn.format(/* @__PURE__ */ new Date(t.date + "T00:00:00")) : null, B(n)].filter(Boolean).join(" · ") : F ? "Keine offenen Aufgaben und keine Prüfung in Sicht." : "In Study Hub «Daten kopieren», dann hier Strg+V.";
-	let i = F?.checklist, a = i && i.total ? Math.round(i.done / i.total * 100) : 0;
-	k("ring").hidden = !i || !e.sections.checklist, k("ring-value").style.strokeDashoffset = String(94.25 * (1 - a / 100)), k("ring-text").textContent = i ? i.done + "/" + i.total : "", k("ring").setAttribute("aria-label", i ? "Checkliste: " + i.done + " von " + i.total + " erledigt" : "Checkliste"), k("live").hidden = !e.sections.focus, k("timer-progress").hidden = !e.sections.focus;
-	for (let t of En) {
-		let n = document.querySelector(".panel [data-section=\"" + t + "\"]");
-		n && (n.hidden = !e.sections[t] || !F);
+	if (t || e.altKey || e.ctrlKey || e.metaKey) return;
+	if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+		if (e.target !== j("pill")) return;
+		e.preventDefault();
+		let t = Nn(J()) === "up" ? "ArrowUp" : "ArrowDown";
+		W(e.key === t ? "step-down" : "step-up");
+		return;
 	}
-	let o = _r(), s = o.filter((e) => !(t && e.title === t.title && e.date === t.date));
-	k("today-count").textContent = o.length ? String(o.length) : "", hr(k("today-list"), s, o.length ? "Nur die Aufgabe oben." : "Heute ist nichts fällig.");
-	let c = (F?.deadlines || []).filter((e) => (z(e) ?? 1) > 0);
-	k("open-count").textContent = F ? F.openHomeworkCount + " offen" : "", hr(k("deadline-list"), c, "Keine weiteren Fristen."), k("checklist-count").textContent = i ? i.done + " von " + i.total : "–", k("checklist-meter").style.setProperty("--value", a + "%"), k("checklist-meter").setAttribute("aria-valuenow", String(a)), i || (document.querySelector(".panel [data-section=\"checklist\"]").hidden = !0);
-	let l = F?.nextExam;
-	k("exam-when").textContent = l ? B(z(l)) : "–", k("exam-name").textContent = l ? l.title : "Keine geplant", k("exam-name").title = l ? l.title : "";
-	let u = F?.focus?.minutesToday;
-	k("focus-today").textContent = u ? u + " Min" : "–";
-	let d = document.querySelector(".duo");
-	d.hidden = [...d.children].every((e) => e.hidden), Z(), xr(), J();
+	let n = Wr[e.key.toLowerCase()];
+	n && !e.repeat && V.state !== "hidden" && (e.preventDefault(), n());
+});
+function Gr() {
+	W("pin"), Q(V.pinned ? "Angeheftet: bleibt offen, bis du es schliesst." : "Nicht mehr angeheftet.");
+}
+var K = {
+	edge: "top",
+	offset: .5,
+	gap: 12
+}, q = [], Kr = null;
+function J() {
+	return kn({
+		...R(lr, {}) || {},
+		...K,
+		edge: Kr || K.edge
+	});
+}
+function qr() {
+	return jn(q, J().monitorId);
+}
+function Jr(e) {
+	z(lr, {
+		...R(lr, {}) || {},
+		...e
+	});
+}
+function Yr() {
+	let e = Mn(q, qr()?.id);
+	e && (Jr({ monitorId: e.id }), X = null, Z(), Q("Auf Bildschirm " + (q.indexOf(e) + 1) + " verschoben."));
+}
+function Xr() {
+	let e = J(), t = j("sh");
+	t.dataset.edge = e.edge, t.dataset.grow = Nn(e), j("move-screen").hidden = q.length < 2;
+}
+var Y = {
+	start: null,
+	active: !1,
+	suppressClick: !1,
+	settle: 0
+};
+j("pill").addEventListener("pointerdown", (e) => {
+	e.button === 0 && N && J().edge === "free" && (Y.start = {
+		x: e.screenX,
+		y: e.screenY
+	});
+}), j("pill").addEventListener("pointermove", (e) => {
+	Y.start && !Y.active && e.buttons & 1 && (Math.hypot(e.screenX - Y.start.x, e.screenY - Y.start.y) < Cr || (Y.start = null, Y.active = !0, Y.suppressClick = !0, Vr(), V.state !== "compact" && W("outside"), M.window.startDragging().catch((e) => {
+		console.warn("[StudyHub] dragging not allowed", e), Q("Ziehen erlaubt diese Seelen-Version nicht. Position in den Seelen-Einstellungen wählen.", !0), Zr();
+	})));
+}), window.addEventListener("pointerup", () => {
+	Y.start = null, setTimeout(() => {
+		Y.suppressClick = !1;
+	}, 0);
+});
+function Zr() {
+	Y.active = !1, Y.start = null, setTimeout(() => {
+		Y.suppressClick = !1;
+	}, 250);
+}
+async function Qr() {
+	try {
+		let e = await M.window.outerPosition(), t = X ? {
+			width: X.right - X.left,
+			height: X.bottom - X.top
+		} : {
+			width: 0,
+			height: 0
+		}, n = In(J(), q, e, t);
+		Jr({
+			monitorId: n.monitorId,
+			anchorX: n.anchorX,
+			anchorY: n.anchorY
+		});
+	} catch (e) {
+		console.warn("[StudyHub] could not read the new position", e);
+	}
+	Zr(), X = null, Xr(), Z();
+}
+var X = null, $r = null, ei = 0, ti = null;
+function ni() {
+	let e = j("pill"), t = e.cloneNode(!0);
+	t.removeAttribute("id"), t.classList.add("probe"), e.parentElement.append(t);
+	let n = t.scrollWidth;
+	return t.remove(), Math.min(mr, Math.max(pr, Math.ceil(n / 8) * 8));
+}
+function ri(e) {
+	return Math.ceil(e.scrollHeight);
 }
 function Z() {
-	let e = X(), t, n, r, i = k("timer-toggle");
+	Xr();
+	let e = wn(V.state), t = J().edge, n = t === "left" || t === "right", r = qr(), i = r ? (r.rect.bottom - r.rect.top) / (r.scaleFactor || 1) : window.screen?.availHeight || 900;
+	document.documentElement.style.setProperty("--scroll-max", Math.max(160, Math.min(420, Math.round(i * .62) - 200)) + "px");
+	let a = e >= 1 ? ri(j("peek")) : 0, o = e >= 2 ? ri(j("panel")) : 0;
+	j("peek").style.height = a + "px", j("panel").style.height = o + "px";
+	let s, c;
+	if (e < 0) {
+		let e = t === "free";
+		s = e ? 14 : n ? vr : _r, c = e ? 14 : n ? _r : vr;
+	} else e === 0 ? (s = n ? hr : ni(), c = n ? gr : fr) : (s = dr, c = fr + a + o);
+	let l = j("sh");
+	l.style.setProperty("--island-w", s + "px"), l.style.setProperty("--island-h", c + "px");
+	let u = n ? hr : e === 0 ? s : ii;
+	e === 0 && !n && (ii = s), ai({
+		width: s + 16 + 2,
+		height: c + 16 + 2
+	}, {
+		width: u + 16 + 2,
+		height: (n ? gr : fr) + 16 + 2
+	});
+}
+var ii = pr;
+function ai(e, t) {
+	let n = ++ei;
+	clearTimeout(ti);
+	let r = $r || e, i = {
+		width: Math.max(r.width, e.width),
+		height: Math.max(r.height, e.height)
+	};
+	$r = e, oi(i, t), (i.width !== e.width || i.height !== e.height) && (ti = setTimeout(() => {
+		n === ei && oi(e, t);
+	}, Rr() ? 0 : 380));
+}
+function oi(e, t) {
+	if (!N) {
+		window.parent !== window && window.parent.postMessage({
+			type: "studyhub:size",
+			width: e.width,
+			height: e.height,
+			edge: J().edge
+		}, window.location.origin);
+		return;
+	}
+	if (!Or || Y.active) return;
+	let n = qr();
+	if (!n) return;
+	let r = Pn(J(), n, e, t);
+	Ln(r, X) || (X = r, M.setPosition(r).catch((e) => console.warn("[StudyHub] move failed", e)));
+}
+function si() {
+	document.documentElement.style.setProperty("--accent", B().accent);
+}
+function ci(e, t) {
+	let n = document.createElement("li");
+	n.className = "empty", n.textContent = t, e.append(n);
+}
+function li(e) {
+	let t = k(e), n = document.createElement("li"), r = document.createElement("button");
+	r.type = "button", r.className = "row", r.title = e.title + " · in Study Hub öffnen", r.addEventListener("click", () => vi(e.kind === "exam" ? "/exams" : "/homework"));
+	let i = document.createElement("span");
+	i.className = "row-dot" + (e.kind === "exam" ? " exam" : "") + (t !== null && t < 0 ? " overdue" : "");
+	let a = document.createElement("span");
+	a.className = "row-title", a.textContent = e.title;
+	let o = document.createElement("span");
+	return o.className = "row-due" + (t !== null && t < 0 ? " overdue" : ""), o.textContent = e.kind === "exam" ? "Prüfung " + Yn(t) : Yn(t), r.append(i, a, o), n.append(r), n;
+}
+function ui(e) {
+	let t = document.createElement("li"), n = document.createElement("button");
+	n.type = "button", n.className = "row check" + (e.checked ? " is-checked" : "") + (e.pending ? " is-pending" : ""), n.setAttribute("role", "checkbox"), n.setAttribute("aria-checked", String(e.checked)), n.addEventListener("click", () => di(e.id));
+	let r = document.createElement("span");
+	r.className = "box", r.setAttribute("aria-hidden", "true"), r.innerHTML = "<svg viewBox=\"0 0 24 24\"><path d=\"M5 12.5l4.5 4.5L19 7.5\" /></svg>";
+	let i = document.createElement("span");
+	if (i.className = "row-title", i.textContent = e.text, n.append(r, i), e.pending) {
+		let e = document.createElement("span");
+		e.className = "row-due", e.textContent = "neu", n.append(e);
+	}
+	return t.append(n), t;
+}
+function di(e) {
+	let t = P?.checklist?.items?.find((t) => t.id === e);
+	if (!t) return;
+	let n = !(Object.hasOwn(I, e) ? I[e] : t.checked);
+	n === t.checked ? delete I[e] : I[e] = n, z(ur, I), fi(), mi(), Z();
+}
+function fi() {
+	let e = B(), t = j("today-list");
+	t.replaceChildren();
+	let n = $n(P, I);
+	if (n && e.sections.checklist) {
+		let e = n.filter((e) => e.checked).length;
+		j("today-count").textContent = n.length ? e + " von " + n.length : "", n.length ? n.forEach((e) => t.append(ui(e))) : ci(t, "Heute steht nichts an.");
+	} else {
+		let e = Qn(P);
+		j("today-count").textContent = e.length ? String(e.length) : "", e.length ? e.forEach((e) => t.append(li(e))) : ci(t, "Heute ist nichts fällig.");
+	}
+	let r = er(P, I);
+	j("sync").hidden = !r.length, j("sync-text").textContent = r.length === 1 ? "1 Änderung noch nicht in Study Hub" : r.length + " Änderungen noch nicht in Study Hub";
+}
+function pi() {
+	let e = B(), t = j("deadline-list");
+	t.replaceChildren();
+	let n = (P?.deadlines || []).filter((e) => (k(e) ?? 1) > 0);
+	e.sections.exam || (n = n.filter((e) => e.kind !== "exam"));
+	let r = P?.nextExam;
+	e.sections.exam && r && !n.some((e) => e.kind === "exam" && e.title === r.title && e.date === r.date) && (n = [...n, {
+		...r,
+		kind: "exam"
+	}]), j("open-count").textContent = P ? P.openHomeworkCount + " offen" : "", n.length ? n.slice(0, 4).forEach((e) => t.append(li(e))) : ci(t, "Keine weiteren Fristen.");
+}
+function mi() {
+	let e = nr({
+		snapshot: P,
+		timer: F,
+		pin: B().pillPin
+	}), t = j("sh");
+	t.dataset.tone = e.tone, t.classList.toggle("stale", Lr());
+	let n = j("pill-text").textContent !== e.text;
+	return j("pill-text").textContent = e.text, j("pill-side").textContent = e.side, j("pill-short").textContent = e.short, j("pill").title = e.side ? e.text + " · " + e.side : e.text, j("pill").setAttribute("aria-label", "Study Hub: " + j("pill").title), n && e.tone !== "live" && (j("pill").classList.remove("swap"), j("pill").offsetWidth, j("pill").classList.add("swap")), n;
+}
+function hi() {
+	si();
+	let e = B(), t = P?.startHere, n = t ? k(t) : null, r = n !== null && n < 0;
+	j("next-label").textContent = t ? r ? "Überfällig" : t.kind === "exam" ? "Prüfung" : "Als Nächstes" : "Als Nächstes", j("next-label").classList.toggle("overdue", r), j("next-title").textContent = t ? t.title : P ? "Nichts Dringendes" : "Noch keine Daten", j("next-meta").textContent = t ? [t.date ? Fr.format(/* @__PURE__ */ new Date(t.date + "T00:00:00")) : null, Yn(n)].filter(Boolean).join(" · ") : P ? "Keine offenen Aufgaben und keine Prüfung in Sicht." : "In Study Hub «Daten kopieren», dann hier Strg+V.";
+	let i = $n(P, I), a = P?.checklist, o = i ? i.filter((e) => e.checked).length : a?.done || 0, s = i ? i.length : a?.total || 0, c = s ? Math.round(o / s * 100) : 0;
+	j("ring").hidden = !a || !s || !e.sections.checklist, j("ring-value").style.strokeDashoffset = String(94.25 * (1 - c / 100)), j("ring-text").textContent = s ? o + "/" + s : "", j("ring").setAttribute("aria-label", "Checkliste: " + o + " von " + s + " erledigt"), j("live").hidden = !e.sections.focus, j("timer-progress").hidden = !e.sections.focus;
+	for (let t of Rn) {
+		let n = document.querySelector(".panel [data-section=\"" + t + "\"]");
+		n && (n.hidden = !e.sections[t] || !P);
+	}
+	!e.sections.today && e.sections.checklist && P && (document.querySelector(".panel [data-section=\"today\"]").hidden = !1), fi(), pi(), gi(), _i(), Z();
+}
+function gi() {
+	let e = A(P), t, n, r, i = j("timer-toggle"), a = P?.focus?.minutesToday;
 	if (e) {
 		t = e.remaining, n = !0;
 		let a = (e.durationMs || 0) / 1e3;
-		r = a ? Math.min(100, (a - t) / a * 100) : 0, k("timer-mode").textContent = e.phase === "work" ? "Läuft in Study Hub" : "Pause in Study Hub", i.dataset.icon = "open", k("timer-toggle-label").textContent = "Timer in Study Hub öffnen", k("timer-reset").hidden = !0;
+		r = a ? Math.min(100, (a - t) / a * 100) : 0, j("timer-mode").textContent = e.phase === "work" ? "Läuft in Study Hub" : "Pause in Study Hub", i.dataset.icon = "open", j("timer-toggle-label").textContent = "Timer in Study Hub öffnen", j("timer-reset").hidden = !0;
 	} else {
-		t = I.remaining, n = I.running;
-		let e = j[I.mode];
-		r = (e - I.remaining) / e * 100, k("timer-mode").textContent = I.running ? I.mode === "focus" ? "Fokus läuft" : "Pause läuft" : I.mode === "focus" ? I.remaining < e ? "Fokus pausiert" : "Bereit für 25 Min" : "Pause, 5 Min", i.dataset.icon = I.running ? "pause" : "play", k("timer-toggle-label").textContent = I.running ? "Timer pausieren" : "Fokus starten", k("timer-reset").hidden = !1;
+		t = F.remaining, n = F.running;
+		let e = E[F.mode];
+		r = (e - F.remaining) / e * 100, j("timer-mode").textContent = F.running ? F.mode === "focus" ? "Fokus läuft" : "Pause läuft" : F.mode === "focus" ? F.remaining < e ? "Fokus pausiert" : a ? a + " Min heute" : "Bereit für 25 Min" : "Pause, 5 Min", i.dataset.icon = F.running ? "pause" : "play", j("timer-toggle-label").textContent = F.running ? "Timer pausieren" : F.remaining < e ? "Fortsetzen" : "Fokus starten", j("timer-reset").hidden = !F.running && F.remaining === e && F.mode === "focus";
 	}
-	i.title = k("timer-toggle-label").textContent + " (F)", k("focus-task").textContent = e?.task || F?.focus?.task || "", k("timer-display").textContent = Qn(t), k("live").classList.toggle("running", n), k("timer-progress").style.setProperty("--value", Math.round(r) + "%"), k("timer-progress").setAttribute("aria-valuenow", String(Math.round(r))), yr();
+	i.title = j("timer-toggle-label").textContent + " (F)", j("focus-task").textContent = e?.task || P?.focus?.task || "", j("timer-display").textContent = Zn(t), j("live").classList.toggle("running", n), j("timer-progress").style.setProperty("--value", Math.round(r) + "%"), j("timer-progress").setAttribute("aria-valuenow", String(Math.round(r))), mi() && V.state === "compact" && Z();
 }
-function xr() {
-	let e = k("stamp");
-	if (!F) {
-		e.textContent = "Keine Daten · v2.0.0", e.classList.remove("stale");
+function _i() {
+	let e = j("stamp");
+	if (!P) {
+		e.textContent = "Keine Daten · v3.0.0", e.classList.remove("stale");
 		return;
 	}
-	let t = Date.parse(F.generatedAt), n = gr(), r = Xn(new Date(t)) === Xn();
-	e.textContent = (n ? "Veraltet · " : "Stand ") + (r ? Zn(F.generatedAt) : Yn.format(new Date(t))), e.title = "Daten von " + new Date(t).toLocaleString("de-CH") + " · Widget v2.0.0", e.classList.toggle("stale", n);
+	let t = Date.parse(P.generatedAt), n = Lr(), r = Jn(new Date(t)) === Jn();
+	e.textContent = (n ? "Veraltet · " : "Stand ") + (r ? Ir(P.generatedAt) : Fr.format(new Date(t))), e.title = "Daten von " + new Date(t).toLocaleString("de-CH") + " · Widget v3.0.0", e.classList.toggle("stale", n);
 }
 function Q(e, t = !1) {
-	let n = k("status");
-	n.textContent = e, n.classList.toggle("error", t), clearTimeout(Pn), Pn = setTimeout(() => {
-		n.textContent = "", J();
-	}, 5e3), J();
+	let n = j("status");
+	n.textContent = e, n.classList.toggle("error", t), clearTimeout(Dr), Dr = setTimeout(() => {
+		n.textContent = "", Z();
+	}, 5e3), Z();
 }
-async function Sr(e = "") {
-	let t = jn + (e ? "#" + e : "");
-	if (P) try {
-		await m(p.OpenFile, { path: t });
+async function vi(e = "") {
+	let t = wr + (e ? "#" + e : "");
+	if (N) try {
+		await h(m.OpenFile, { path: t });
 		return;
 	} catch (e) {
 		console.warn("[StudyHub] open_file failed, trying window.open", e);
 	}
 	window.open(t, "_blank", "noopener,noreferrer");
 }
-function Cr() {
-	Bn(Cn, I);
+function yi() {
+	z(or, F);
 }
-function wr() {
-	if (I.running && Number.isFinite(I.endsAt)) {
-		if (I.remaining = Math.max(0, Math.ceil((I.endsAt - Date.now()) / 1e3)), I.remaining === 0) {
-			let e = I.mode, t = e === "focus" ? "break" : "focus";
-			I = {
+function bi() {
+	if (F.running && Number.isFinite(F.endsAt)) {
+		if (F.remaining = Math.max(0, Math.ceil((F.endsAt - Date.now()) / 1e3)), F.remaining === 0) {
+			let e = F.mode, t = e === "focus" ? "break" : "focus";
+			F = {
 				mode: t,
-				remaining: j[t],
+				remaining: E[t],
 				running: !1,
 				endsAt: null
-			}, Cr(), Z(), Y().autoPeek ? q(e === "focus" ? "Runde geschafft. Zeit für eine Pause." : "Pause vorbei. Bereit für die nächste Runde.") : Q(e === "focus" ? "Runde geschafft." : "Pause vorbei.");
+			}, yi(), gi();
+			let n = e === "focus" ? "Runde geschafft. Zeit für eine Pause." : "Pause vorbei. Bereit für die nächste Runde.";
+			B().autoPeek ? G(n) : Q(n);
 		}
-		Cr();
+		yi();
 	}
-	let e = F?.focus;
-	e?.status === "running" && e.endsAt && e.endsAt <= Date.now() && Rn !== e.endsAt && (Rn = e.endsAt, Y().autoPeek && q(e.phase === "work" ? "Die Runde in Study Hub ist vorbei." : "Die Pause in Study Hub ist vorbei.")), Z(), !I.running && !X() && Tr();
+	let e = P?.focus;
+	e?.status === "running" && e.endsAt && e.endsAt <= Date.now() && kr !== e.endsAt && (kr = e.endsAt, B().autoPeek && G(e.phase === "work" ? "Die Runde in Study Hub ist vorbei." : "Die Pause in Study Hub ist vorbei.")), gi(), !F.running && !A(P) && xi();
 }
 function $() {
-	Mn ||= setInterval(wr, 1e3);
+	Tr ||= setInterval(bi, 1e3);
 }
-function Tr() {
-	clearInterval(Mn), Mn = null;
+function xi() {
+	clearInterval(Tr), Tr = null;
 }
-function Er() {
-	X() ? Sr("/focus") : (I.running ? (I.remaining = Math.max(0, Math.ceil((I.endsAt - Date.now()) / 1e3)), I.running = !1, I.endsAt = null) : (I.remaining <= 0 && (I.remaining = j[I.mode]), I.running = !0, I.endsAt = Date.now() + I.remaining * 1e3, $()), Cr(), Z());
+function Si() {
+	A(P) ? vi("/focus") : (F.running ? (F.remaining = Math.max(0, Math.ceil((F.endsAt - Date.now()) / 1e3)), F.running = !1, F.endsAt = null) : (F.remaining <= 0 && (F.remaining = E[F.mode]), F.running = !0, F.endsAt = Date.now() + F.remaining * 1e3, $()), yi(), gi());
 }
-function Dr() {
-	I = {
+function Ci() {
+	F = {
 		mode: "focus",
-		remaining: j.focus,
+		remaining: E.focus,
 		running: !1,
 		endsAt: null
-	}, Cr(), Z();
+	}, yi(), gi(), Z();
 }
-function Or(e, t) {
+function wi(e, t) {
 	try {
-		return Jn(e, t), kr(), !0;
+		return Pr(e, t), Ti(), !0;
 	} catch (e) {
-		return q(e instanceof SyntaxError ? "Das sind keine Study-Hub-Daten. In Study Hub auf «Daten kopieren» klicken." : e.message, !0), !1;
+		return G(e instanceof SyntaxError ? Kn : e.message, !0), !1;
 	}
 }
-function kr() {
-	k("paste-box").hidden || (k("paste-box").hidden = !0, k("paste").focus({ preventScroll: !0 }), J());
+function Ti() {
+	j("paste-box").hidden || (j("paste-box").hidden = !0, j("paste").focus({ preventScroll: !0 }), Z());
 }
 document.addEventListener("paste", (e) => {
 	let t = e.clipboardData?.getData("text/plain");
-	t && (e.preventDefault(), Or(t, "paste"));
-}), k("paste").addEventListener("click", async () => {
+	t && (e.preventDefault(), wi(t, "paste"));
+}), j("paste").addEventListener("click", async () => {
 	try {
 		let e = await navigator.clipboard.readText();
-		if (e && Or(e, "clipboard")) return;
+		if (e && wi(e, "clipboard")) return;
 	} catch {}
-	let e = k("paste-box");
-	e.hidden = !1, e.value = "", e.focus(), J();
-}), k("paste-box").addEventListener("blur", () => {
+	let e = j("paste-box");
+	e.hidden = !1, e.value = "", e.focus(), Z();
+}), j("paste-box").addEventListener("blur", () => {
 	setTimeout(() => {
-		document.activeElement !== k("paste-box") && (k("paste-box").hidden = !0, J());
+		document.activeElement !== j("paste-box") && (j("paste-box").hidden = !0, Z());
 	}, 0);
-}), k("file-label").addEventListener("click", () => {
+}), j("file-label").addEventListener("click", () => {
 	L = !0;
-}), k("snapshot-file").addEventListener("change", async (e) => {
+}), j("snapshot-file").addEventListener("change", async (e) => {
 	L = !1;
 	let t = e.target.files?.[0];
-	t && Or(await t.text(), "file"), e.target.value = "";
-}), k("file-label").addEventListener("keydown", (e) => {
-	(e.key === "Enter" || e.key === " ") && (e.preventDefault(), e.stopPropagation(), L = !0, k("snapshot-file").click());
-}), k("open-app").addEventListener("click", () => Sr()), k("timer-toggle").addEventListener("click", Er), k("timer-reset").addEventListener("click", Dr), k("pin").addEventListener("click", lr);
-function Ar() {
-	clearInterval(Nn), Nn = setInterval(() => {
-		let e = Vn();
-		P && e && e.generatedAt !== F?.generatedAt && (F = e), H.state === "mini" && H.source === "hover" && !sr() && G("compact"), br(), X() && $();
-	}, Y().refreshMinutes * 6e4);
+	t && wi(await t.text(), "file"), e.target.value = "";
+}), j("file-label").addEventListener("keydown", (e) => {
+	(e.key === "Enter" || e.key === " ") && (e.preventDefault(), e.stopPropagation(), L = !0, j("snapshot-file").click());
+}), j("sync-apply").addEventListener("click", () => {
+	let e = er(P, I);
+	e.length && (vi(tr(e)), Q("Study Hub übernimmt die Häkchen. Danach dort «Daten kopieren» und hier Strg+V."));
+}), j("open-app").addEventListener("click", () => vi()), j("timer-toggle").addEventListener("click", Si), j("timer-reset").addEventListener("click", Ci), j("pin").addEventListener("click", Gr), j("hide").addEventListener("click", () => W("hide")), j("move-screen").addEventListener("click", Yr);
+function Ei() {
+	clearInterval(Er), Er = setInterval(() => {
+		let e = Ar();
+		N && e && e.generatedAt !== P?.generatedAt && (P = e, Nr()), V.state === "preview" && V.source === "hover" && !Ur() && W("hover-close"), hi(), A(P) && $();
+	}, B().refreshMinutes * 6e4);
 }
-function jr() {
-	if (!F || !Y().autoPeek) return;
-	let e = _r();
+function Di() {
+	if (!P || !B().autoPeek) return;
+	let e = Qn(P);
 	if (!e.length) return;
-	let t = Xn();
-	if (zn(Tn, null) === t) return;
-	Bn(Tn, t);
-	let n = e.filter((e) => (z(e) ?? 0) < 0).length;
-	q(n ? n + " überfällig, " + (e.length - n) + " heute fällig." : e.length + " heute fällig.");
+	let t = Jn();
+	if (R(cr, null) === t) return;
+	z(cr, t);
+	let n = e.filter((e) => (k(e) ?? 0) < 0).length;
+	G(n ? n + " überfällig, " + (e.length - n) + " heute fällig." : e.length + " heute fällig.");
 }
-P || window.addEventListener("message", (e) => {
+var Oi = {
+	mini: "preview",
+	full: "expanded"
+};
+N || window.addEventListener("message", (e) => {
 	if (e.origin !== window.location.origin) return;
 	let t = e.data;
 	if (t?.type === "studyhub:snapshot") try {
-		F = qn(t.snapshot);
-		let e = V.includes(t.state) ? t.state : typeof t.expanded == "boolean" ? t.expanded ? "full" : "compact" : null;
-		e && e !== H.state && G(e, "user"), br(), Ar(), X() && $();
+		P = qn(t.snapshot), Tn.includes(t.edge) && (Kr = t.edge);
+		let e = Oi[t.state] || t.state || (typeof t.expanded == "boolean" ? t.expanded ? "expanded" : "compact" : null);
+		e && e !== V.state && (V = {
+			...V,
+			state: e,
+			source: e === "compact" || e === "hidden" ? null : "user"
+		}, Vr(), Hr()), hi(), Ei(), A(P) && $();
 	} catch (e) {
 		Q(e.message, !0);
 	}
 }), window.addEventListener("beforeunload", () => {
-	clearInterval(Nn), Tr(), rr();
+	clearInterval(Er), xi(), Vr();
 });
-async function Mr() {
-	if (P) try {
-		let e = (e) => {
-			let t = e.getCurrentWidgetConfig?.() || {};
-			try {
-				let e = new URL(String(t["app-url"] || A));
-				jn = ["https:", "http:"].includes(e.protocol) ? e.href.replace(/\/$/, "") : A;
-			} catch {
-				jn = A;
-			}
-			Pr(t["always-on-top"] === !0);
-		};
-		e(await x.getAsync()), await x.onChange(e);
+function ki(e) {
+	try {
+		let t = new URL(String(e["app-url"] || ir));
+		wr = ["https:", "http:"].includes(t.protocol) ? t.href.replace(/\/$/, "") : ir;
+	} catch {
+		wr = ir;
+	}
+	let t = Tn.includes(e.position) ? e.position : "top", n = Number(e["edge-offset"]), r = Number(e["edge-gap"]), i = t !== K.edge || n / 100 !== K.offset || r !== K.gap;
+	K.edge = t, K.offset = Number.isFinite(n) ? n / 100 : .5, K.gap = Number.isFinite(r) ? r : 12, Fi(e["always-on-top"] === !0), i && Or && (X = null, Z());
+}
+async function Ai() {
+	if (N) try {
+		let e = (e) => ki(e.getCurrentWidgetConfig?.() || {});
+		e(await Ft.getAsync()), await Ft.onChange(e);
 	} catch (e) {
 		console.warn("[StudyHub] settings unavailable, using defaults", e);
 	}
 }
-var Nr = null;
-async function Pr(e) {
-	if (P && Nr !== e) {
-		Nr = e;
+async function ji() {
+	try {
+		q = (await vn.getAsync()).all(), await vn.onChange((e) => {
+			q = e.all(), X = null, V.state !== "compact" && V.state !== "hidden" && W("outside"), Z();
+		});
+	} catch (e) {
+		console.warn("[StudyHub] monitors unavailable", e), q = [];
+	}
+}
+function Mi() {
+	try {
+		ee(p.GlobalFocusChanged, ({ payload: e }) => {
+			let t = M?.runtimeState?.hwnd;
+			!t || Y.active || L || Ur() || e?.hwnd !== t && e?.ownerHwnd !== t && W("outside");
+		});
+	} catch (e) {
+		console.warn("[StudyHub] focus events unavailable", e);
+	}
+}
+function Ni() {
+	M.window.onMoved(() => {
+		Y.active && (clearTimeout(Y.settle), Y.settle = setTimeout(Qr, 350));
+	}).catch((e) => console.warn("[StudyHub] move events unavailable", e));
+}
+var Pi = null;
+async function Fi(e) {
+	if (N && Pi !== e) {
+		Pi = e;
 		try {
-			await N.window.setAlwaysOnTop(e);
+			await M.window.setAlwaysOnTop(e);
 		} catch (t) {
 			console.warn("[StudyHub] always on top not available", t), e && Q("«Immer im Vordergrund» erlaubt diese Seelen-Version nicht.", !0);
 		}
 	}
 }
-async function Fr() {
-	if (tr(), F = Vn(), K(), br(), (I.running || X()) && $(), Ar(), !P) document.documentElement.classList.add("preview");
+async function Ii() {
+	if (P = Ar(), I = Mr(), Nr(), Hr(), hi(), (F.running || A(P)) && $(), Ei(), !N) document.documentElement.classList.add("preview");
 	else try {
-		await Mr(), await N.init({ saveAndRestoreLastRect: !0 }), Fn = !0, In = 0, J(), await N.ready(), console.info("[StudyHub] widget ready", xn), jr();
+		await Ai(), await ji(), await M.init({ saveAndRestoreLastRect: !1 }), Or = !0, X = null, $r = null, Z(), Mi(), Ni(), M.onTrigger(() => W("hotkey")), await M.ready(), console.info("[StudyHub] widget ready", rr), Di();
 	} catch (e) {
-		console.error("[StudyHub] widget start failed", e), q("Widget konnte nicht starten: " + (e?.message || e), !0);
+		console.error("[StudyHub] widget start failed", e), G("Widget konnte nicht starten: " + (e?.message || e), !0);
 	}
 }
-Fr();
+Ii();

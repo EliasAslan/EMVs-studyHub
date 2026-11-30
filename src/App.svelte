@@ -1,7 +1,8 @@
 <script>
-  import { route, navigate } from './lib/router.js';
+  import { route, navigate, replacePath } from './lib/router.js';
   import { appState, widgetSnapshotSignature } from './lib/stores/app.js';
   import { startWidgetAutoSave, scheduleWidgetAutoSave, stopWidgetAutoSave } from './lib/services/widgetSnapshot.js';
+  import { applyWidgetActions } from './lib/services/widgetActions.js';
   import Shell from './lib/components/Shell.svelte';
   import EmptyState from './lib/components/EmptyState.svelte';
 
@@ -10,6 +11,13 @@
   $: if ($appState.settings?.widgetAutoSave) startWidgetAutoSave();
   $: if ($appState.settings?.widgetAutoSave) scheduleWidgetAutoSave($widgetSnapshotSignature);
   $: if (!$appState.settings?.widgetAutoSave) stopWidgetAutoSave();
+
+  // Ticks sent back from the desktop widget: apply them, then drop the link
+  // so a reload does not apply them again.
+  $: if ($route.query?.['widget-check']) {
+    applyWidgetActions($route.query['widget-check']);
+    replacePath($route.path);
+  }
 
   // One chunk per route keeps the first load small; the browser caches each
   // chunk after its first visit.

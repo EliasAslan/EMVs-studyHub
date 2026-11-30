@@ -5,8 +5,10 @@
  * Pure and DOM-free. Never mutates state and never imports data back, so
  * Study Hub stays the single source of truth.
  *
- * Excludes note bodies, grades, IDs, emails, attachment metadata and any
- * private fields so the export stays safe to write to a plain desktop file.
+ * Excludes note bodies, grades, emails, attachment metadata and any private
+ * fields so the export stays safe to write to a plain desktop file. The only
+ * IDs are the opaque ones of today's homework and checklist items, so the
+ * widget can send ticks back (see widgetActions.js).
  *
  * Shape (version 1):
  *   {
@@ -16,10 +18,10 @@
  *     openHomeworkCount: number,
  *     nextExam: {title, date, days, overdue} | null,
  *     // Optional, added for the Seelen UI widget (older readers ignore them):
- *     today: [{kind, title, date, days, overdue}],          // due today or overdue, max 5
- *     checklist: {done, total},                             // today's checklist
+ *     today: [{id, kind, title, date, days, overdue}],      // due today or overdue, max 5
+ *     checklist: {done, total, items: [{id, text, checked, kind}]}, // today's checklist, max 8 items
  *     focus: {phase, status, endsAt, remainingMs, durationMs, minutesToday, task} | null,
- *     display: {sections, accent, refreshMinutes, staleHours, hoverPeek, autoPeek} // chosen in Study Hub
+ *     display: {sections, accent, refreshMinutes, staleHours, hoverPeek, autoPeek, pillPin} // chosen in Study Hub
  *   }
  */
 
@@ -33,14 +35,18 @@ export const WIDGET_SECTIONS = ['today', 'deadlines', 'checklist', 'focus', 'exa
 
 export const WIDGET_DISPLAY_DEFAULTS = Object.freeze({
   sections: Object.freeze({ today: true, deadlines: true, checklist: true, focus: true, exam: true }),
-  accent: '#6366f1',
+  accent: '#3987f6',
   refreshMinutes: 1,
   staleHours: 24,
   // Island behaviour: open a short preview on mouse hover, and on events
   // (timer finished, something due today).
   hoverPeek: true,
   autoPeek: true,
+  // What the compact pill keeps showing: auto (by priority), focus, exam, tasks.
+  pillPin: 'auto',
 });
+
+export const WIDGET_PILL_PINS = ['auto', 'focus', 'exam', 'tasks'];
 
 /** Clamp display preferences to known values so the widget never gets junk. */
 export function normalizeWidgetDisplay(raw = {}) {
@@ -60,6 +66,7 @@ export function normalizeWidgetDisplay(raw = {}) {
     staleHours: [6, 12, 24, 48].includes(stale) ? stale : WIDGET_DISPLAY_DEFAULTS.staleHours,
     hoverPeek: typeof src.hoverPeek === 'boolean' ? src.hoverPeek : WIDGET_DISPLAY_DEFAULTS.hoverPeek,
     autoPeek: typeof src.autoPeek === 'boolean' ? src.autoPeek : WIDGET_DISPLAY_DEFAULTS.autoPeek,
+    pillPin: WIDGET_PILL_PINS.includes(src.pillPin) ? src.pillPin : WIDGET_DISPLAY_DEFAULTS.pillPin,
   };
 }
 
@@ -168,6 +175,7 @@ function todayEntries(state, now) {
     .map((h) => {
       const days = daysUntil(h.dueDate, now);
       return {
+        id: typeof h.id === 'string' ? h.id : null,
         kind: 'homework',
         title: cleanTitle(h.title),
         date: h.dueDate,
@@ -180,9 +188,18 @@ function todayEntries(state, now) {
 function checklistProgress(state, now) {
   try {
     const items = checklistForDay({ ...state, checklistItems: objectItems(state.checklistItems) }, now).items;
-    return { done: items.filter((i) => i.checked).length, total: items.length };
+    return {
+      done: items.filter((i) => i.checked).length,
+      total: items.length,
+      items: items.slice(0, 8).map((i) => ({
+        id: String(i.id),
+        text: cleanTitle(i.text ?? i.title),
+        checked: Boolean(i.checked),
+        kind: i.kind === 'homework' ? 'homework' : 'custom',
+      })),
+    };
   } catch {
-    return { done: 0, total: 0 };
+    return { done: 0, total: 0, items: [] };
   }
 }
 

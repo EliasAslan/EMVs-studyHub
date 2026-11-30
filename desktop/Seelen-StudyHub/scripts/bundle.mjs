@@ -29,10 +29,13 @@ const read = (file) => readFileSync(join(root, file), "utf8").replace(/\r\n/g, "
 const pkg = JSON.parse(read("package.json"));
 const metadata = read("metadata.yml");
 
+/** Every file the widget is built from; tests/seelenWidget.test.js hashes the same list. */
+export const SOURCES = ["index.html", "index.js", "index.css", "metadata.yml", "package.json", "src/state.js", "src/placement.js", "src/content.js"];
+
 /** Hash of the widget sources, so a stale public/seelen bundle is caught. */
 export function sourceHash() {
   const hash = createHash("sha256");
-  for (const file of ["index.html", "index.js", "index.css", "metadata.yml", "package.json"]) {
+  for (const file of SOURCES) {
     hash.update(file + "\n" + read(file) + "\n");
   }
   return hash.digest("hex").slice(0, 16);

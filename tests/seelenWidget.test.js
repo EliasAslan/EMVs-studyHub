@@ -56,7 +56,7 @@ describe('widget snapshot for Seelen UI', () => {
   it('normalizes display preferences and rejects junk', () => {
     expect(normalizeWidgetDisplay(undefined)).toEqual(normalizeWidgetDisplay(WIDGET_DISPLAY_DEFAULTS));
     const d = normalizeWidgetDisplay({ accent: 'red; background:url(x)', refreshMinutes: 2, staleHours: 999, sections: { today: false, focus: 'no' } });
-    expect(d.accent).toBe('#6366f1');
+    expect(d.accent).toBe('#3987f6');
     expect(d.refreshMinutes).toBe(1);
     expect(d.staleHours).toBe(24);
     expect(d.sections.today).toBe(false);
@@ -68,12 +68,27 @@ describe('widget snapshot for Seelen UI', () => {
     expect(normalizeWidgetDisplay(undefined)).toMatchObject({ hoverPeek: true, autoPeek: true });
     expect(normalizeWidgetDisplay({ hoverPeek: false, autoPeek: 'nein' })).toMatchObject({ hoverPeek: false, autoPeek: true });
   });
+
+  it('keeps the pill pin and rejects unknown ones', () => {
+    expect(normalizeWidgetDisplay(undefined).pillPin).toBe('auto');
+    expect(normalizeWidgetDisplay({ pillPin: 'exam' }).pillPin).toBe('exam');
+    expect(normalizeWidgetDisplay({ pillPin: 'everything' }).pillPin).toBe('auto');
+  });
+
+  it('sends ids and checklist items so the widget can tick them', () => {
+    const snap = buildSnapshot(state, NOW);
+    expect(snap.today[0].id).toBe('a');
+    expect(snap.checklist.items.length).toBe(snap.checklist.total);
+    expect(snap.checklist.items.find((i) => i.id === 'studied')).toMatchObject({ checked: true });
+    expect(snap.checklist.items.find((i) => i.id === 'hw:b')).toMatchObject({ text: 'Heute', checked: false, kind: 'homework' });
+  });
 });
 
 describe('Seelen widget bundle in public/seelen', () => {
   it('is built from the current widget sources (run npm run bundle in desktop/Seelen-StudyHub)', () => {
     const hash = createHash('sha256');
-    for (const file of ['index.html', 'index.js', 'index.css', 'metadata.yml', 'package.json']) {
+    // Same list as SOURCES in desktop/Seelen-StudyHub/scripts/bundle.mjs.
+    for (const file of ['index.html', 'index.js', 'index.css', 'metadata.yml', 'package.json', 'src/state.js', 'src/placement.js', 'src/content.js']) {
       hash.update(file + '\n' + widgetFile(file) + '\n');
     }
     const expected = hash.digest('hex').slice(0, 16);
@@ -91,12 +106,14 @@ describe('Seelen widget bundle in public/seelen', () => {
     expect(yml).toMatch(/^html: \|2-$/m);
     expect(yml).toMatch(/^js: \|2-$/m);
     expect(yml).toMatch(/^css: \|2-$/m);
-    expect(yml).toContain('key: always-on-top');
+    for (const key of ['position', 'edge-offset', 'edge-gap', 'always-on-top', 'app-url']) expect(yml).toContain('key: ' + key);
+    // Seelen reads the setting kinds by their exact names (Switch, Select, ...).
+    expect(yml).not.toMatch(/^\s*- type: [a-z]/m);
   });
 
   it('builds the three island layers and keeps the closed ones inert', () => {
     const html = widgetFile('index.html');
-    for (const id of ['pill', 'peek', 'panel']) expect(html).toContain(`id="${id}"`);
+    for (const id of ['pill', 'peek', 'panel', 'handle', 'sync-apply', 'hide']) expect(html).toContain(`id="${id}"`);
     expect(html).toMatch(/id="peek"[^>]*\binert\b/);
     expect(html).toMatch(/id="panel"[^>]*\binert\b/);
     expect(widgetFile('index.css')).toMatch(/prefers-reduced-motion: reduce/);

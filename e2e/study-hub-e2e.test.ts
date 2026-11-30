@@ -257,13 +257,52 @@ test.describe('Study Hub v2 — Core Flows', () => {
     await expect(preview.locator('#peek')).toBeHidden();
     await expect(preview.locator('#pill')).toBeVisible();
 
+    // Other edges: the side tab shows a short value instead of the text.
+    await previewBox.getByRole('button', { name: 'Links' }).click();
+    await expect(preview.locator('#sh')).toHaveAttribute('data-edge', 'left');
+    await expect(preview.locator('#pill-short')).toBeVisible();
+    await previewBox.getByRole('button', { name: 'Aus' }).click();
+    await expect(preview.locator('#sh')).toHaveAttribute('data-state', 'hidden');
+    await previewBox.getByRole('button', { name: 'Oben' }).click();
+
+    await page.getByRole('radio', { name: /^Nächste Prüfung/ }).check();
     await page.getByLabel('Bei Maus öffnen').uncheck();
     await page.getByRole('button', { name: 'Daten kopieren' }).click();
     const copied = JSON.parse(await page.evaluate(() => navigator.clipboard.readText()));
     expect(copied.version).toBe(1);
-    expect(copied.display.accent).toBe('#6366f1');
+    expect(copied.display.accent).toBe('#3987f6');
+    expect(copied.display.pillPin).toBe('exam');
+    expect(Array.isArray(copied.checklist.items)).toBe(true);
     expect(copied.display.hoverPeek).toBe(false);
     expect(copied.display.autoPeek).toBe(true);
+  });
+
+  test('Desktop widget: ticks sent back from the widget are applied once', async ({ page }) => {
+    const today = new Date();
+    const pad = (n: number) => String(n).padStart(2, '0');
+    const key = `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`;
+    await page.addInitScript((dueDate) => {
+      if (sessionStorage.getItem('seeded')) return;
+      sessionStorage.setItem('seeded', '1');
+      localStorage.setItem(
+        'studyhub_v1',
+        JSON.stringify({
+          schemaVersion: 1,
+          homework: [{ id: 'hw-w', moduleId: null, topicId: null, title: 'Aus dem Widget', dueDate, done: false, recurrence: null }],
+          exams: [],
+          checklistItems: [{ id: 'studied', text: 'studiert heute', kind: 'studied', order: 0 }],
+          checklist: { date: null, checked: {} },
+        }),
+      );
+    }, key);
+    const value = encodeURIComponent(`${encodeURIComponent('hw:hw-w')}~1,studied~1`);
+    await page.goto(`${BASE_URL}/#/?widget-check=${value}`);
+    await expect(page.getByText('2 Häkchen aus dem Widget übernommen.')).toBeVisible();
+    await expect(page).toHaveURL(/#\/$/);
+    await page.reload();
+    await expect(page.getByText('aus dem Widget übernommen')).toHaveCount(0);
+    const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('studyhub_v1') || '{}'));
+    expect(stored.homework.find((h: { id: string }) => h.id === 'hw-w').done).toBe(true);
   });
 
   test('Settings: design reset restores defaults and can be undone', async ({ page }) => {
