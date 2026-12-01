@@ -48,8 +48,14 @@ function note(overrides = {}) {
   };
 }
 
+// Build every test state from one default snapshot. defaultState() stamps its
+// seed records with Date.now(), so two separate calls can land a millisecond
+// apart, make the seeds differ between "local" and "cloud", and inflate
+// erasureCount at random.
+const BASE_STATE = defaultState();
+
 function stateWith(overrides = {}) {
-  return { ...defaultState(), ...overrides };
+  return { ...structuredClone(BASE_STATE), ...overrides };
 }
 
 function memoryStorage() {
