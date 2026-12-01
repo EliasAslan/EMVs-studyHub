@@ -34,7 +34,7 @@ function redirectUri() {
 function base64url(bytes) {
   let s = '';
   for (const b of new Uint8Array(bytes)) s += String.fromCharCode(b);
-  return btoa(s).replace(/\\+/g, '-').replace(/\\//g, '_').replace(/=+$/, '');
+  return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
 export async function pkcePair() {
@@ -71,7 +71,7 @@ async function tokenRequest(params) {
   });
   const data = await res.json().catch(() => null);
   if (!res.ok || !data?.access_token) {
-    throw Object.assign(new Error(data?.error_description?.split('\\r\\n')[0] || 'Microsoft hat den Zugriff nicht erlaubt.'), { code: data?.error || 'AUTH' });
+    throw Object.assign(new Error(data?.error_description?.split('\r\n')[0] || 'Microsoft hat den Zugriff nicht erlaubt.'), { code: data?.error || 'AUTH' });
   }
   token = { value: data.access_token, expiresAt: Date.now() + (Number(data.expires_in) || 3600) * 1000 };
   if (data.refresh_token) writeRefresh(data.refresh_token);
@@ -166,7 +166,7 @@ export async function ensureCalendar(knownId) {
 function body(ev) {
   const base = {
     subject: ev.summary,
-    body: { contentType: 'text', content: ev.description ? `${ev.description}\\n\\nAus Study Hub` : 'Aus Study Hub' },
+    body: { contentType: 'text', content: ev.description ? `${ev.description}\n\nAus Study Hub` : 'Aus Study Hub' },
     categories: ev.categories ? [ev.categories] : [],
     isReminderOn: false,
   };
