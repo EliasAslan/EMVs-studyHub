@@ -104,9 +104,8 @@ export async function initCloud() {
     window.addEventListener('online', onNetworkOnline);
     window.addEventListener('offline', onNetworkOffline);
     document.addEventListener('visibilitychange', onVisibilityChange);
-    const { data, error } = await client.auth.getSession();
-    if (error) throw error;
-    applySession(data.session);
+    // Listen before the first check: if that check fails (no network yet),
+    // a later sign-in or session must still reach this store.
     const { data: listener } = client.auth.onAuthStateChange((event, session) => {
       applySession(session);
       // Token refreshes fire this too; only a real sign-in needs a sync.
@@ -114,6 +113,9 @@ export async function initCloud() {
       if (!session) clearPending();
     });
     authSubscription = listener?.subscription || null;
+    const { data, error } = await client.auth.getSession();
+    if (error) throw error;
+    applySession(data.session);
 
     // Coalesce rapid edits but push changes soon in the background.
     setSyncHandler(() => scheduleSync(3500));
@@ -125,6 +127,19 @@ export async function initCloud() {
   } catch (error) {
     patch({ ready: true, lastError: translateSyncError(error), message: '' });
   }
+}
+
+/**
+ * Ask Neon for the current session again and apply it. For long-running
+ * pages (the widget bridge) whose first check failed offline, or whose
+ * token stopped working. Returns whether a session is active.
+ */
+export async function refreshSession() {
+  if (!configured) return false;
+  const { data, error } = await clientOrThrow().auth.getSession();
+  if (error) throw error;
+  applySession(data?.session || null);
+  return !!data?.session;
 }
 
 export function stopCloud() {

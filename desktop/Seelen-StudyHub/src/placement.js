@@ -126,10 +126,18 @@ export function monitorAt(monitors, x, y) {
 /**
  * After a drag in free mode: turn the window's new position (physical px)
  * into anchor fractions on the monitor it landed on.
+ *
+ * The anchor is the centre of the *pill*, which is what frameFor() keeps in
+ * place. When the window was still open (larger than the pill) during the
+ * drag, pass the pill's window size as `compactSize`: the pill sits at the
+ * window's top (island opens down) or bottom (opens up), not in its middle.
+ * All sizes in physical px.
  */
-export function placementAfterDrag(placement, monitors, position, windowSize) {
+export function placementAfterDrag(placement, monitors, position, windowSize, compactSize = windowSize) {
+  const ch = Math.min(compactSize.height, windowSize.height);
+  const up = growDirection(normalizePlacement({ ...placement, edge: "free" })) === "up";
   const cx = position.x + windowSize.width / 2;
-  const cy = position.y + windowSize.height / 2;
+  const cy = up ? position.y + windowSize.height - ch / 2 : position.y + ch / 2;
   const monitor = monitorAt(monitors, cx, cy) || pickMonitor(monitors, placement.monitorId);
   if (!monitor) return normalizePlacement(placement);
   const r = monitor.rect;

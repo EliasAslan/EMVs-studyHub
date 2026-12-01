@@ -73,6 +73,32 @@ export function timerModeText(t) {
   return "Pause vorbei";
 }
 
+/** The bridge reports at least once a minute; this long without a word means the link is gone. */
+export const LINK_SILENCE_MS = 180_000;
+
+/**
+ * Wait before reconnect attempt `attempt` (0, 1, 2 …): 15 s, 30 s, 60 s …
+ * up to 5 min. Covers a Seelen start before the network is up (Windows
+ * login), Wi-Fi dropping and Study Hub being briefly unreachable.
+ */
+export function reconnectDelay(attempt) {
+  const n = Number.isFinite(attempt) && attempt > 0 ? Math.floor(attempt) : 0;
+  return Math.min(300_000, 15_000 * 2 ** Math.min(n, 10));
+}
+
+/**
+ * Has a link that once answered gone quiet? `lastHeardAt` is 0 before the
+ * first message (the start timeout handles that case).
+ */
+export function linkSilent({ lastHeardAt, now = Date.now(), silenceMs = LINK_SILENCE_MS }) {
+  return lastHeardAt > 0 && now - lastHeardAt > silenceMs;
+}
+
+/** Link states after which the widget tries again by itself. */
+export function shouldReconnect(state) {
+  return state === "error" || state === "offline";
+}
+
 /**
  * Create the frame and the message channel. `onMessage(msg)` gets the
  * bridge's messages; returns {send, setVisible, destroy}.
@@ -87,6 +113,7 @@ export function createLink({ appUrl, container, onMessage, onTimeout, timeoutMs 
   frame.setAttribute("aria-hidden", "true");
   frame.tabIndex = -1;
   let heard = false;
+  let lastHeardAt = 0;
   const timer = setTimeout(() => {
     if (!heard) onTimeout?.();
   }, timeoutMs);
@@ -95,6 +122,7 @@ export function createLink({ appUrl, container, onMessage, onTimeout, timeoutMs 
     if (event.source !== frame.contentWindow || event.origin !== target.origin) return;
     if (event.data?.type !== "studyhub:bridge") return;
     heard = true;
+    lastHeardAt = Date.now();
     clearTimeout(timer);
     onMessage(event.data);
   };
@@ -109,6 +137,7 @@ export function createLink({ appUrl, container, onMessage, onTimeout, timeoutMs 
   return {
     origin: target.origin,
     send,
+    lastHeardAt: () => lastHeardAt,
     setVisible(visible) {
       frame.classList.toggle("visible", !!visible);
       frame.setAttribute("aria-hidden", visible ? "false" : "true");

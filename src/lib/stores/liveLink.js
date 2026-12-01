@@ -79,8 +79,17 @@ export function startLiveLink() {
     clearTimeout(publishTimer);
     publishTimer = setTimeout(publish, 300);
   });
+  let sessionUser;
   cloud.subscribe((c) => {
-    if (!c.session) uid = null;
+    // Forget the cached id on sign-out *and* on a switch to another account,
+    // or writes would carry the old user_id and be refused by row security.
+    const user = c.session ? c.session.user?.id || c.email || 'signed-in' : null;
+    if (user === sessionUser) return;
+    const signedInNow = !!user && sessionUser !== undefined;
+    sessionUser = user;
+    uid = null;
+    // A sign-in (e.g. in the widget bridge) picks up a running timer at once.
+    if (signedInNow) pull();
   });
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') pull();
