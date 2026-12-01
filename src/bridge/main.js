@@ -37,6 +37,7 @@ import {
   STATUS,
 } from '../lib/services/pomodoroEngine.js';
 import { normalizeCycle } from '../lib/services/pomodoro.js';
+import { BRIDGE_HEARTBEAT_MS, BRIDGE_SYNC_MS, bridgeMode, bridgeStatus, isAuthError, safeTargetOrigin } from './logic.js';
 
 const ALLOWED_KEY = 'studyhub_bridge_allowed_v1';
 const ui = document.getElementById('ui');
@@ -47,13 +48,14 @@ let status = 'starting';
 let lastError = '';
 let sendTimer = null;
 let showUi = false;
+let booted = false; // nothing is reported before the cloud had its chance to load
 
 function detectParentOrigin() {
   try {
     if (window.parent === window) return window.location.origin;
     const ancestor = window.location.ancestorOrigins?.[0];
-    if (ancestor) return ancestor;
-    if (document.referrer) return new URL(document.referrer).origin;
+    if (ancestor) return safeTargetOrigin(ancestor);
+    if (document.referrer) return safeTargetOrigin(new URL(document.referrer).origin);
   } catch {}
   return '';
 }
@@ -86,24 +88,31 @@ function session() {
 }
 
 function mode() {
-  if (session()) return 'cloud';
-  return isEmptyDataset(getState()) ? null : 'local';
+  return bridgeMode({
+    hasSession: !!session(),
+    sameOrigin: window.parent === window || parentOrigin === window.location.origin,
+    cloudConfigured: !!cloud,
+    hasLocalData: !isEmptyDataset(getState()),
+  });
 }
 
 function computeStatus() {
-  if (!originAllowed()) return 'needs-consent';
-  if (!mode()) return 'needs-login';
-  return 'ready';
+  return bridgeStatus({ originAllowed: originAllowed(), mode: mode() });
 }
 
 /** Send only to the verified parent origin; never to "*". */
 function post(message) {
   if (!parentOrigin || window.parent === window) return;
-  window.parent.postMessage({ type: 'studyhub:bridge', ...message }, parentOrigin);
+  try {
+    window.parent.postMessage({ type: 'studyhub:bridge', ...message }, parentOrigin);
+  } catch (e) {
+    console.warn('[bridge] could not reach the widget', e);
+  }
 }
 
 function send() {
   clearTimeout(sendTimer);
+  if (!booted) return;
   status = computeStatus();
   const base = { status, mode: mode(), email: cloud ? get(cloud.cloud).email : null, error: lastError || null };
   if (status !== 'ready') {
@@ -179,7 +188,7 @@ window.addEventListener('message', async (event) => {
   try {
     if (msg.cmd === 'hello') send();
     else if (msg.cmd === 'refresh') {
-      if (session()) await cloud.runSync({ reason: 'auto' }).catch(() => {});
+      await syncNow();
       send();
     } else if (msg.cmd === 'timer') timerAction(msg.action);
     else if (msg.cmd === 'check') check(msg);
@@ -250,6 +259,31 @@ function renderUi() {
   });
 }
 
+/* ---------- keeping the session and the data fresh ---------- */
+
+/**
+ * Pull the cloud (new homework, exams …): on the widget's request and every
+ * few minutes. Without a session, ask Neon again first: after a start
+ * without network (Windows login) the first check failed, and a token that
+ * expired shows up here as an auth error.
+ */
+let syncing = null;
+function syncNow() {
+  if (!cloud || !booted || (typeof navigator !== 'undefined' && navigator.onLine === false)) return Promise.resolve();
+  if (syncing) return syncing;
+  syncing = (async () => {
+    try {
+      if (!session()) await cloud.refreshSession();
+      if (session()) await cloud.runSync({ reason: 'auto' });
+    } catch (e) {
+      if (isAuthError(e)) await cloud.refreshSession().catch(() => {});
+    } finally {
+      syncing = null;
+    }
+  })();
+  return syncing;
+}
+
 /* ---------- start ---------- */
 
 setQuietMode(true);
@@ -258,7 +292,10 @@ subscribePomodoro(({ reason }) => {
   if (reason !== 'tick' && reason !== 'subscribe') scheduleSend(150);
 });
 appState.subscribe(() => scheduleSend(500));
-setInterval(send, 60_000);
+// Heartbeat: the widget treats a long silence as a lost link and reconnects.
+setInterval(send, BRIDGE_HEARTBEAT_MS);
+setInterval(() => syncNow().then(send), BRIDGE_SYNC_MS);
+window.addEventListener('online', () => syncNow().then(send));
 
 (async () => {
   try {
@@ -273,5 +310,6 @@ setInterval(send, 60_000);
   } catch (e) {
     lastError = e?.message || '';
   }
+  booted = true;
   update();
 })();

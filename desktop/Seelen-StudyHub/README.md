@@ -14,13 +14,17 @@ which offers the install file, a live preview for every edge and a guide.
 | `src/state.js` | The state machine. Pure: event in, state out. |
 | `src/placement.js` | Edge, monitor and free position → window rect. Pure. |
 | `src/content.js` | Snapshot checks, date words, the pill's priorities. Pure. |
-| `src/link.js` | Live link to Study Hub through the bridge frame; timer helpers. Mostly pure. |
+| `src/link.js` | Live link to Study Hub through the bridge frame; timer helpers, reconnect back-off, silence watchdog. Mostly pure. |
+| `src/foreground.js` | Seelen's foreground events → fullscreen here, real window switch, maximised; the layer rule. Pure. |
 | `index.js` | Glue: DOM, timers, Seelen window, monitors, drag, data in and out. |
 | `index.css` | Look and motion. Sizes come from `index.js` as CSS variables. |
 
 The pure modules are tested in `tests/widgetCompanion.test.js` (state machine
 with 5000 random events, every edge, monitor fallback, DPI, drag round trip,
-pill priorities, the tick link).
+pill priorities, the tick link) and `tests/widgetReliability.test.js`
+(fullscreen and focus events, drag from an open panel, mixed DPI, reconnect,
+bridge session rules). What only a real Seelen install can show is in
+[`VERIFY.md`](VERIFY.md).
 
 ## States and interactions
 
@@ -103,6 +107,12 @@ quiet mode without sound, notifications or history). Widget and bridge talk with
 - **Safety:** messages are accepted only from the bridge frame and its origin and sent only to
   it. The bridge sends data only to the page that embeds it, and a page on another origin than
   Study Hub must be allowed once inside the bridge (**Verbinden**), stored per origin.
+- **Staying connected (3.2.1):** the bridge reports at least once a minute; after 3 min of
+  silence, or when it never answered, the widget retries by itself (15 s, 30 s, 60 s … up to
+  5 min, and at once when Windows reports the network back), but never while the sign-in sheet
+  is open. Opening the panel asks for fresh data; a signed-in bridge also pulls the cloud every
+  5 min. Embedded in Seelen, a bridge whose session lapsed reports *needs-login* instead of
+  showing its old copy as live.
 - **Off switch:** Seelen setting *Live mit Study Hub verbinden* (`live-link`). Without it, or
   without an account, everything below works as before.
 
@@ -181,7 +191,8 @@ it docks and steps back (`setAlwaysOnTop(false)`).
   is no documented command that reaches a third-party widget. If Seelen
   triggers the widget (`onTrigger`), it toggles the panel.
 - **Not yet checked in a real Seelen UI install** (all guarded; failures are
-  caught and reported once):
+  caught and reported once). Step-by-step checks with expected results:
+  [`VERIFY.md`](VERIFY.md).
   - `widget.focus()` brings keys to a Desktop-preset widget,
   - rate of `global-mouse-move` (handled once per frame),
   - `isFullscreened` / `isMaximized` and `monitor` in `global-focus-changed`,

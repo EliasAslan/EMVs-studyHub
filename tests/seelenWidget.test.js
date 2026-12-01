@@ -94,7 +94,7 @@ describe('Seelen widget bundle in public/seelen', () => {
   it('is built from the current widget sources (run npm run bundle in desktop/Seelen-StudyHub)', () => {
     const hash = createHash('sha256');
     // Same list as SOURCES in desktop/Seelen-StudyHub/scripts/bundle.mjs.
-    for (const file of ['index.html', 'index.js', 'index.css', 'metadata.yml', 'package.json', 'src/state.js', 'src/placement.js', 'src/content.js', 'src/link.js']) {
+    for (const file of ['index.html', 'index.js', 'index.css', 'metadata.yml', 'package.json', 'src/state.js', 'src/placement.js', 'src/content.js', 'src/link.js', 'src/foreground.js']) {
       hash.update(file + '\n' + widgetFile(file) + '\n');
     }
     const expected = hash.digest('hex').slice(0, 16);

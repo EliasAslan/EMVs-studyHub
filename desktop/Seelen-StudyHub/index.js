@@ -1,7 +1,8 @@
 import "./index.css";
 import { ConnectedMonitorList, SeelenCommand, SeelenEvent, SeelenSettingsWidgetId, Settings, Widget, invoke, subscribe } from "@seelen-ui/lib";
 import { HOVER_EVENTS, createUi, level, mayDock, persistable, transition } from "./src/state.js";
-import { EDGES, frameFor, growDirection, isNear, marginsFor, nextMonitor, normalizePlacement, pickMonitor, placementAfterDrag, sameFrame } from "./src/placement.js";
+import { EDGES, frameFor, growDirection, isNear, marginsFor, monitorAt, nextMonitor, normalizePlacement, pickMonitor, placementAfterDrag, sameFrame } from "./src/placement.js";
+import { FOREGROUND_START, readForeground, wantsOnTop } from "./src/foreground.js";
 import {
   NOT_STUDY_HUB,
   SECTIONS,
@@ -19,7 +20,7 @@ import {
   validateSnapshot,
   widgetActionsPath,
 } from "./src/content.js";
-import { appTimer, createLink, linkLabel, timerButton, timerModeText } from "./src/link.js";
+import { appTimer, createLink, linkLabel, linkSilent, reconnectDelay, shouldReconnect, timerButton, timerModeText } from "./src/link.js";
 
 /* global __WIDGET_VERSION__ */
 const VERSION = typeof __WIDGET_VERSION__ === "string" ? __WIDGET_VERSION__ : "dev";
@@ -84,7 +85,7 @@ const config = {
 };
 
 /* Live link to Study Hub (src/link.js): state shown in the footer. */
-const link = { channel: null, state: "off", mode: null, email: null, sheet: false };
+const link = { channel: null, state: "off", mode: null, email: null, sheet: false, attempts: 0, retry: 0, refreshedAt: 0 };
 
 let snapshot = null;
 let timer = null;
@@ -201,6 +202,8 @@ function linked() {
 
 function onBridge(msg) {
   link.state = ["ready", "needs-login", "needs-consent", "error"].includes(msg.status) ? msg.status : "error";
+  link.attempts = 0; // it answered: the next outage starts the back-off from the beginning
+  clearTimeout(link.retry);
   link.mode = msg.mode || null;
   link.email = msg.email || null;
   if (msg.status === "ready" && msg.snapshot) {
@@ -216,6 +219,7 @@ function onBridge(msg) {
 }
 
 function startLink() {
+  clearTimeout(link.retry);
   link.channel?.destroy();
   link.channel = null;
   // The preview in Study Hub gets its data from the page; "?link=1" tests the bridge.
@@ -230,13 +234,42 @@ function startLink() {
     appUrl: config.appUrl,
     container: $("bridge-slot"),
     onMessage: onBridge,
-    onTimeout: () => {
-      link.state = navigator.onLine === false ? "offline" : "error";
-      renderLink();
-    },
+    onTimeout: () => linkLost(),
   });
   if (!link.channel) link.state = "off";
   renderLink();
+}
+
+/** The bridge never answered, or stopped answering: show it and try again later by itself. */
+function linkLost() {
+  link.state = navigator.onLine === false ? "offline" : "error";
+  renderLink();
+  renderFocus();
+  scheduleReconnect();
+}
+
+function scheduleReconnect() {
+  clearTimeout(link.retry);
+  if (!config.liveLink || !shouldReconnect(link.state)) return;
+  link.retry = setTimeout(() => {
+    // Never pull the frame away while the user is signing in inside it.
+    if (link.sheet || !shouldReconnect(link.state)) return;
+    link.attempts += 1;
+    startLink();
+  }, reconnectDelay(link.attempts));
+}
+
+/** Watchdog: a link that answered once but went quiet (sleep, network, an expired page). */
+function checkLinkAlive() {
+  if (!link.channel || link.state === "connecting" || shouldReconnect(link.state)) return;
+  if (linkSilent({ lastHeardAt: link.channel.lastHeardAt?.() || 0 })) linkLost();
+}
+
+/** Fresh data when the panel opens, at most once a minute. */
+function refreshLink() {
+  if (!linked() || Date.now() - link.refreshedAt < 60_000) return;
+  link.refreshedAt = Date.now();
+  link.channel.send({ cmd: "refresh" });
 }
 
 function setSheet(open) {
@@ -244,6 +277,7 @@ function setSheet(open) {
   $("bridge-sheet").hidden = !link.sheet;
   link.channel?.setVisible(link.sheet);
   if (link.sheet) dispatch("open");
+  else if (shouldReconnect(link.state)) scheduleReconnect(); // a retry skipped while the sheet was open
   layout();
 }
 
@@ -348,6 +382,7 @@ function dispatch(event) {
   if (stateChanged) {
     layout();
     if (ui.state === "compact") scheduleIdle();
+    if (ui.state === "expanded") refreshLink();
   }
   return true;
 }
@@ -634,6 +669,7 @@ function moveToNextMonitor() {
   const next = nextMonitor(monitors, currentMonitor()?.id);
   if (!next) return;
   savePlace({ monitorId: next.id });
+  resetForeground();
   if (config.monitorMode === "primary") showStatus("In Seelen ist «Hauptbildschirm» gewählt. Dort auf «Zuletzt gewählt» stellen.", true);
   lastFrame = null;
   layout();
@@ -695,8 +731,14 @@ function endDrag() {
 async function finishDrag() {
   try {
     const position = await widget.window.outerPosition();
-    const size = lastFrame ? { width: lastFrame.right - lastFrame.left, height: lastFrame.bottom - lastFrame.top } : { width: 0, height: 0 };
-    const next = placementAfterDrag(placement(), monitors, position, size);
+    // Sizes in logical px, scaled by the monitor the window landed on
+    // (Windows rescales a window that crosses to a screen with another DPI).
+    const from = currentMonitor()?.scaleFactor || 1;
+    const landed = monitorAt(monitors, position.x + 1, position.y + 1)?.scaleFactor || from;
+    const logical = lastFrame ? { width: (lastFrame.right - lastFrame.left) / from, height: (lastFrame.bottom - lastFrame.top) / from } : { width: 0, height: 0 };
+    const pill = lastCompact || logical;
+    const px = (s) => ({ width: Math.round(s.width * landed), height: Math.round(s.height * landed) });
+    const next = placementAfterDrag(placement(), monitors, position, px(logical), px(pill));
     savePlace({ monitorId: next.monitorId, anchorX: next.anchorX, anchorY: next.anchorY });
   } catch (error) {
     console.warn("[StudyHub] could not read the new position", error);
@@ -712,6 +754,7 @@ async function finishDrag() {
 
 let lastFrame = null;
 let lastSize = null;
+let lastCompact = null; // the pill's window size in logical px, for a drag that started open
 let moveGeneration = 0;
 let shrinkHandle = null;
 let lastCompactWidth = PILL_MIN;
@@ -783,6 +826,7 @@ function sizeWindow(size, compact) {
   // During a change the window holds both the old and the new shape.
   const union = { width: Math.max(prev.width, size.width), height: Math.max(prev.height, size.height) };
   lastSize = size;
+  lastCompact = compact;
   applyWindow(union, compact);
   if (union.width !== size.width || union.height !== size.height) {
     shrinkHandle = setTimeout(() => {
@@ -812,7 +856,10 @@ function applyWindow(size, compact) {
 /* ------------------------------------------------------------------ */
 
 let fullscreenHere = false;
+let foreground = FOREGROUND_START;
 let onTop = null;
+let layerBusy = false;
+let layerWarned = false;
 
 /**
  * desktop  behind other windows (Seelen's Desktop preset)
@@ -821,32 +868,50 @@ let onTop = null;
  *          same monitor (games, videos, presentations)
  */
 async function applyLayer() {
-  if (!inSeelen) return;
-  const wanted = config.layer === "top" || (config.layer === "auto" && !fullscreenHere);
+  if (!inSeelen || layerBusy) return;
+  const wanted = wantsOnTop(config.layer, fullscreenHere);
   if (onTop === wanted) return;
-  onTop = wanted;
+  layerBusy = true;
   try {
     await widget.window.setAlwaysOnTop(wanted);
+    onTop = wanted; // only after it worked, so a refused change is tried again next time
   } catch (error) {
-    console.warn("[StudyHub] layer change refused", error);
-    if (wanted) showStatus("Diese Seelen-Version lässt das Widget nicht über andere Fenster.", true);
+    if (!layerWarned) {
+      console.warn("[StudyHub] layer change refused", error);
+      if (wanted) showStatus("Diese Seelen-Version lässt das Widget nicht über andere Fenster.", true);
+    }
+    layerWarned = true;
+    return;
+  } finally {
+    layerBusy = false;
+  }
+  // Something changed while the call was on its way (fullscreen ended, setting changed).
+  if (wantsOnTop(config.layer, fullscreenHere) !== onTop) applyLayer();
+}
+
+/** The companion changed screens: what was fullscreen on the old one no longer matters. */
+function resetForeground() {
+  foreground = { ...foreground, fullscreenHere: false, maximized: false };
+  if (fullscreenHere) {
+    fullscreenHere = false;
+    applyLayer();
   }
 }
 
 function watchForeground() {
   try {
     subscribe(SeelenEvent.GlobalFocusChanged, ({ payload }) => {
-      const own = widget?.runtimeState?.hwnd;
-      if (own && (payload?.hwnd === own || payload?.ownerHwnd === own)) return;
-      const mon = currentMonitor();
-      const sameScreen = !payload?.monitor || !mon || payload.monitor === mon.id;
-      const wasFullscreen = fullscreenHere;
-      fullscreenHere = sameScreen && payload?.isFullscreened === true;
-      if (fullscreenHere && !wasFullscreen) dispatch("dock");
+      const own = widget?.windowId || 0;
+      const seen = readForeground(foreground, payload, { ownHwnd: own, monitorId: currentMonitor()?.id || null });
+      foreground = seen;
+      if (seen.own) return;
+      fullscreenHere = seen.fullscreenHere;
+      if (seen.enteredFullscreen) dispatch("dock");
       applyLayer();
-      if (config.dockOnMaximized && sameScreen && payload?.isMaximized && ui.state === "compact") dispatch("idle");
-      // Another app got focus: that is a click outside, even if we never had focus.
-      if (own && !drag.active && !filePicking && !pointerInside()) dispatch("outside");
+      if (config.dockOnMaximized && seen.maximizedHere && ui.state === "compact") dispatch("idle");
+      // Another app took the foreground: that is a click outside, even if we
+      // never had focus. A title change of the same app is not.
+      if (own && seen.switched && !drag.active && !filePicking && !pointerInside()) dispatch("outside");
     });
   } catch (error) {
     console.warn("[StudyHub] focus events unavailable", error);
@@ -876,6 +941,11 @@ function onGlobalMouse() {
   const wasInside = globalInside;
   globalInside = isNear(lastFrame, globalMouse, 0);
   if (ui.state === "docked") {
+    // Stepped back behind a fullscreen app: waking would only resize a window nobody can see.
+    if (onTop === false && config.layer === "auto" && fullscreenHere) {
+      clearTimer("wake");
+      return;
+    }
     if (isNear(lastFrame, globalMouse, NEAR_PX * scale)) startWake();
     else clearTimer("wake");
     return;
@@ -1495,6 +1565,7 @@ async function loadMonitors() {
       // A monitor came or went: re-place from scratch, on the saved monitor
       // if it is back, else on the main one. Only the pill moves screens.
       lastFrame = null;
+      resetForeground();
       if (ui.state !== "compact" && ui.state !== "docked") dispatch("outside");
       layout();
     });
@@ -1523,6 +1594,18 @@ function watchMoves() {
       drag.settle = setTimeout(finishDrag, 350);
     })
     .catch((error) => console.warn("[StudyHub] move events unavailable", error));
+  // Crossing to a screen with another DPI, Windows resizes the window by its
+  // own guess after our move. Place it again from scratch once that settled.
+  let scaleHandle = 0;
+  widget.window
+    .onScaleChanged(() => {
+      clearTimeout(scaleHandle);
+      scaleHandle = setTimeout(() => {
+        lastFrame = null;
+        layout();
+      }, 80);
+    })
+    .catch((error) => console.warn("[StudyHub] scale events unavailable", error));
 }
 
 async function start() {
@@ -1558,6 +1641,10 @@ async function start() {
     watchMoves();
     applyLayer();
     startLink();
+    setInterval(checkLinkAlive, 30_000);
+    window.addEventListener("online", () => {
+      if (shouldReconnect(link.state) && !link.sheet) startLink();
+    });
     // A trigger from Seelen (a shortcut, if your Seelen version can bind one
     // to this widget) toggles the mini app.
     widget.onTrigger(() => {
