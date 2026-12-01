@@ -8,11 +8,51 @@ schema, and a smaller, calmer feature set. The previous vanilla app is preserved
 `archive/vanilla-app` tag and in Git history. There is no data migration from the old app:
 the rebuild starts clean.
 
-Current release: **v2.2.0** — a macOS / Zen-inspired interface with a switchable
+Current release: **v2.3.0** — planning: a week planner with study sessions, a configurable
+focus timer, a live link to the desktop widget, calendar export and connections, and backups
+that include files (see [What is new in v2.3](#what-is-new-in-v23)). v2.2 brought a
+macOS / Zen-inspired interface with a switchable
 **Zen / Klassisch** layout, a redesigned **Heute** page, a custom date picker and menus, and a
 safer cloud sync (see [What is new in v2.2](#what-is-new-in-v22)). v2.1 added the optional
 local AI assistant, module overview notes and recurring homework. Existing data keeps working;
 see [Upgrading](#upgrading-from-v20).
+
+## What is new in v2.3
+
+- **Study sessions** — planned work time, separate from due dates (`sessions` in the state,
+  `study_sessions` in Neon). Plan one from any homework row (clock icon), the calendar, Heute
+  or the palette (`L`). Focus rounds started for a session add their minutes to it.
+- **Kalender** — a **week planner** is the default view: the timetable as background, timed
+  exams, due homework on top of each day, sessions as blocks you drag (15-minute snap) or move
+  with `Alt` + arrow keys, planned and free time per day, and warnings for overlaps or work
+  planned after the due date. Month and a 14-day **agenda** remain; narrow screens get the week
+  as a list. Links: `#/calendar?view=week|month|agenda`, `?date=YYYY-MM-DD`, `?session=<id>`,
+  `?plan=today`.
+- **Hausaufgaben** — «Wichtig» (star), an estimated time, subtasks inside the homework, and
+  **Verschieben** with quick targets (heute, morgen, next lesson of the module, next school day,
+  +1 week). Pure helpers in `src/lib/data/planning.js`.
+- **Ferien und freie Tage** and the planning window (*Lernzeit ab / bis*) in
+  *Einstellungen → Stundenplan & Kalender*; lessons disappear on free days everywhere.
+- **Fokus** — lengths for focus, short and long break, the long-break rhythm, optional
+  auto-continue (5 s, cancellable), three looks (Ring, Grosse Ziffern, Ruhige Fläche). The
+  settings that were saved but ignored before (*Lange Pause nach*, *Pause automatisch starten*)
+  now work. Still one engine (`pomodoroEngine.js`).
+- **Heute** — a «Dein Tag» strip: the lesson now or next, the next session with **Starten**,
+  or the free time left with **Lernzeit planen**. Important homework comes first on the same day.
+- **Quick capture** understands words in the title: `morgen`, `fr`, `nächste Woche`,
+  `in 3 Tagen`, `12.12.`, a module code (`M294`), `45min`/`1h` and `!`
+  (`src/lib/data/naturalDate.js`, local, no AI).
+- **Palette** — timer commands, «Hier» actions for the current page, «Zuletzt bearbeitet»;
+  homework and exam results open the item itself. New shortcuts `L` and `G` then `F`.
+- **Other calendars** — `.ics` export (no account) and optional one-way mirrors into a
+  «Study Hub» calendar in Google Calendar or Outlook, with busy times shown in the planner. See
+  [External calendars](#external-calendars).
+- **Desktop widget 3.2** — live link through `/widget-bridge.html`: data, the shared timer and
+  ticks without copy and paste. See `desktop/Seelen-StudyHub/README.md`.
+- **Data protection** — backups **with files** (`.zip`), a safety copy in IndexedDB after
+  every save, restore points before anything replaces local data (cloud merge, import, reset),
+  and *Einstellungen → Daten & Konto → Datensicherheit* with storage use, files, restore points
+  and a sync check. Open tabs no longer overwrite each other's changes.
 
 ## What is new in v2.2
 
@@ -80,14 +120,16 @@ automatically on `127.0.0.1:5173`. On systems without Edge, run
   backlinks. Module overviews are normal summary notes, so they appear here too.
 - **Prüfungen** — date, countdown, notes, Swiss grade 1–6 in .5 steps plus a free-text note.
   No averages.
-- **Kalender** — month grid with homework and exam deadlines.
+- **Kalender** — week planner with study sessions, month grid and a 14-day agenda; `.ics`
+  export and optional Google/Outlook mirrors.
 - **Links**, **Fokus** (Pomodoro timer with session history and statistics), **Einstellungen**.
 - **Assistent (optional local AI)** — a chat page that reads your app data through `@` mentions
   (`@prüfungen`, `@hub`, `@M294`, `@notiz/<id>`, …), plus quiet draft buttons on notes and
   modules. Off by default; talks only to your own Ollama instance; chat history is never saved.
 - **Mobile shell** — sidebar drawer below 900 px with focus trap and a bottom tab bar.
 - **PWA** — installable, app shell precached, works offline.
-- **JSON backup** — export/import all state. Attachments never enter the JSON file.
+- **Backup** — `.json` (data only) or `.zip` (data plus every PDF/photo); both import.
+  Restore points and a safety copy in IndexedDB protect against mistakes and cleared storage.
 - **Cloud sync** — optional Neon copy. The device stays the source of truth.
 - **Email reminders** — optional weekly deadline email via Supabase Edge Function and Resend.
 
@@ -115,7 +157,13 @@ available on the tag if one of them is needed later.
 | Reactive app store + mutators | `src/lib/stores/app.js` |
 | Attachments (IndexedDB blobs) | `src/lib/services/attachments.js` |
 | Pomodoro engine | `src/lib/services/pomodoro.js`, `pomodoroEngine.js` |
-| JSON backup | `src/lib/services/backup.js` |
+| Backup (.json / .zip), zip format | `src/lib/services/backup.js`, `zip.js` |
+| Restore points, safety copy | `src/lib/services/restorePoints.js`, `mirror.js` |
+| Planning (sessions, free time, week model) | `src/lib/data/planning.js`, `src/lib/stores/planning.js` |
+| Quick-capture words | `src/lib/data/naturalDate.js` |
+| Calendar export and mirrors | `src/lib/services/calendarExport.js`, `src/lib/services/calendarSync/` |
+| Shared live timer | `src/lib/services/liveTimer.js`, `src/lib/stores/liveLink.js` |
+| Widget bridge page | `widget-bridge.html`, `src/bridge/main.js` |
 | Cloud mapping / sync | `src/lib/services/cloudMap.js`, `cloudSync.js` |
 | Neon client / row access | `src/lib/services/neonClient.js`, `neonData.js` |
 | Sync status + German errors | `src/lib/services/syncStatus.js` |
@@ -126,7 +174,7 @@ available on the tag if one of them is needed later.
 | Device view prefs (layout, filters) | `src/lib/stores/viewPrefs.js` |
 | Views | `src/lib/views/*.svelte` |
 | PWA manifest / icons | `public/manifest.webmanifest`, `public/icons/` |
-| Neon schema migration | `neon/migrations/20261121_studyhub_schema.sql` |
+| Neon schema migrations | `neon/migrations/*.sql` |
 | Unit tests | `tests/*.test.js` (Vitest) |
 | Browser tests | `e2e/study-hub-e2e.test.ts`, `e2e/v2-1-features.test.ts`, `e2e/a11y.test.ts` (Playwright) |
 
@@ -144,14 +192,22 @@ available on the tag if one of them is needed later.
 | `studyhub_ai_v1` | device-local AI on/off, base URL, model and context size; never synced |
 | `studyhub_layout` | `zen` or `classic` window layout; never synced |
 | `studyhub_sidebar_modules` | whether the sidebar module list is collapsed |
-| `studyhub_calendar_prefs` | calendar agenda layout |
-| `studyhub_focus_task` | homework or exam picked in Focus |
+| `studyhub_calendar_prefs` | calendar view (week/month/agenda), list layout, weekend shown |
+| `studyhub_focus_task` | homework, exam or session picked in Focus |
+| `studyhub_calendar_links_v1` | Google/Outlook mirror state per device (calendar id, event ids) |
+| `studyhub_calendar_busy_v1` | busy times last read from connected calendars |
+| `studyhub_ms_refresh_v1` | Outlook refresh token (only when connected) |
+| `studyhub_device_id` | random id so a device ignores its own live-timer writes |
+| `studyhub_bridge_allowed_v1` | widget origins allowed by the bridge (bridge page only) |
+| `studyhub_restore_v1` | IndexedDB: the last five restore points |
+| `studyhub_mirror_v1` | IndexedDB: safety copy of `studyhub_v1` |
 | `studyhub_widget_prefs` | Seelen widget sections, accent and refresh; sent with the widget data |
 | `studyhub_widget_setup` | which widget install steps were ticked off |
 
 The old `emvs_data_v1` key is intentionally ignored. There is no importer: the vanilla app and
 the rebuild do not share data, and both start empty. Attachments are limited to PDF/image,
-max 40 MB, and stay on the device: never in JSON backups and never in Postgres. AI settings are
+max 40 MB, and stay on the device: never in JSON backups and never in Postgres, but in the
+`.zip` backup. AI settings are
 also device-local: they are not part of the app state, JSON backup or cloud sync.
 
 Tombstones are kept for 90 days. Deleting a module cascades to its topics, notes, homework,
@@ -291,6 +347,42 @@ Semantics:
 The schema applied to this Neon project is recorded in
 `neon/migrations/20261121_studyhub_schema.sql`.
 
+### Schema level 2 (v2.3)
+
+`neon/migrations/20261201_planning_and_live_timer.sql` adds the `study_sessions` and
+`focus_timer` tables and the new homework, exam and settings columns. **It is not applied
+automatically**: run it once in the Neon console (SQL editor) on the production branch; every
+statement is idempotent.
+
+Until then the app detects the older schema (the `study_sessions` table is missing) and keeps
+syncing at level 1: new columns are left out of every row, rows read back without them keep the
+local values, and sessions and the live timer stay on the device. *Datensicherheit* shows which
+level the cloud has.
+
+- **Restore points**: whenever a merge changes local content, the state before is kept as a
+  restore point (IndexedDB, last five), as before a backup import or a reset.
+- **Live timer**: signed in and at level 2, every timer change is written to `focus_timer`;
+  the app reads it every 15 s (5 s while a timer runs) and takes over a newer state from
+  another device or the widget. States carry timestamps, so polling never makes the clock drift.
+
+## External calendars
+
+- **.ics export** (*Kalender → Woche exportieren*, *Einstellungen → Stundenplan & Kalender*):
+  sessions, exams, open homework and optionally lessons. Stable UIDs, so re-importing updates.
+- **Google Calendar** (`src/lib/services/calendarSync/google.js`): Google Identity Services
+  token flow in the browser, scopes `calendar.app.created` (only the calendar this app
+  creates) and `calendar.freebusy` (busy times without titles). Needs `VITE_GOOGLE_CLIENT_ID`
+  (OAuth client of type *Web application* with this site as authorised JavaScript origin).
+  Unverified Google apps are limited to listed test users.
+- **Outlook** (`outlook.js`): Microsoft Graph with authorization code + PKCE in a popup that
+  returns to `/oauth-callback.html`. Needs `VITE_MS_CLIENT_ID` (app registration with that
+  URL as *Single-page application* redirect, permission `Calendars.ReadWrite`).
+- The mirror is one-way: Study Hub creates a calendar «Study Hub» and keeps it in step (next 60
+  days, after edits while a token is valid, or with *Jetzt abgleichen*). Edits made in that
+  calendar are overwritten. Busy times from the user's other calendars are shown hatched in the
+  week planner and counted against free time. Without the client ids the buttons explain that
+  the connection is not set up; the file export always works.
+
 ## Email reminders (optional)
 
 Requires a Resend account and Supabase Edge Function. The app works fully without it.
@@ -345,8 +437,9 @@ Attachments are metadata-only JSONB; blobs are never uploaded.
 
 Einstellungen › Desktop-Widget walks through installing the Study Hub widget for
 [Seelen UI](https://seelen.io) on Windows: download one file, copy it into Seelen's widget
-folder with the shown PowerShell command, restart Seelen, then **Daten kopieren** in Study Hub and
-Ctrl+V in the widget. Sections, accent and refresh are chosen there, with a live preview. Copying
+folder with the shown PowerShell command, restart Seelen. Since widget 3.2 the widget connects
+live through `/widget-bridge.html` (sign in once in the widget); **Daten kopieren** in Study Hub
+and Ctrl+V in the widget still work without an account. Sections, accent and refresh are chosen there, with a live preview. Copying
 the file and restarting Seelen stay manual because a browser cannot write into Windows folders.
 Source, build and bundle format: [desktop/Seelen-StudyHub/README.md](desktop/Seelen-StudyHub/README.md).
 The older Rainmeter skin and its TXT export remain in the same settings section.

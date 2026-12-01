@@ -25,6 +25,7 @@
   import DatePicker from '../components/DatePicker.svelte';
   import AiButton from '../components/AiButton.svelte';
   import { route, replacePath } from '../router.js';
+  import { formatMinutes } from '../data/planning.js';
   import { revealItem } from '../actions/reveal.js';
 
   const filters = persistedStore('studyhub_homework_filters', {
@@ -45,6 +46,22 @@
   let editModule = '';
   let editRecurrence = 'none';
   let editDone = false;
+  let editImportant = false;
+  let editEstimate = '';
+  let editSteps = [];
+  let newStep = '';
+  const ESTIMATES = [15, 30, 45, 60, 90];
+
+  function addStep() {
+    const text = newStep.trim();
+    if (!text) return;
+    editSteps = [...editSteps, { id: `st-${Date.now().toString(36)}-${editSteps.length}`, text, done: false }];
+    newStep = '';
+  }
+
+  function removeStep(id) {
+    editSteps = editSteps.filter((s) => s.id !== id);
+  }
 
   $: modules = $appState.modules || [];
   $: programs = $appState.programs || [];
@@ -152,6 +169,10 @@
     editModule = hw.moduleId || '';
     editRecurrence = recurrenceValue(hw.recurrence);
     editDone = !!hw.done;
+    editImportant = !!hw.important;
+    editEstimate = hw.estimateMinutes ? String(hw.estimateMinutes) : '';
+    editSteps = (hw.subtasks || []).map((s) => ({ ...s }));
+    newStep = '';
   }
 
   function saveEdit() {
@@ -162,6 +183,9 @@
       moduleId: editModule || null,
       recurrence: recurrenceFromValue(editRecurrence, editing.recurrence?.seriesId || editing.id),
       done: editDone,
+      important: editImportant,
+      estimateMinutes: Number(editEstimate) > 0 ? Math.round(Number(editEstimate)) : null,
+      subtasks: newStep.trim() ? [...editSteps, { id: `st-${Date.now().toString(36)}`, text: newStep.trim(), done: false }] : editSteps,
     });
     editing = null;
     toast('Gespeichert');
@@ -384,6 +408,36 @@
         {/each}
       </select>
     </label>
+    <fieldset class="field plain">
+      <legend>Aufwand</legend>
+      <div class="chip-row">
+        {#each ESTIMATES as min}
+          <button class="chip" type="button" aria-pressed={Number(editEstimate) === min} on:click={() => (editEstimate = Number(editEstimate) === min ? '' : String(min))}>{formatMinutes(min)}</button>
+        {/each}
+        <input class="input mono est-input" type="number" min="5" max="1200" step="5" bind:value={editEstimate} placeholder="Min" aria-label="Aufwand in Minuten" />
+      </div>
+    </fieldset>
+    <fieldset class="field plain">
+      <legend>Teilaufgaben</legend>
+      {#if editSteps.length}
+        <ul class="step-edit">
+          {#each editSteps as step (step.id)}
+            <li>
+              <input type="checkbox" bind:checked={step.done} aria-label={`${step.text} erledigt`} />
+              <input class="input" bind:value={step.text} aria-label="Teilaufgabe" />
+              <button class="icon-btn" type="button" aria-label={`${step.text} entfernen`} on:click={() => removeStep(step.id)}><Icon name="x" size={14} /></button>
+            </li>
+          {/each}
+        </ul>
+      {/if}
+      <div class="step-add">
+        <input class="input" bind:value={newStep} placeholder="Nächster Schritt" aria-label="Neue Teilaufgabe" on:keydown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addStep(); } }} />
+        <button class="btn btn-sm" type="button" disabled={!newStep.trim()} on:click={addStep}>Hinzufügen</button>
+      </div>
+    </fieldset>
+    <label class="check-row">
+      <input type="checkbox" bind:checked={editImportant} /> Wichtig
+    </label>
     <label class="check-row">
       <input type="checkbox" bind:checked={editDone} /> Erledigt
     </label>
@@ -395,6 +449,59 @@
 </Modal>
 
 <style>
+  .plain {
+    border: 0;
+    margin: 0;
+    padding: 0;
+  }
+  .plain legend {
+    font-size: var(--text-sm);
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+  .chip-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+  }
+  .est-input {
+    width: 80px;
+  }
+  .step-edit {
+    list-style: none;
+    margin: 0 0 8px;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .step-edit li,
+  .step-add {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .step-edit .input,
+  .step-add .input {
+    flex: 1;
+    min-width: 0;
+  }
+  .icon-btn {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border: 0;
+    border-radius: var(--radius-1);
+    background: transparent;
+    color: var(--ink-3);
+    cursor: pointer;
+  }
+  .icon-btn:hover {
+    color: var(--danger);
+    background: var(--danger-soft);
+  }
   .page {
     display: flex;
     flex-direction: column;

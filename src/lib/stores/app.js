@@ -12,6 +12,9 @@ import { upcomingDeadlines } from '../data/deadlines.js';
 import { todayKey } from '../data/dates.js';
 import { normalizeRecurrence, nextInstanceToAdd } from '../data/recurrence.js';
 import { rewriteWikiTargets, norm as normNote } from '../data/wikiLinks.js';
+import { saveRestorePoint } from '../services/restorePoints.js';
+import { scheduleMirror, writeMirror } from '../services/mirror.js';
+import { ensureSession, normalizeSubtasks } from '../data/entities.js';
 
 let saveTimer = null;
 let syncHandler = null;
@@ -32,6 +35,19 @@ export function getStore() {
 }
 
 /** Read the current app state once (non-reactive). */
+/**
+ * Another tab (or the widget bridge in this browser) saved the data: take it
+ * over instead of overwriting it with this tab's older copy on the next save.
+ */
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (event) => {
+    if (event.key !== store.STORAGE_KEY || !event.newValue) return;
+    clearTimeout(saveTimer);
+    const next = store.load();
+    if (next) appState.set({ ...next });
+  });
+}
+
 export function getState() {
   return get(appState);
 }
@@ -45,7 +61,13 @@ function persist(state, immediate = false) {
   clearTimeout(saveTimer);
   const run = () => {
     const ok = store.save(state);
-    if (!ok) storageError.set(store.getStorageError());
+    if (!ok) {
+      storageError.set(store.getStorageError());
+      // localStorage refused the write (full or blocked): keep a copy anyway.
+      writeMirror(state);
+    } else {
+      scheduleMirror(state);
+    }
     if (ok && saveHandler) {
       try {
         saveHandler(state);
@@ -257,6 +279,9 @@ export function createHomework(data = {}) {
       done: false,
       doneAt: null,
       recurrence: null,
+      important: data.important === true,
+      estimateMinutes: Number(data.estimateMinutes) > 0 ? Math.round(Number(data.estimateMinutes)) : null,
+      subtasks: normalizeSubtasks(data.subtasks),
     });
     entity.recurrence = normalizeRecurrence(data.recurrence, entity.id);
     return entity;
@@ -272,6 +297,7 @@ export function updateHomework(id, patch) {
     if ('recurrence' in patch) {
       entity.recurrence = normalizeRecurrence(patch.recurrence, entity.id);
     }
+    if ('subtasks' in patch) entity.subtasks = normalizeSubtasks(patch.subtasks);
     if (typeof patch.done === 'boolean') {
       entity.doneAt = patch.done ? Date.now() : null;
       if (patch.done && !wasDone && entity.recurrence) scheduleNextOccurrence(s, entity);
@@ -289,6 +315,17 @@ export function toggleHomework(id) {
     hw.doneAt = hw.done ? Date.now() : null;
     hw.updatedAt = Date.now();
     if (hw.done && !wasDone && hw.recurrence) scheduleNextOccurrence(s, hw);
+    return hw;
+  });
+}
+
+/** Tick one subtask of a homework. */
+export function toggleSubtask(homeworkId, subtaskId) {
+  return commit((s) => {
+    const hw = (s.homework || []).find((h) => h.id === homeworkId);
+    if (!hw) return null;
+    hw.subtasks = normalizeSubtasks(hw.subtasks).map((st) => (st.id === subtaskId ? { ...st, done: !st.done } : st));
+    hw.updatedAt = Date.now();
     return hw;
   });
 }
@@ -348,6 +385,8 @@ export function createExam(data = {}) {
       notes: String(data.notes || ''),
       grade: null,
       gradeNote: '',
+      time: typeof data.time === 'string' ? data.time : '',
+      durationMinutes: Number(data.durationMinutes) > 0 ? Math.round(Number(data.durationMinutes)) : null,
     }),
   );
 }
@@ -396,6 +435,61 @@ export function createLesson(data = {}) {
       room: String(data.room || '').trim(),
     }),
   );
+}
+
+/* ------------------------------------------------------------------ */
+/* Planned study sessions                                              */
+/* ------------------------------------------------------------------ */
+
+export function createSession(data = {}) {
+  return commit((s) => {
+    const hw = data.homeworkId ? (s.homework || []).find((h) => h.id === data.homeworkId) : null;
+    const exam = data.examId ? (s.exams || []).find((e) => e.id === data.examId) : null;
+    const entity = store.addEntity(s, 'sessions', {
+      title: String(data.title || hw?.title || exam?.title || '').trim(),
+      homeworkId: hw ? hw.id : null,
+      examId: exam ? exam.id : null,
+      moduleId: data.moduleId || hw?.moduleId || exam?.moduleId || null,
+      date: data.date || todayKey(),
+      start: data.start || '',
+      minutes: Number(data.minutes) || hw?.estimateMinutes || 45,
+      status: 'planned',
+      focusedMinutes: 0,
+      external: {},
+    });
+    ensureSession(entity);
+    return entity;
+  });
+}
+
+export function updateSession(id, patch) {
+  return commit((s) => {
+    const entity = store.updateEntity(s, 'sessions', id, patch);
+    if (entity) ensureSession(entity);
+    return entity;
+  });
+}
+
+export function deleteSession(id) {
+  return commit((s) => store.deleteWithTombstone(s, 'sessions', id));
+}
+
+/**
+ * Add focused minutes from the timer. A session link adds to that session;
+ * a homework or exam link adds to today's planned session for it, if any.
+ */
+export function logFocusMinutes({ link, minutes } = {}) {
+  if (!link?.id || !(minutes > 0)) return null;
+  const state = get(appState);
+  let target = null;
+  if (link.kind === 'session') target = (state.sessions || []).find((x) => x.id === link.id);
+  else {
+    const key = link.kind === 'exam' ? 'examId' : 'homeworkId';
+    const today = todayKey();
+    target = (state.sessions || []).find((x) => x[key] === link.id && x.date === today && x.status === 'planned');
+  }
+  if (!target) return null;
+  return updateSession(target.id, { focusedMinutes: (Number(target.focusedMinutes) || 0) + Math.round(minutes) });
 }
 
 export function updateLesson(id, patch) {
@@ -478,9 +572,23 @@ export function markCloudSynced() {
   persist(state, true);
 }
 
+/** Put a restore point back; the current data becomes a restore point itself. */
+export function restoreFromPoint(data) {
+  // Same path as a backup import: migrations and normalising included.
+  const result = store.importData(JSON.stringify(data));
+  if (!result.success) throw new Error(result.error);
+  const next = result.data;
+  saveRestorePoint(get(appState), 'restore');
+  replaceState(next);
+  applyTheme(next.settings?.theme);
+  applyAccent(next.settings?.accent);
+  return next;
+}
+
 export function importBackup(jsonString) {
   const result = store.importData(jsonString);
   if (!result.success) return result;
+  saveRestorePoint(get(appState), 'import');
   replaceState(result.data);
   applyTheme(result.data.settings.theme);
   applyAccent(result.data.settings.accent);
@@ -488,8 +596,11 @@ export function importBackup(jsonString) {
 }
 
 export async function resetAll() {
+  saveRestorePoint(get(appState), 'reset');
   clearAllAttachments().catch(() => {});
   const fresh = store.clearAll();
+  // The safety copy follows the reset, so it is not offered back next start.
+  writeMirror(fresh);
   replaceState(fresh);
   applyTheme(fresh.settings.theme);
   applyAccent(fresh.settings.accent);

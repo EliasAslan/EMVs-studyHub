@@ -56,6 +56,11 @@ export function defaultSettings() {
     changeCount: 0,
     widgetAutoSave: false,
     currentProgramId: 'program-emvs',
+    // Planning window for free time in the week planner (local times).
+    dayStartsAt: '08:00',
+    dayEndsAt: '20:00',
+    // Holidays and other days without lessons: [{id, from, to, label}].
+    freeDays: [],
     updatedAt: 0,
   };
 }
@@ -72,6 +77,7 @@ export function defaultState() {
     exams: [],
     links: [],
     lessons: [],
+    sessions: [],
     checklistItems: [
       { id: STUDIED_ID, text: 'studiert heute', kind: 'studied', order: 0, createdAt: now, updatedAt: now },
     ],
@@ -95,6 +101,51 @@ function bool(value, fallback = false) {
 
 function arr(value) {
   return Array.isArray(value) ? value : [];
+}
+
+const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+export function cleanTime(value, fallback = '') {
+  return typeof value === 'string' && TIME_RE.test(value) ? value : fallback;
+}
+
+function intOrNull(value, min, max) {
+  if (value === null || value === undefined || value === '') return null;
+  const n = Number(value);
+  if (!Number.isFinite(n)) return null;
+  return Math.min(max, Math.max(min, Math.round(n)));
+}
+
+export const SESSION_STATUSES = ['planned', 'done', 'skipped'];
+export const MAX_SUBTASKS = 20;
+
+/** Subtasks live inside their homework: [{id, text, done}]. */
+export function normalizeSubtasks(list) {
+  return arr(list)
+    .filter((s) => s && typeof s === 'object' && typeof s.text === 'string' && s.text.trim())
+    .slice(0, MAX_SUBTASKS)
+    .map((s, i) => ({
+      id: typeof s.id === 'string' && s.id ? s.id : `st-${i}-${s.text.length}`,
+      text: s.text.slice(0, 200),
+      done: s.done === true,
+    }));
+}
+
+/** Holidays and other free days: [{id, from, to, label}], from <= to. */
+export function normalizeFreeDays(list) {
+  return arr(list)
+    .filter((d) => d && DATE_RE.test(d.from) && DATE_RE.test(d.to || d.from))
+    .map((d, i) => {
+      const to = d.to && DATE_RE.test(d.to) ? d.to : d.from;
+      return {
+        id: typeof d.id === 'string' && d.id ? d.id : `free-${i}-${d.from}`,
+        from: d.from <= to ? d.from : to,
+        to: d.from <= to ? to : d.from,
+        label: str(d.label).slice(0, 80),
+      };
+    })
+    .sort((a, b) => (a.from < b.from ? -1 : a.from > b.from ? 1 : 0));
 }
 
 export function ensureProgram(p, now = Date.now()) {
@@ -155,6 +206,9 @@ export function ensureHomework(h, now = Date.now()) {
   h.done = bool(h.done);
   h.doneAt = h.done ? num(h.doneAt, now) : null;
   h.recurrence = normalizeRecurrence(h.recurrence, h.id);
+  h.important = bool(h.important);
+  h.estimateMinutes = intOrNull(h.estimateMinutes, 5, 1200);
+  h.subtasks = normalizeSubtasks(h.subtasks);
   h.createdAt = num(h.createdAt, now);
   h.updatedAt = num(h.updatedAt, h.createdAt);
   return h;
@@ -169,6 +223,8 @@ export function ensureExam(e, now = Date.now()) {
   e.notes = str(e.notes);
   e.grade = typeof e.grade === 'number' && Number.isFinite(e.grade) ? e.grade : null;
   e.gradeNote = str(e.gradeNote);
+  e.time = cleanTime(e.time);
+  e.durationMinutes = intOrNull(e.durationMinutes, 5, 600);
   e.createdAt = num(e.createdAt, now);
   e.updatedAt = num(e.updatedAt, e.createdAt);
   return e;
@@ -200,6 +256,27 @@ export function ensureLesson(l, now = Date.now()) {
   return l;
 }
 
+/**
+ * A planned study session: when you work on something, separate from when
+ * it is due. `start` may be empty (planned for the day, not placed yet).
+ */
+export function ensureSession(s, now = Date.now()) {
+  if (!s) return s;
+  s.title = str(s.title).slice(0, 200);
+  s.homeworkId = typeof s.homeworkId === 'string' && s.homeworkId ? s.homeworkId : null;
+  s.examId = typeof s.examId === 'string' && s.examId ? s.examId : null;
+  s.moduleId = typeof s.moduleId === 'string' && s.moduleId ? s.moduleId : null;
+  s.date = typeof s.date === 'string' && DATE_RE.test(s.date) ? s.date : null;
+  s.start = cleanTime(s.start);
+  s.minutes = intOrNull(s.minutes, 5, 600) ?? 45;
+  s.status = SESSION_STATUSES.includes(s.status) ? s.status : 'planned';
+  s.focusedMinutes = intOrNull(s.focusedMinutes, 0, 6000) ?? 0;
+  s.external = s.external && typeof s.external === 'object' && !Array.isArray(s.external) ? s.external : {};
+  s.createdAt = num(s.createdAt, now);
+  s.updatedAt = num(s.updatedAt, s.createdAt);
+  return s;
+}
+
 export function ensureChecklistItem(c, now = Date.now()) {
   if (!c) return c;
   c.text = str(c.text);
@@ -211,7 +288,12 @@ export function ensureChecklistItem(c, now = Date.now()) {
 }
 
 export function ensureSettings(s = {}) {
-  return { ...defaultSettings(), ...(s && typeof s === 'object' ? s : {}) };
+  const next = { ...defaultSettings(), ...(s && typeof s === 'object' ? s : {}) };
+  next.dayStartsAt = cleanTime(next.dayStartsAt, '08:00');
+  next.dayEndsAt = cleanTime(next.dayEndsAt, '20:00');
+  if (next.dayEndsAt <= next.dayStartsAt) next.dayEndsAt = '20:00';
+  next.freeDays = normalizeFreeDays(next.freeDays);
+  return next;
 }
 
 /** Normalize a whole state object in place and return it. Idempotent. */
@@ -228,6 +310,7 @@ export function normalizeState(input = {}) {
     exams: arr(input.exams),
     links: arr(input.links),
     lessons: arr(input.lessons),
+    sessions: arr(input.sessions),
     checklistItems: arr(input.checklistItems),
     tombstones: arr(input.tombstones),
     settings: ensureSettings(input.settings),
@@ -261,6 +344,8 @@ export function normalizeState(input = {}) {
   state.exams.forEach((e) => ensureExam(e, now));
   state.links.forEach((l) => ensureLink(l, now));
   state.lessons.forEach((l) => ensureLesson(l, now));
+  state.sessions = state.sessions.filter((s) => s && typeof s.id === 'string');
+  state.sessions.forEach((s) => ensureSession(s, now));
   state.checklistItems.forEach((c) => ensureChecklistItem(c, now));
 
   const checklist = input.checklist && typeof input.checklist === 'object' ? input.checklist : {};

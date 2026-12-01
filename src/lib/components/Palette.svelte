@@ -1,6 +1,12 @@
 <script>
   import { createEventDispatcher } from 'svelte';
-  import { appState, createNote } from '../stores/app.js';
+  import { appState, createNote, updateHomework } from '../stores/app.js';
+  import { route } from '../router.js';
+  import { todayKey, addDays } from '../data/dates.js';
+  import { subscribePomodoro, startPomodoro, pausePomodoro, resumePomodoro, dismissPomodoro } from '../services/pomodoroEngine.js';
+  import { downloadIcs } from '../services/calendarExport.js';
+  import { weekKeys } from '../data/planning.js';
+  import { onDestroy } from 'svelte';
   import { aiReady } from '../stores/ai.js';
   import { searchAll, searchSettings, totalResults, matchesQuery } from '../data/search.js';
   import { norm } from '../data/wikiLinks.js';
@@ -33,6 +39,7 @@
     { id: 'nav-notes', label: 'Notizen', group: 'Gehen', icon: 'notes', href: '#/notes' },
     { id: 'nav-exams', label: 'Prüfungen', group: 'Gehen', icon: 'exams', href: '#/exams' },
     { id: 'nav-calendar', label: 'Kalender', group: 'Gehen', icon: 'calendar', href: '#/calendar' },
+    { id: 'nav-week', label: 'Woche planen', group: 'Gehen', icon: 'week', href: '#/calendar?view=week' },
     { id: 'nav-links', label: 'Links', group: 'Gehen', icon: 'links', href: '#/links' },
     { id: 'nav-focus', label: 'Fokus', group: 'Gehen', icon: 'focus', href: '#/focus' },
     { id: 'nav-settings', label: 'Einstellungen', group: 'Gehen', icon: 'settings', href: '#/settings' },
@@ -52,7 +59,63 @@
     { id: 'new-exam', label: 'Neue Prüfung', group: 'Erstellen', icon: 'exams', create: 'exam' },
     { id: 'new-module', label: 'Neues Modul', group: 'Erstellen', icon: 'modules', create: 'module' },
     { id: 'new-link', label: 'Neuer Link', group: 'Erstellen', icon: 'links', create: 'link' },
+    { id: 'new-session', label: 'Lernzeit planen', group: 'Erstellen', icon: 'plan', href: '#/calendar?plan=today' },
   ];
+
+  let timerState = null;
+  const stopTimerWatch = subscribePomodoro(({ state }) => (timerState = state));
+  onDestroy(stopTimerWatch);
+
+  /** Timer command that fits the current timer. */
+  $: timerItems = timerState
+    ? [
+        timerState.status === 'running'
+          ? { id: 'timer-pause', label: 'Timer pausieren', group: 'Timer', icon: 'pause', fn: pausePomodoro }
+          : timerState.status === 'paused'
+            ? { id: 'timer-resume', label: 'Timer fortsetzen', group: 'Timer', icon: 'play', fn: resumePomodoro }
+            : { id: 'timer-open', label: 'Timer öffnen', group: 'Timer', icon: 'focus', href: '#/focus' },
+        { id: 'timer-stop', label: 'Timer beenden', group: 'Timer', icon: 'stop', fn: dismissPomodoro },
+      ]
+    : [{ id: 'timer-start', label: 'Timer starten', group: 'Timer', icon: 'focus', fn: () => startPomodoro({}) }];
+
+  /** A few actions for the page you are on. */
+  $: hereItems = contextItems($route, $appState);
+
+  function contextItems(r, s) {
+    const out = [];
+    const today = todayKey();
+    if (r?.name === 'homework') {
+      const overdue = (s.homework || []).filter((h) => !h.done && h.dueDate && h.dueDate < today);
+      if (overdue.length) {
+        out.push({
+          id: 'here-overdue-today',
+          label: `${overdue.length} Überfällige auf heute legen`,
+          group: 'Hier',
+          icon: 'move',
+          fn: () => overdue.forEach((h) => updateHomework(h.id, { dueDate: today })),
+        });
+      }
+    }
+    if (r?.name === 'calendar') {
+      out.push({ id: 'here-week-ics', label: 'Diese Woche als .ics exportieren', group: 'Hier', icon: 'download', fn: () => {
+        const keys = weekKeys(today);
+        downloadIcs(s, { from: keys[0], to: keys[6] });
+      } });
+      out.push({ id: 'here-plan', label: 'Lernzeit planen', group: 'Hier', icon: 'plan', href: '#/calendar?plan=today' });
+    }
+    return out;
+  }
+
+  /** Recently changed homework, exams, sessions and notes (newest first). */
+  $: editedItems = [
+    ...(($appState.homework || []).filter((h) => !h.done).map((h) => ({ at: h.updatedAt, item: { id: `hw-${h.id}`, label: h.title, icon: 'homework', href: `#/homework?id=${h.id}` } }))),
+    ...(($appState.exams || []).map((e) => ({ at: e.updatedAt, item: { id: `exam-${e.id}`, label: e.title, icon: 'exams', href: `#/exams?id=${e.id}` } }))),
+    ...(($appState.sessions || []).filter((x) => x.status === 'planned').map((x) => ({ at: x.updatedAt, item: { id: `session-${x.id}`, label: x.title || 'Lernzeit', icon: 'plan', href: `#/calendar?session=${x.id}` } }))),
+    ...(($appState.notes || []).map((n) => ({ at: n.updatedAt, item: { id: `note-${n.id}`, label: n.title || 'Ohne Titel', icon: 'notes', href: `#${notePath(n.id)}` } }))),
+  ]
+    .sort((a, b) => (b.at || 0) - (a.at || 0))
+    .slice(0, 5)
+    .map((x) => ({ ...x.item, group: 'Zuletzt bearbeitet' }));
 
   const actions = [{ id: 'export', label: 'JSON exportieren', group: 'Einstellungen', icon: 'file', action: 'export' }];
 
@@ -111,7 +174,7 @@
   $: navigationItems = $aiReady ? [...navigation, assistantNav] : navigation;
   $: commandItems = notesOnly
     ? []
-    : [...navigationItems, ...creates, ...actions]
+    : [...hereItems, ...timerItems, ...navigationItems, ...creates, ...actions]
         .filter((item) => !q || matchesCommand(item, q))
         .sort((a, b) => (usageCounts[b.id] || 0) - (usageCounts[a.id] || 0));
   $: results = q ? searchAll($appState, query, notesOnly ? 8 : 5) : { notes: [], homework: [], modules: [], exams: [], links: [] };
@@ -124,9 +187,9 @@
     ? results.notes.map((n) => ({ id: `note-${n.id}`, label: n.title || 'Ohne Titel', group: 'Notizen', icon: 'notes', href: `#${notePath(n.id)}` }))
     : [
         ...results.notes.map((n) => ({ id: `note-${n.id}`, label: n.title || 'Ohne Titel', group: 'Notizen', icon: 'notes', href: `#${notePath(n.id)}` })),
-        ...results.homework.map((h) => ({ id: `hw-${h.id}`, label: h.title, group: 'Hausaufgaben', icon: 'homework', href: '#/homework' })),
+        ...results.homework.map((h) => ({ id: `hw-${h.id}`, label: h.title, group: 'Hausaufgaben', icon: 'homework', href: `#/homework?id=${h.id}` })),
         ...results.modules.map((m) => ({ id: `mod-${m.id}`, label: `${m.code ? m.code + ' · ' : ''}${m.title}`, group: 'Module', icon: 'modules', href: `#${modulePath(m.id)}` })),
-        ...results.exams.map((e) => ({ id: `exam-${e.id}`, label: e.title, group: 'Prüfungen', icon: 'exams', href: '#/exams' })),
+        ...results.exams.map((e) => ({ id: `exam-${e.id}`, label: e.title, group: 'Prüfungen', icon: 'exams', href: `#/exams?id=${e.id}` })),
         ...results.links.map((l) => ({ id: `link-${l.id}`, label: l.label, group: 'Links', icon: 'links', href: '#/links' })),
       ];
 
@@ -144,7 +207,10 @@
     : q
       ? [...commandItems, ...settingItems, ...resultItems]
       : [
+          ...hereItems,
           ...suggestedItems,
+          ...editedItems,
+          ...timerItems,
           ...creates.filter((i) => !suggestedItems.some((s) => s.id === i.id)),
           ...navigationItems.filter((i) => !suggestedItems.some((s) => s.id === i.id)),
           ...actions.filter((i) => !suggestedItems.some((s) => s.id === i.id)),
@@ -173,7 +239,8 @@
     if (item.createNote) {
       const created = createNote({ title: item.createNote });
       navigate(notePath(created.id));
-    } else if (item.href) navigate(item.href.replace(/^#/, ''));
+    } else if (item.fn) item.fn();
+    else if (item.href) navigate(item.href.replace(/^#/, ''));
     else if (item.create) dispatch('create', item.create);
     else if (item.action) dispatch('action', item.action);
   }

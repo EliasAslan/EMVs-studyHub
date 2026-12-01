@@ -94,7 +94,7 @@ describe('Seelen widget bundle in public/seelen', () => {
   it('is built from the current widget sources (run npm run bundle in desktop/Seelen-StudyHub)', () => {
     const hash = createHash('sha256');
     // Same list as SOURCES in desktop/Seelen-StudyHub/scripts/bundle.mjs.
-    for (const file of ['index.html', 'index.js', 'index.css', 'metadata.yml', 'package.json', 'src/state.js', 'src/placement.js', 'src/content.js']) {
+    for (const file of ['index.html', 'index.js', 'index.css', 'metadata.yml', 'package.json', 'src/state.js', 'src/placement.js', 'src/content.js', 'src/link.js']) {
       hash.update(file + '\n' + widgetFile(file) + '\n');
     }
     const expected = hash.digest('hex').slice(0, 16);
@@ -112,7 +112,7 @@ describe('Seelen widget bundle in public/seelen', () => {
     expect(yml).toMatch(/^html: \|2-$/m);
     expect(yml).toMatch(/^js: \|2-$/m);
     expect(yml).toMatch(/^css: \|2-$/m);
-    for (const key of ['position', 'edge-offset', 'edge-gap', 'monitor', 'collapse-after', 'hover-preview', 'stay-while-timer', 'layer', 'dock-on-maximized', 'shadow', 'motion', 'app-url']) {
+    for (const key of ['position', 'edge-offset', 'edge-gap', 'monitor', 'collapse-after', 'hover-preview', 'stay-while-timer', 'layer', 'dock-on-maximized', 'shadow', 'motion', 'app-url', 'live-link']) {
       expect(yml).toContain('key: ' + key);
     }
     expect(yml.match(/- group:/g)).toHaveLength(5);

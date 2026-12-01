@@ -18,8 +18,12 @@
     PHASE,
     STATUS,
     remainingMs,
+    setPomodoroLink,
+    cancelAutoContinue,
   } from '../services/pomodoroEngine.js';
-  import { formatClock, progressPct, phaseLabel, roundLabel } from '../services/pomodoro.js';
+  import { formatClock, progressPct, phaseLabel, roundLabel, normalizeCycle } from '../services/pomodoro.js';
+  import { formatMinutes } from '../data/planning.js';
+  import { updateSession } from '../stores/app.js';
   import { toast } from '../stores/toast.js';
   import { appState, openHomework, toggleHomework } from '../stores/app.js';
   import { focusTask } from '../stores/viewPrefs.js';
@@ -43,37 +47,81 @@
   let timerCard = null;
   let focusToggle = null;
   let previousOverflow = '';
+  let auto = null;
+  const THEMES = [
+    { id: 'ring', label: 'Ring' },
+    { id: 'digits', label: 'Grosse Ziffern' },
+    { id: 'calm', label: 'Ruhige Fläche' },
+  ];
+  const LENGTH_CHOICES = {
+    workMinutes: [15, 20, 25, 30, 40, 45, 50, 60, 90],
+    shortBreakMinutes: [3, 5, 7, 10, 15],
+    longBreakMinutes: [10, 15, 20, 25, 30, 45],
+  };
 
   // A link like #/focus?hw=<id> picks the task, then the URL is cleaned up.
-  $: if ($route.name === 'focus' && ($route.query?.hw || $route.query?.exam)) {
+  $: if ($route.name === 'focus' && ($route.query?.hw || $route.query?.exam || $route.query?.session)) {
     const q = $route.query;
-    focusTask.set(q.exam ? { kind: 'exam', id: q.exam } : { kind: 'homework', id: q.hw });
+    const ref = q.session ? { kind: 'session', id: q.session } : q.exam ? { kind: 'exam', id: q.exam } : { kind: 'homework', id: q.hw };
+    focusTask.set(ref);
+    if (state) setPomodoroLink(ref);
     replacePath('/focus');
   }
+  $: cycle = normalizeCycle(prefs);
 
   $: upcomingExams = ($appState.exams || [])
     .filter((e) => e.date && e.date >= todayKey())
     .sort((a, b) => (a.date < b.date ? -1 : 1));
   $: task = resolveTask($focusTask, $appState);
+  $: todaySessions = ($appState.sessions || [])
+    .filter((s) => s.date === todayKey() && s.status === 'planned')
+    .sort((a, b) => ((a.start || '99') < (b.start || '99') ? -1 : 1));
   $: taskModule = task ? ($appState.modules || []).find((m) => m.id === task.item.moduleId) : null;
 
   function resolveTask(ref, s) {
     if (!ref?.id) return null;
-    const list = ref.kind === 'exam' ? s.exams || [] : s.homework || [];
+    const list = ref.kind === 'exam' ? s.exams || [] : ref.kind === 'session' ? s.sessions || [] : s.homework || [];
     const item = list.find((x) => x.id === ref.id);
-    return item ? { kind: ref.kind, item } : null;
+    if (!item) return null;
+    if (ref.kind === 'session') {
+      const hw = item.homeworkId ? (s.homework || []).find((h) => h.id === item.homeworkId) : null;
+      return { kind: 'session', item: { ...item, title: item.title || hw?.title || 'Lernzeit' }, homework: hw };
+    }
+    return { kind: ref.kind, item };
+  }
+
+  function taskMeta(t) {
+    if (t.kind === 'session') {
+      const at = t.item.start ? 'ab ' + t.item.start + ' ' : '';
+      const done = t.item.focusedMinutes ? ' · ' + formatMinutes(t.item.focusedMinutes) + ' fokussiert' : '';
+      return 'Lernzeit ' + at + '· ' + formatMinutes(t.item.minutes) + done;
+    }
+    const due = relativeDayLabel(t.kind === 'exam' ? t.item.date : t.item.dueDate) || 'ohne Datum';
+    return (t.kind === 'exam' ? 'Prüfung ' : 'Fällig ') + due;
   }
 
   function pickTask(event) {
     const [kind, id] = String(event.target.value).split(':');
-    focusTask.set(id ? { kind, id } : null);
+    const ref = id ? { kind, id } : null;
+    focusTask.set(ref);
+    if (state) setPomodoroLink(ref);
+  }
+
+  function clearTask() {
+    focusTask.set(null);
+    if (state) setPomodoroLink(null);
   }
 
   function finishTask() {
-    if (!task || task.kind !== 'homework') return;
-    if (!task.item.done) toggleHomework(task.item.id);
-    focusTask.set(null);
-    toast('Hausaufgabe erledigt');
+    if (!task) return;
+    if (task.kind === 'session') {
+      updateSession(task.item.id, { status: 'done' });
+      toast('Lernzeit erledigt');
+    } else if (task.kind === 'homework') {
+      if (!task.item.done) toggleHomework(task.item.id);
+      toast('Hausaufgabe erledigt');
+    } else return;
+    clearTask();
   }
 
   onMount(() => {
@@ -83,6 +131,7 @@
     const unsubscribe = subscribePomodoro((detail) => {
       state = detail.state;
       prefs = detail.prefs;
+      auto = detail.auto || null;
       if (detail.reason === 'tick') engineTick += 1;
     });
     const onFullscreen = () => {
@@ -152,7 +201,7 @@
 
   function start() {
     updatePomodoroPrefs({ workMinutes: minutes });
-    const result = startPomodoro({ minutes });
+    const result = startPomodoro({ minutes, link: $focusTask || null });
     if (!result.ok) toast('Es läuft bereits eine Runde.');
   }
 
@@ -170,6 +219,21 @@
     if (focusMode) setFocusMode(false);
     dismissPomodoro();
     toast('Timer beendet');
+  }
+
+  const LENGTH_ROWS = [
+    { key: 'workMinutes', text: 'Fokusrunde' },
+    { key: 'shortBreakMinutes', text: 'Kurze Pause' },
+    { key: 'longBreakMinutes', text: 'Lange Pause' },
+  ];
+
+  function lengthOptions(key, current) {
+    return [...new Set([...LENGTH_CHOICES[key], current])].sort((a, b) => a - b);
+  }
+
+  function setLength(key, value) {
+    if (key === 'workMinutes') minutes = value;
+    updatePomodoroPrefs({ [key]: value });
   }
 
   function setMinutes(value) {
@@ -226,7 +290,7 @@
     </button>
   </header>
 
-  <section class="timer-card" class:is-break={state && !isWork} aria-label="Fokus-Timer" tabindex="-1" bind:this={timerCard}>
+  <section class={'timer-card theme-' + (prefs.timerTheme || 'ring')} class:is-break={state && !isWork} style={'--fill:' + progress + '%'} aria-label="Fokus-Timer" tabindex="-1" bind:this={timerCard}>
     <div class="status-row">
       <span class="phase">{label}</span>
       {#if round}<span class="round mono">{round}</span>{/if}
@@ -237,23 +301,28 @@
 
     {#if task}
       <div class="task">
-        <Icon name={task.kind === 'exam' ? 'exams' : 'homework'} size={15} />
+        <Icon name={task.kind === 'exam' ? 'exams' : task.kind === 'session' ? 'plan' : 'homework'} size={15} />
         <span class="task-text">
           <span class="task-title">{task.item.title}</span>
           <span class="task-meta">
-            {#if taskModule}{taskModule.code || taskModule.title}{' · '}{/if}{task.kind === 'exam' ? 'Prüfung' : 'Fällig'} {relativeDayLabel(task.kind === 'exam' ? task.item.date : task.item.dueDate) || 'ohne Datum'}
+            {#if taskModule}{taskModule.code || taskModule.title}{' · '}{/if}{taskMeta(task)}
           </span>
         </span>
-        {#if task.kind === 'homework' && !task.item.done}
+        {#if (task.kind === 'homework' && !task.item.done) || (task.kind === 'session' && task.item.status === 'planned')}
           <button class="btn btn-sm" type="button" on:click={finishTask}><Icon name="check" size={14} /> Erledigt</button>
         {/if}
-        <button class="task-clear" type="button" aria-label="Aufgabe entfernen" on:click={() => focusTask.set(null)}><Icon name="x" size={14} /></button>
+        <button class="task-clear" type="button" aria-label="Aufgabe entfernen" on:click={clearTask}><Icon name="x" size={14} /></button>
       </div>
-    {:else if !state && ($openHomework.length || upcomingExams.length)}
+    {:else if (!state || isWork) && ($openHomework.length || upcomingExams.length || todaySessions.length)}
       <label class="task-pick">
         <span class="sr-only">Woran arbeitest du?</span>
         <select class="select" value="" on:change={pickTask}>
           <option value="">Woran arbeitest du? (optional)</option>
+          {#if todaySessions.length}
+            <optgroup label="Heute geplant">
+              {#each todaySessions as se (se.id)}<option value={'session:' + se.id}>{se.start ? se.start + ' · ' : ''}{se.title || 'Lernzeit'}</option>{/each}
+            </optgroup>
+          {/if}
           {#if $openHomework.length}
             <optgroup label="Hausaufgaben">
               {#each $openHomework as hw (hw.id)}<option value={`homework:${hw.id}`}>{hw.title}</option>{/each}
@@ -285,6 +354,13 @@
         <span class="clock-label">{state && !isWork ? 'Pause' : 'Fokus'}</span>
       </div>
     </div>
+
+    {#if auto}
+      <div class="auto-next" role="status">
+        <span>{auto.action === 'break' ? 'Pause' : 'Nächste Runde'} startet in wenigen Sekunden.</span>
+        <button class="btn btn-sm" type="button" on:click={cancelAutoContinue}>Abbrechen</button>
+      </div>
+    {/if}
 
     {#if state}
       <div class="timer-context">
@@ -335,17 +411,17 @@
     {:else if workDone}
       <div class="actions">
         <button class="btn btn-primary" type="button" on:click={() => chooseBreak(recommended)}>
-          {recommended === 'long' ? `Lange Pause · ${POMODORO_DEFAULTS.longBreakMinutes} Min` : `Kurze Pause · ${POMODORO_DEFAULTS.shortBreakMinutes} Min`}
+          {recommended === 'long' ? `Lange Pause · ${cycle.longBreakMinutes} Min` : `Kurze Pause · ${cycle.shortBreakMinutes} Min`}
         </button>
         <button class="btn" type="button" on:click={next}>Nächste Runde</button>
         <button class="btn btn-ghost" type="button" on:click={stop}>Beenden</button>
       </div>
       <div class="breaks" role="group" aria-label="Andere Pause wählen">
         <button class="chip" class:is-active={recommended === 'short'} type="button" on:click={() => chooseBreak('short')}>
-          Kurz · {POMODORO_DEFAULTS.shortBreakMinutes} Min
+          Kurz · {cycle.shortBreakMinutes} Min
         </button>
         <button class="chip" class:is-active={recommended === 'long'} type="button" on:click={() => chooseBreak('long')}>
-          Lang · {POMODORO_DEFAULTS.longBreakMinutes} Min
+          Lang · {cycle.longBreakMinutes} Min
         </button>
       </div>
       <p class="hint">Fokus beendet</p>
@@ -355,8 +431,8 @@
         <button class="btn btn-ghost" type="button" on:click={stop}>Beenden</button>
       </div>
       <div class="breaks" role="group" aria-label="Weitere Pause">
-        <button class="chip" type="button" on:click={() => chooseBreak('short')}>Kurz · {POMODORO_DEFAULTS.shortBreakMinutes} Min</button>
-        <button class="chip" type="button" on:click={() => chooseBreak('long')}>Lang · {POMODORO_DEFAULTS.longBreakMinutes} Min</button>
+        <button class="chip" type="button" on:click={() => chooseBreak('short')}>Kurz · {cycle.shortBreakMinutes} Min</button>
+        <button class="chip" type="button" on:click={() => chooseBreak('long')}>Lang · {cycle.longBreakMinutes} Min</button>
       </div>
       <p class="hint">Pause vorbei.</p>
     {:else}
@@ -411,6 +487,32 @@
     <label class="pref-row check-row">
       <input
         type="checkbox"
+        checked={prefs.autoStartWork === true}
+        on:change={(e) => updatePomodoroPrefs({ autoStartWork: e.target.checked })}
+      />
+      <span>Nach der Pause automatisch weiter</span>
+    </label>
+    {#each LENGTH_ROWS as row (row.key)}
+      <div class="pref-row">
+        <label class="pref-label" for={'len-' + row.key}>{row.text}</label>
+        <select id={'len-' + row.key} class="select pref-select" value={cycle[row.key]} on:change={(e) => setLength(row.key, Number(e.target.value))}>
+          {#each lengthOptions(row.key, cycle[row.key]) as m}
+            <option value={m}>{m} Min</option>
+          {/each}
+        </select>
+      </div>
+    {/each}
+    <div class="pref-row">
+      <span class="pref-label" id="theme-label">Ansicht</span>
+      <div class="theme-pick" role="radiogroup" aria-labelledby="theme-label">
+        {#each THEMES as t (t.id)}
+          <button class="chip" type="button" role="radio" aria-checked={(prefs.timerTheme || 'ring') === t.id} on:click={() => updatePomodoroPrefs({ timerTheme: t.id })}>{t.label}</button>
+        {/each}
+      </div>
+    </div>
+    <label class="pref-row check-row">
+      <input
+        type="checkbox"
         checked={prefs.showStatistics !== false}
         on:change={(e) => updatePomodoroPrefs({ showStatistics: e.target.checked })}
       />
@@ -424,7 +526,7 @@
         value={prefs.longBreakEvery || 4}
         on:change={(e) => updatePomodoroPrefs({ longBreakEvery: Number(e.target.value) })}
       >
-        {#each [2, 3, 4, 6] as rounds}
+        {#each [2, 3, 4, 5, 6] as rounds}
           <option value={rounds}>{rounds} Runden</option>
         {/each}
       </select>
@@ -433,6 +535,66 @@
 </div>
 
 <style>
+  .auto-next {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-3);
+    padding: 8px 12px;
+    border-radius: var(--radius-2);
+    background: var(--accent-soft);
+    font-size: var(--text-sm);
+  }
+  .theme-pick {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .theme-pick .chip[aria-checked='true'] {
+    background: var(--accent);
+    color: var(--accent-ink);
+    border-color: transparent;
+  }
+  /* Timer looks. "ring" is the default markup. */
+  .theme-digits .ring,
+  .theme-calm .ring {
+    display: none;
+  }
+  .theme-digits .ring-wrap,
+  .theme-calm .ring-wrap {
+    aspect-ratio: auto;
+    min-height: 190px;
+  }
+  .theme-digits .clock {
+    font-size: clamp(4rem, 14vw, 7.5rem);
+    letter-spacing: -0.03em;
+  }
+  .theme-calm {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+  }
+  .theme-calm::before {
+    content: '';
+    position: absolute;
+    inset: auto 0 0 0;
+    height: var(--fill, 0%);
+    z-index: -1;
+    background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 8%, transparent), color-mix(in srgb, var(--accent) 20%, transparent));
+    transition: height 1s linear;
+  }
+  .theme-calm.is-break::before {
+    background: linear-gradient(180deg, color-mix(in srgb, var(--ok) 8%, transparent), color-mix(in srgb, var(--ok) 20%, transparent));
+  }
+  .theme-calm .clock {
+    font-size: clamp(3.5rem, 12vw, 6.5rem);
+    font-weight: 300;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .theme-calm::before {
+      transition: none;
+    }
+  }
   .focus-page {
     display: flex;
     flex-direction: column;

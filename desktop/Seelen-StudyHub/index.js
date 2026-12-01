@@ -19,6 +19,7 @@ import {
   validateSnapshot,
   widgetActionsPath,
 } from "./src/content.js";
+import { appTimer, createLink, linkLabel, timerButton, timerModeText } from "./src/link.js";
 
 /* global __WIDGET_VERSION__ */
 const VERSION = typeof __WIDGET_VERSION__ === "string" ? __WIDGET_VERSION__ : "dev";
@@ -79,7 +80,11 @@ const config = {
   dockOnMaximized: false,
   shadow: "soft",
   motion: "system",
+  liveLink: true,
 };
+
+/* Live link to Study Hub (src/link.js): state shown in the footer. */
+const link = { channel: null, state: "off", mode: null, email: null, sheet: false };
 
 let snapshot = null;
 let timer = null;
@@ -170,18 +175,96 @@ function alignIdleTimer() {
   timer.full = d[timer.mode];
 }
 
-function acceptSnapshot(raw, source) {
+function acceptSnapshot(raw, source, { keepDisplay = false } = {}) {
   const parsed = typeof raw === "string" ? JSON.parse(raw) : raw;
+  const before = snapshot?.display;
   snapshot = validateSnapshot(parsed);
+  if (keepDisplay && before) snapshot = { ...snapshot, display: before };
   announcedAppEnd = null;
   write(SNAPSHOT_KEY, snapshot);
   prunePending();
   alignIdleTimer();
   render();
   scheduleRefresh();
-  if (appFocus(snapshot)) startTicking();
+  if (appFocus(snapshot) || linked()) startTicking();
   if (source) announce("Daten übernommen (Stand " + timeOf(snapshot.generatedAt) + ").");
   return snapshot;
+}
+
+/* ------------------------------------------------------------------ */
+/* Live link                                                           */
+/* ------------------------------------------------------------------ */
+
+function linked() {
+  return link.state === "ready" && !!link.channel;
+}
+
+function onBridge(msg) {
+  link.state = ["ready", "needs-login", "needs-consent", "error"].includes(msg.status) ? msg.status : "error";
+  link.mode = msg.mode || null;
+  link.email = msg.email || null;
+  if (msg.status === "ready" && msg.snapshot) {
+    try {
+      acceptSnapshot(msg.snapshot, null, { keepDisplay: !!msg.keepDisplay });
+    } catch (error) {
+      console.warn("[StudyHub] bridge snapshot rejected", error);
+    }
+    if (link.sheet) setSheet(false);
+  }
+  renderLink();
+  renderFocus();
+}
+
+function startLink() {
+  link.channel?.destroy();
+  link.channel = null;
+  // The preview in Study Hub gets its data from the page; "?link=1" tests the bridge.
+  const previewLink = !inSeelen && new URLSearchParams(window.location.search).has("link");
+  if (!config.liveLink || (!inSeelen && !previewLink)) {
+    link.state = "off";
+    renderLink();
+    return;
+  }
+  link.state = "connecting";
+  link.channel = createLink({
+    appUrl: config.appUrl,
+    container: $("bridge-slot"),
+    onMessage: onBridge,
+    onTimeout: () => {
+      link.state = navigator.onLine === false ? "offline" : "error";
+      renderLink();
+    },
+  });
+  if (!link.channel) link.state = "off";
+  renderLink();
+}
+
+function setSheet(open) {
+  link.sheet = !!open && !!link.channel;
+  $("bridge-sheet").hidden = !link.sheet;
+  link.channel?.setVisible(link.sheet);
+  if (link.sheet) dispatch("open");
+  layout();
+}
+
+function renderLink() {
+  const el = $("link-state");
+  const label = linkLabel(link.state, link.mode);
+  el.hidden = !label;
+  el.textContent = label;
+  el.dataset.state = link.state;
+  el.title =
+    link.state === "ready"
+      ? link.mode === "cloud"
+        ? "Live mit Study Hub verbunden" + (link.email ? " (" + link.email + ")" : "") + ". Klick: Verbindung"
+        : "Live mit Study Hub in diesem Browser verbunden"
+      : link.state === "needs-login" || link.state === "needs-consent"
+        ? "Einmal anmelden, dann kommen Daten und Timer live"
+        : "Study Hub ist nicht erreichbar. Die letzten Daten bleiben sichtbar.";
+}
+
+function sendTimer(action) {
+  link.channel?.send({ cmd: "timer", action });
 }
 
 /* ------------------------------------------------------------------ */
@@ -874,6 +957,7 @@ function toggleCheck(id) {
   if (wanted === item.checked) delete pending[id];
   else pending[id] = wanted;
   write(PENDING_KEY, pending);
+  if (linked()) link.channel.send({ cmd: "check", id, kind: item.kind, checked: wanted });
   renderToday();
   renderPill();
   layout();
@@ -979,6 +1063,10 @@ function render() {
 }
 
 function renderFocus() {
+  if (linked()) {
+    renderLinkedFocus();
+    return;
+  }
   const app = appFocus(snapshot);
   const d = durations();
   let seconds;
@@ -1073,7 +1161,42 @@ async function openSeelenSettings() {
 }
 
 /* ------------------------------------------------------------------ */
-/* Own timer (used when Study Hub's timer is not running)              */
+/* Study Hub's timer while linked                                      */
+/* ------------------------------------------------------------------ */
+
+function renderLinkedFocus() {
+  const t = appTimer(snapshot);
+  const d = durations();
+  const toggle = $("timer-toggle");
+  const button = timerButton(t);
+  const minutes = snapshot?.focus?.minutesToday;
+  let seconds;
+  let progress = 0;
+  if (t) {
+    seconds = t.status === "running" || t.status === "paused" ? t.remaining : 0;
+    const total = (t.durationMs || 0) / 1000;
+    progress = total ? Math.min(100, ((total - seconds) / total) * 100) : 100;
+    $("timer-mode").textContent = timerModeText(t);
+  } else {
+    seconds = d.focus;
+    $("timer-mode").textContent = minutes ? minutes + " Min heute" : "Bereit für " + Math.round(d.focus / 60) + " Min";
+  }
+  toggle.dataset.icon = button.icon;
+  $("timer-toggle-label").textContent = button.label;
+  toggle.title = button.label + " (F)";
+  $("timer-reset").hidden = !t;
+  $("timer-reset").title = "Timer beenden";
+  $("focus-task").textContent = snapshot?.focus?.task || "";
+  $("timer-display").textContent = clock(seconds);
+  $("live").classList.toggle("running", t?.status === "running");
+  $("timer-progress").style.setProperty("--value", Math.round(progress) + "%");
+  $("timer-progress").setAttribute("aria-valuenow", String(Math.round(progress)));
+  $("sh").style.setProperty("--progress", t?.status === "running" ? Math.round(progress) + "%" : "0%");
+  if (renderPill() && ui.state === "compact") layout();
+}
+
+/* ------------------------------------------------------------------ */
+/* Own timer (used when not linked and Study Hub's timer is not running) */
 /* ------------------------------------------------------------------ */
 
 function saveTimer() {
@@ -1101,7 +1224,7 @@ function tick() {
     if (display().autoPeek) announce(f.phase === "work" ? "Die Runde in Study Hub ist vorbei." : "Die Pause in Study Hub ist vorbei.");
   }
   renderFocus();
-  if (!timer.running && !appFocus(snapshot)) stopTicking();
+  if (!timer.running && !appFocus(snapshot) && !linked()) stopTicking();
 }
 
 function startTicking() {
@@ -1114,6 +1237,11 @@ function stopTicking() {
 }
 
 function toggleTimer() {
+  if (linked()) {
+    sendTimer(timerButton(appTimer(snapshot)).action);
+    startTicking();
+    return;
+  }
   if (appFocus(snapshot)) {
     openApp("/focus");
     return;
@@ -1133,6 +1261,10 @@ function toggleTimer() {
 }
 
 function resetTimer() {
+  if (linked()) {
+    sendTimer("stop");
+    return;
+  }
   const d = durations();
   timer = { mode: "focus", remaining: d.focus, full: d.focus, running: false, endsAt: null };
   saveTimer();
@@ -1222,6 +1354,11 @@ $("sync-apply").addEventListener("click", () => {
 $("open-app").addEventListener("click", () => openApp());
 $("timer-toggle").addEventListener("click", toggleTimer);
 $("timer-reset").addEventListener("click", resetTimer);
+$("link-state").addEventListener("click", () => {
+  if (link.state === "error" || link.state === "offline") startLink();
+  else setSheet(!link.sheet);
+});
+$("bridge-close").addEventListener("click", () => setSheet(false));
 $("pin").addEventListener("click", togglePin);
 $("dock").addEventListener("click", () => dispatch("dock"));
 $("move-screen").addEventListener("click", moveToNextMonitor);
@@ -1327,7 +1464,10 @@ function applyConfig(raw) {
   config.dockOnMaximized = raw["dock-on-maximized"] === true;
   config.shadow = pick(raw.shadow, ["soft", "strong", "none"], "soft");
   config.motion = pick(raw.motion, ["system", "full", "reduced"], "system");
+  const linkBefore = JSON.stringify([config.liveLink, config.appUrl]);
+  config.liveLink = raw["live-link"] !== false;
   applyLook();
+  if (widgetReady && linkBefore !== JSON.stringify([config.liveLink, config.appUrl])) startLink();
   applyLayer();
   if (ui.state === "compact") scheduleIdle();
   if (before !== JSON.stringify([config.edge, config.offset, config.gap, config.monitorMode]) && widgetReady) {
@@ -1397,6 +1537,10 @@ async function start() {
   scheduleRefresh();
   if (!inSeelen) {
     document.documentElement.classList.add("preview");
+    if (new URLSearchParams(window.location.search).has("link")) {
+      config.appUrl = window.location.origin;
+      startLink();
+    }
     return;
   }
   try {
@@ -1413,6 +1557,7 @@ async function start() {
     watchPerformance();
     watchMoves();
     applyLayer();
+    startLink();
     // A trigger from Seelen (a shortcut, if your Seelen version can bind one
     // to this widget) toggles the mini app.
     widget.onTrigger(() => {

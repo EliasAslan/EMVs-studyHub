@@ -115,6 +115,16 @@
   $: note = isNewRoute ? null : notes.find((n) => n.id === id) || null;
   $: modules = $appState.modules || [];
   $: topics = ($appState.topics || []).filter((t) => !moduleId || t.moduleId === moduleId);
+  // Neighbours in the same topic (or the same module without a topic), oldest first.
+  $: siblings = note
+    ? ($appState.notes || [])
+        .filter((n) => n.moduleId === note.moduleId && (n.topicId || null) === (note.topicId || null))
+        .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0))
+    : [];
+  $: siblingIndex = note ? siblings.findIndex((n) => n.id === note.id) : -1;
+  $: prevNote = siblingIndex > 0 ? siblings[siblingIndex - 1] : null;
+  $: nextNote = siblingIndex >= 0 && siblingIndex < siblings.length - 1 ? siblings[siblingIndex + 1] : null;
+  $: noteTopic = note?.topicId ? ($appState.topics || []).find((t) => t.id === note.topicId) : null;
   $: index = $noteLinkIndex;
   $: outgoing = note ? outgoingLinks($appState, note.id, index) : [];
   $: back = note ? backlinks($appState, note.id) : [];
@@ -613,7 +623,18 @@
         {#if mod}
           <span aria-hidden="true">/</span>
           <a href="#{modulePath(mod.id)}">{mod.code || mod.title}</a>
+          {#if noteTopic}
+            <span aria-hidden="true">/</span>
+            <a href="#{modulePath(mod.id)}">{noteTopic.name}</a>
+          {/if}
         {/if}
+      {/if}
+      {#if siblings.length > 1}
+        <span class="sib">
+          {#if prevNote}<a href="#{notePath(prevNote.id)}" title={prevNote.title || 'Ohne Titel'} aria-label={`Vorherige Notiz: ${prevNote.title || 'Ohne Titel'}`}>‹ Vorherige</a>{/if}
+          <span class="mono">{siblingIndex + 1}/{siblings.length}</span>
+          {#if nextNote}<a href="#{notePath(nextNote.id)}" title={nextNote.title || 'Ohne Titel'} aria-label={`Nächste Notiz: ${nextNote.title || 'Ohne Titel'}`}>Nächste ›</a>{/if}
+        </span>
       {/if}
     </nav>
 
@@ -838,6 +859,11 @@
   .crumbs a {
     color: var(--ink-3);
     text-decoration: none;
+  }
+  .sib {
+    display: inline-flex;
+    gap: var(--space-2);
+    margin-left: auto;
   }
   .crumbs a:hover {
     color: var(--accent-strong);

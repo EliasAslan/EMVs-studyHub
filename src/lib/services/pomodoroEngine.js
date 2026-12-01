@@ -5,7 +5,7 @@
  * Enhanced: session history, statistics, break activities.
  */
 
-import { loadTimerState, saveTimerState, clearTimerState, loadPomodoroPrefs, savePomodoroPrefs } from './store.js';
+import { loadTimerState, saveTimerState, clearTimerState, loadPomodoroPrefs, savePomodoroPrefs, TIMER_KEY, POMODORO_PREFS_KEY } from './store.js';
 import {
   POMODORO_DEFAULTS,
   PHASE,
@@ -22,6 +22,9 @@ import {
   recommendedBreakType,
   phaseLabel,
   roundLabel,
+  normalizeCycle,
+  normalizeLink,
+  focusedMinutes,
 } from './pomodoro.js';
 import {
   addPomodoroSession,
@@ -34,7 +37,80 @@ let prefs = null;
 let intervalId = null;
 let audioCtx = null;
 let initialized = false;
+let autoTimer = null;
+let autoPending = null;
+let focusLogHandler = null;
+let quiet = false;
+
+/**
+ * Quiet mode for the widget bridge: no sound, no notifications, no history
+ * or focus logging and no auto-continue (the app does those).
+ */
+export function setQuietMode(value) {
+  quiet = !!value;
+}
 const subscribers = new Set();
+const AUTO_DELAY_MS = 5000;
+
+/** Current lengths and rhythm from the prefs. */
+function cycle() {
+  return normalizeCycle(ensurePrefs());
+}
+
+/**
+ * The app registers this to add focused minutes to the linked homework,
+ * exam or planned session. Kept as a hook so the engine stays store-free.
+ */
+export function setFocusLogHandler(fn) {
+  focusLogHandler = typeof fn === 'function' ? fn : null;
+}
+
+function logFocus(state, minutes) {
+  if (quiet) return;
+  if (!state?.link || !focusLogHandler || !(minutes > 0)) return;
+  try {
+    focusLogHandler({ link: state.link, minutes, at: Date.now() });
+  } catch (e) {
+    console.error('Focus log failed:', e);
+  }
+}
+
+function clearAuto() {
+  if (autoTimer) clearTimeout(autoTimer);
+  autoTimer = null;
+  autoPending = null;
+}
+
+/** After a phase ends, continue by itself in 5 s when the prefs ask for it. */
+function scheduleAuto(event) {
+  clearAuto();
+  if (quiet) return;
+  const p = ensurePrefs();
+  let action = null;
+  if (event === 'workDone' && p.autoStartBreak) action = 'break';
+  if (event === 'breakDone' && p.autoStartWork) action = 'work';
+  if (!action) return;
+  autoPending = { action, at: Date.now() + AUTO_DELAY_MS };
+  autoTimer = setTimeout(() => {
+    const pending = autoPending;
+    clearAuto();
+    if (!pending || !current) return;
+    if (pending.action === 'break') chooseBreak(recommendedBreakType(current, cycle()));
+    else startNextRound();
+  }, AUTO_DELAY_MS);
+}
+
+/** What will happen by itself, if anything: {action: 'break'|'work', at}. */
+export function getAutoContinue() {
+  return autoPending ? { ...autoPending } : null;
+}
+
+export function cancelAutoContinue() {
+  if (!autoPending) return false;
+  clearAuto();
+  emit('auto-cancel');
+  return true;
+}
 
 function ensurePrefs() {
   if (!prefs) prefs = loadPomodoroPrefs();
@@ -42,7 +118,7 @@ function ensurePrefs() {
 }
 
 function emit(reason = 'change') {
-  const detail = { state: current, prefs: ensurePrefs(), reason };
+  const detail = { state: current, prefs: ensurePrefs(), reason, auto: getAutoContinue() };
   for (const fn of [...subscribers]) {
     try {
       fn(detail);
@@ -88,7 +164,9 @@ function tickNow() {
       if (event === 'workDone' || event === 'breakDone') {
         saveSessionFromCurrent();
       }
+      if (event === 'workDone') logFocus(current, Math.round(current.durationMs / 60_000));
       announce(event);
+      scheduleAuto(event);
       emit(event);
       return;
     }
@@ -97,7 +175,7 @@ function tickNow() {
 }
 
 function saveSessionFromCurrent() {
-  if (!current) return;
+  if (!current || quiet) return;
   const durationMs = Math.max(0, Number(current.accumulatedMs) || Number(current.durationMs) || 0);
   const session = {
     id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
@@ -108,6 +186,7 @@ function saveSessionFromCurrent() {
     status: current.status,
     completedRounds: current.completedRounds || 0,
     minutes: current.minutes || POMODORO_DEFAULTS.workMinutes,
+    link: current.link || null,
   };
   const next = addPomodoroSession(loadPomodoroHistoryState(), session);
   savePomodoroHistoryState(next);
@@ -178,6 +257,7 @@ function playChime() {
 }
 
 function announce(event) {
+  if (quiet) return;
   if (event === 'workDone') {
     showNotification('Fokuszeit vorbei', 'Bereit für eine Pause?');
   } else if (event === 'breakDone') {
@@ -210,6 +290,16 @@ export function initPomodoro() {
     });
   }
   if (typeof window !== 'undefined') window.addEventListener('focus', handleWake);
+  // Another tab or the widget bridge (same browser) changed the timer.
+  if (typeof window !== 'undefined') {
+    window.addEventListener('storage', (event) => {
+      if (event.key === TIMER_KEY) adoptPomodoroState(loadTimerState());
+      else if (event.key === POMODORO_PREFS_KEY) {
+        prefs = loadPomodoroPrefs();
+        emit('prefs');
+      }
+    });
+  }
   emit('init');
   return current;
 }
@@ -223,13 +313,17 @@ export function startPomodoro(options = {}) {
   if (existing?.phase === PHASE.work && (existing.status === STATUS.running || existing.status === STATUS.paused)) {
     return { ok: false, reason: 'running' };
   }
+  clearAuto();
+  const c = cycle();
   current = createWorkTimer({
-    minutes: options.minutes,
+    minutes: options.minutes ?? c.workMinutes,
     completedRounds: existing?.completedRounds || 0,
+    cycle: c,
+    link: options.link === undefined ? existing?.link || null : options.link,
   });
   persist();
   ensureAudio();
-  if (notificationStatus() === 'default' && !ensurePrefs().notificationsAsked) {
+  if (!quiet && notificationStatus() === 'default' && !ensurePrefs().notificationsAsked) {
     requestNotificationPermission().catch(() => {});
   }
   startTicking();
@@ -259,7 +353,8 @@ export function resumePomodoro() {
 export function chooseBreak(type) {
   if (!current) return false;
   if (current.status !== STATUS.workDone && current.status !== STATUS.breakDone) return false;
-  current = startBreakState(current, type, Date.now());
+  clearAuto();
+  current = startBreakState(current, type, Date.now(), cycle());
   persist();
   ensureAudio();
   startTicking();
@@ -288,7 +383,8 @@ export function skipBreak() {
 export function startNextRound() {
   if (!current) return { ok: false, reason: 'idle' };
   if (current.status !== STATUS.workDone && current.status !== STATUS.breakDone) return { ok: false, reason: 'busy' };
-  current = startNextWork(current, Date.now());
+  clearAuto();
+  current = startNextWork(current, Date.now(), cycle());
   persist();
   ensureAudio();
   startTicking();
@@ -296,8 +392,21 @@ export function startNextRound() {
   return { ok: true, state: current };
 }
 
+/** Bind the running timer to a homework, exam or planned session (or null). */
+export function setPomodoroLink(link) {
+  if (!current) return false;
+  current = { ...current, link: normalizeLink(link), updatedAt: Date.now() };
+  persist();
+  emit('link');
+  return true;
+}
+
 export function dismissPomodoro() {
   if (!current) return false;
+  clearAuto();
+  if (current.phase === PHASE.work && (current.status === STATUS.running || current.status === STATUS.paused)) {
+    logFocus(current, focusedMinutes(current, Date.now()));
+  }
   current = null;
   persist();
   stopTicking();
@@ -306,6 +415,7 @@ export function dismissPomodoro() {
 }
 
 export function resetPomodoro() {
+  clearAuto();
   current = null;
   persist();
   stopTicking();
@@ -335,6 +445,25 @@ export function sendTestNotification() {
   showNotification('Benachrichtigungen aktiv', 'Du wirst benachrichtigt, wenn eine Fokusrunde oder Pause endet.');
   playChime();
   return notificationStatus();
+}
+
+/**
+ * Replace the timer with a state from another place (the widget through the
+ * cloud). Only a newer state wins; returns true when it was taken.
+ */
+export function adoptPomodoroState(remote) {
+  const next = remote ? normalizeTimerState(remote, Date.now()) : null;
+  const localAt = Number(current?.updatedAt) || 0;
+  const remoteAt = Number(remote?.updatedAt) || 0;
+  if (remote && remoteAt <= localAt) return false;
+  if (!remote && !current) return false;
+  clearAuto();
+  current = next;
+  persist();
+  if (current?.status === STATUS.running) startTicking();
+  else stopTicking();
+  emit('remote');
+  return true;
 }
 
 export { notificationStatus, requestNotificationPermission, recommendedBreakType, POMODORO_DEFAULTS, PHASE, STATUS, remainingMs };

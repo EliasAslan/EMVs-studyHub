@@ -1045,6 +1045,75 @@ svg {
   color: var(--ink);
 }
 
+button.foot-link {
+  border: 0;
+  background: transparent;
+  font: inherit;
+}
+
+.link-state::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 5px;
+  border-radius: 50%;
+  background: var(--ink-3);
+  vertical-align: 1px;
+}
+
+.link-state[data-state="ready"]::before {
+  background: #34c759;
+}
+
+.link-state[data-state="needs-login"]::before,
+.link-state[data-state="needs-consent"]::before {
+  background: #ff9f0a;
+}
+
+.link-state[data-state="error"]::before,
+.link-state[data-state="offline"]::before {
+  background: #ff453a;
+}
+
+/* The bridge frame: invisible until the sheet asks for it (sign-in, consent). */
+.bridge-slot {
+  position: relative;
+}
+
+.bridge-frame {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.bridge-frame.visible {
+  position: static;
+  display: block;
+  width: calc(100% - 24px);
+  height: 250px;
+  margin: 0 12px 8px;
+  border-radius: 12px;
+  opacity: 1;
+  pointer-events: auto;
+  background: var(--surface);
+}
+
+.bridge-sheet {
+  padding: 6px 16px 0;
+}
+
+.bridge-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+}
+
 /* ---------- reduced motion: state changes stay visible, without travel ----------
    Set by index.js from the Seelen setting, the system preference and
    Seelen's "Extreme" performance mode. */

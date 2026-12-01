@@ -33,7 +33,7 @@ function focusExtras(state) {
     minutesToday = 0;
   }
   const ref = get(focusTask);
-  const list = ref?.kind === 'exam' ? state.exams || [] : state.homework || [];
+  const list = ref?.kind === 'exam' ? state.exams || [] : ref?.kind === 'session' ? state.sessions || [] : state.homework || [];
   const task = ref?.id ? list.find((x) => x.id === ref.id)?.title || null : null;
   // The widget's own timer uses the same round length as Focus.
   let workMinutes = POMODORO_DEFAULTS.workMinutes;
@@ -43,7 +43,14 @@ function focusExtras(state) {
   } catch {
     workMinutes = POMODORO_DEFAULTS.workMinutes;
   }
-  return { timer, minutesToday, task, workMinutes, breakMinutes: POMODORO_DEFAULTS.shortBreakMinutes };
+  let breakMinutes = POMODORO_DEFAULTS.shortBreakMinutes;
+  try {
+    const b = Number(getPomodoroPrefs().shortBreakMinutes);
+    if (Number.isFinite(b) && b >= 1 && b <= 60) breakMinutes = Math.round(b);
+  } catch {
+    breakMinutes = POMODORO_DEFAULTS.shortBreakMinutes;
+  }
+  return { timer, minutesToday, task, workMinutes, breakMinutes };
 }
 
 /** The snapshot every export path uses, including the widget look. */

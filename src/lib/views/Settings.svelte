@@ -11,7 +11,9 @@
     importBackup,
     resetAll,
   } from '../stores/app.js';
-  import { downloadBackup } from '../services/backup.js';
+  import { downloadBackup, downloadFullBackup, importBackupFile } from '../services/backup.js';
+  import { formatBytes } from '../services/attachments.js';
+  import DataSafety from '../components/DataSafety.svelte';
   import {
     downloadWidgetSnapshotJson,
     downloadWidgetSnapshotText,
@@ -40,6 +42,7 @@
   import NumberStepper from '../components/NumberStepper.svelte';
   import ColorPicker from '../components/ColorPicker.svelte';
   import SettingsLayout from '../components/SettingsLayout.svelte';
+  import PlanningSettings from '../components/PlanningSettings.svelte';
   import { categoryForSection, categoryHref } from '../data/settingsNav.js';
   import { getPomodoroPrefs, subscribePomodoro, updatePomodoroPrefs, notificationStatus, requestNotificationPermission } from '../services/pomodoroEngine.js';
   import { copyWidgetSnapshot } from '../services/widgetSnapshot.js';
@@ -527,6 +530,18 @@
     formEl?.scrollIntoView({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' });
   }
 
+  async function doFullExport() {
+    busy = true;
+    try {
+      const result = await downloadFullBackup();
+      toast(`Backup mit ${result.files} ${result.files === 1 ? 'Datei' : 'Dateien'} gespeichert (${formatBytes(result.bytes)})`);
+    } catch (e) {
+      toast(e.message || 'Export fehlgeschlagen');
+    } finally {
+      busy = false;
+    }
+  }
+
   async function doExport() {
     busy = true;
     try {
@@ -577,12 +592,14 @@
     if (!file) return;
     busy = true;
     try {
-      const text = await file.text();
-      const result = importBackup(text);
-      if (result.success) toast('Backup importiert');
-      else toast(result.error || 'Import fehlgeschlagen');
-    } catch {
-      toast('Datei konnte nicht gelesen werden');
+      const result = await importBackupFile(file);
+      if (result.success) {
+        const files = result.files ? ` mit ${result.files} ${result.files === 1 ? 'Datei' : 'Dateien'}` : '';
+        const failed = result.failedFiles ? ` (${result.failedFiles} nicht lesbar)` : '';
+        toast(`Backup importiert${files}${failed}. Der vorherige Stand ist als Wiederherstellungspunkt gesichert.`);
+      } else toast(result.error || 'Import fehlgeschlagen');
+    } catch (e) {
+      toast(e?.message || 'Datei konnte nicht gelesen werden');
     } finally {
       busy = false;
     }
@@ -936,9 +953,21 @@
         </div>
       </div>
       <div class="setting-row">
+        <label class="setting-text" for="short-break"><strong>Kurze Pause</strong><span>Nach jeder Runde</span></label>
+        <select id="short-break" class="select setting-select" value={focusPrefs.shortBreakMinutes || 5} on:change={(e) => (focusPrefs = updatePomodoroPrefs({ shortBreakMinutes: Number(e.target.value) }))}>
+          {#each [3, 5, 7, 10, 15] as m (m)}<option value={m}>{m} Min</option>{/each}
+        </select>
+      </div>
+      <div class="setting-row">
+        <label class="setting-text" for="long-break-len"><strong>Lange Pause</strong><span>Nach mehreren Runden</span></label>
+        <select id="long-break-len" class="select setting-select" value={focusPrefs.longBreakMinutes || 15} on:change={(e) => (focusPrefs = updatePomodoroPrefs({ longBreakMinutes: Number(e.target.value) }))}>
+          {#each [10, 15, 20, 25, 30, 45] as m (m)}<option value={m}>{m} Min</option>{/each}
+        </select>
+      </div>
+      <div class="setting-row">
         <label class="setting-text" for="long-break"><strong>Lange Pause nach</strong><span>Danach empfiehlt Fokus eine längere Pause</span></label>
         <select id="long-break" class="select setting-select" value={focusPrefs.longBreakEvery || 4} on:change={(e) => (focusPrefs = updatePomodoroPrefs({ longBreakEvery: Number(e.target.value) }))}>
-          {#each [2, 3, 4, 6] as rounds (rounds)}<option value={rounds}>{rounds} Runden</option>{/each}
+          {#each [2, 3, 4, 5, 6] as rounds (rounds)}<option value={rounds}>{rounds} Runden</option>{/each}
         </select>
       </div>
       <label class="setting-row">
@@ -946,8 +975,12 @@
         <input class="switch" type="checkbox" checked={focusPrefs.sound !== false} on:change={(e) => (focusPrefs = updatePomodoroPrefs({ sound: e.target.checked }))} />
       </label>
       <label class="setting-row">
-        <span class="setting-text"><strong>Pause automatisch starten</strong><span>Nach einer Runde läuft die Pause gleich los</span></span>
+        <span class="setting-text"><strong>Pause automatisch starten</strong><span>Nach einer Runde startet die Pause nach 5 Sekunden (abbrechbar)</span></span>
         <input class="switch" type="checkbox" checked={focusPrefs.autoStartBreak === true} on:change={(e) => (focusPrefs = updatePomodoroPrefs({ autoStartBreak: e.target.checked }))} />
+      </label>
+      <label class="setting-row">
+        <span class="setting-text"><strong>Nach der Pause weiter</strong><span>Die nächste Runde startet von selbst</span></span>
+        <input class="switch" type="checkbox" checked={focusPrefs.autoStartWork === true} on:change={(e) => (focusPrefs = updatePomodoroPrefs({ autoStartWork: e.target.checked }))} />
       </label>
       <label class="setting-row">
         <span class="setting-text"><strong>Verlauf anzeigen</strong><span>Statistik der letzten Tage auf der Fokus-Seite</span></span>
@@ -1154,6 +1187,8 @@
     {/if}
   </section>
 
+  <PlanningSettings />
+
   {:else if category === 'notifications'}
   <section class="card section" id="settings-email" aria-labelledby="email-title">
     <div class="section-title clickable" role="button" tabindex="0" aria-expanded={remindersOpen} aria-controls="settings-reminders-body" on:click={() => (remindersOpen = !remindersOpen)} on:keydown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); remindersOpen = !remindersOpen; } }}>
@@ -1359,11 +1394,14 @@
       <span class="hint">Zuletzt: {lastExport}</span>
     </div>
     <p class="muted small">
-      JSON enthält alle Daten. Dateien (PDF, Fotos) bleiben lokal auf diesem Gerät.
+      «Mit Dateien» sichert alles in einer ZIP-Datei, auch PDFs und Fotos. «Nur Daten» ist eine kleine JSON-Datei ohne Dateien; die Cloud speichert ebenfalls keine Dateien.
     </p>
     <div class="button-row">
-      <button class="btn btn-primary" type="button" on:click={doExport} disabled={busy}>
-        <Icon name="file" size={15} /> Exportieren
+      <button class="btn btn-primary" type="button" on:click={doFullExport} disabled={busy}>
+        <Icon name="download" size={15} /> Mit Dateien (.zip)
+      </button>
+      <button class="btn" type="button" on:click={doExport} disabled={busy}>
+        <Icon name="file" size={15} /> Nur Daten (.json)
       </button>
       <button class="btn" type="button" on:click={() => importInput?.click()} disabled={busy}>
         Importieren
@@ -1371,7 +1409,7 @@
       <input
         class="sr-only"
         type="file"
-        accept="application/json,.json"
+        accept="application/json,.json,application/zip,.zip"
         aria-label="Datensicherung importieren"
         tabindex="-1"
         bind:this={importInput}
@@ -1402,6 +1440,8 @@
       </div>
     {/if}
   </section>
+
+  <DataSafety />
 
   <section class="card section danger" id="settings-reset" aria-labelledby="reset-title">
     <div class="section-title">

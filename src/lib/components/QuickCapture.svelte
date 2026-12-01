@@ -13,7 +13,9 @@
     createLink,
   } from '../stores/app.js';
   import { saveAttachment, formatBytes, validateAttachmentFile } from '../services/attachments.js';
-  import { todayKey, isValidDateKey } from '../data/dates.js';
+  import { todayKey, isValidDateKey, formatDate } from '../data/dates.js';
+  import { parseCapture } from '../data/naturalDate.js';
+  import { formatMinutes } from '../data/planning.js';
   import { RECURRENCE_OPTIONS, recurrenceFromValue } from '../data/recurrence.js';
   import { aiSettings, aiReady } from '../stores/ai.js';
 
@@ -50,6 +52,22 @@
   let aiDraftText = '';
   let aiDraftError = '';
   let aiParsed = null;
+  // Words in the title like "morgen", "M294", "45min", "!" (homework, exam).
+  let dateTouched = false;
+  $: words = mode === 'homework' || mode === 'exam' ? parseCapture(title, $appState) : null;
+  $: wordHints = words ? hintsFor(words) : [];
+
+  function hintsFor(w) {
+    const out = [];
+    if (w.dueDate && !dateTouched) out.push(`${mode === 'exam' ? 'Am' : 'Fällig'} ${formatDate(w.dueDate, 'short')}`);
+    if (w.moduleId && !moduleId) {
+      const m = ($appState.modules || []).find((x) => x.id === w.moduleId);
+      if (m) out.push(m.code || m.title);
+    }
+    if (w.estimateMinutes && mode === 'homework') out.push(`≈ ${formatMinutes(w.estimateMinutes)}`);
+    if (w.important && mode === 'homework') out.push('Wichtig');
+    return out;
+  }
 
   $: if (open && !wasOpen) {
     wasOpen = true;
@@ -66,6 +84,7 @@
     dueDate = todayKey();
     examDate = todayKey();
     recurrence = 'none';
+    dateTouched = false;
     code = '';
     url = '';
     moduleId = '';
@@ -116,11 +135,14 @@
         error = 'Titel fehlt.';
         return;
       }
+      const w = words || {};
       createHomework({
-        title,
-        dueDate,
-        moduleId: moduleId || null,
+        title: w.title || title,
+        dueDate: !dateTouched && w.dueDate ? w.dueDate : dueDate,
+        moduleId: moduleId || w.moduleId || null,
         recurrence: recurrenceFromValue(recurrence),
+        important: !!w.important,
+        estimateMinutes: w.estimateMinutes || null,
       });
       toast('Hausaufgabe erfasst');
       close();
@@ -132,7 +154,12 @@
         error = 'Titel fehlt.';
         return;
       }
-      createExam({ title, date: examDate || todayKey(), moduleId: moduleId || null });
+      const w = words || {};
+      createExam({
+        title: w.title || title,
+        date: (!dateTouched && w.dueDate) || examDate || todayKey(),
+        moduleId: moduleId || w.moduleId || null,
+      });
       toast('Prüfung erfasst');
       close();
       return;
@@ -342,11 +369,14 @@
     {#if mode === 'homework'}
       <label class="field">
         <span>Titel</span>
-        <input class="input" bind:value={title} data-autofocus placeholder="z. B. Auftrag 4 lösen" on:keydown={(e) => e.key === 'Enter' && save()} />
+        <input class="input" bind:value={title} data-autofocus placeholder="z. B. M294 Auftrag 4 morgen 45min" aria-describedby="capture-words" on:keydown={(e) => e.key === 'Enter' && save()} />
       </label>
+      <p class="words" id="capture-words" aria-live="polite">
+        {#if wordHints.length}Erkannt: {wordHints.join(' · ')}{:else}Tipp: «morgen», «fr», «in 3 Tagen», ein Modulkürzel, «45min» oder «!» im Titel werden übernommen.{/if}
+      </p>
       <label class="field">
         <span>Fällig</span>
-        <DatePicker bind:value={dueDate} />
+        <DatePicker bind:value={dueDate} on:change={() => (dateTouched = true)} />
       </label>
       <label class="field">
         <span>Wiederholen</span>
@@ -359,11 +389,12 @@
     {:else if mode === 'exam'}
       <label class="field">
         <span>Titel</span>
-        <input class="input" bind:value={title} data-autofocus placeholder="z. B. M294 Prüfung" on:keydown={(e) => e.key === 'Enter' && save()} />
+        <input class="input" bind:value={title} data-autofocus placeholder="z. B. M294 Prüfung am 12.12." aria-describedby="capture-words" on:keydown={(e) => e.key === 'Enter' && save()} />
       </label>
+      {#if wordHints.length}<p class="words" id="capture-words" aria-live="polite">Erkannt: {wordHints.join(' · ')}</p>{/if}
       <label class="field">
         <span>Datum</span>
-        <DatePicker bind:value={examDate} />
+        <DatePicker bind:value={examDate} on:change={() => (dateTouched = true)} />
       </label>
     {:else if mode === 'module'}
       <label class="field">
@@ -466,6 +497,11 @@
 />
 
 <style>
+  .words {
+    margin: -6px 0 0;
+    font-size: var(--text-xs);
+    color: var(--ink-3);
+  }
   .modes {
     display: grid;
     grid-template-columns: repeat(3, 1fr);

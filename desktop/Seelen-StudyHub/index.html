@@ -97,8 +97,18 @@
         </button>
       </div>
       <textarea class="paste-box" id="paste-box" aria-label="Study-Hub-Daten hier mit Strg+V einfügen" placeholder="Strg+V drücken" hidden></textarea>
+      <div class="bridge-sheet" id="bridge-sheet" hidden>
+        <div class="bridge-head">
+          <strong>Verbindung zu Study Hub</strong>
+          <button type="button" class="icon-btn" id="bridge-close" title="Schliessen" aria-label="Schliessen">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+          </button>
+        </div>
+      </div>
+      <div class="bridge-slot" id="bridge-slot"></div>
       <footer class="foot">
         <span class="stamp" id="stamp">Keine Daten</span>
+        <button type="button" class="foot-link link-state" id="link-state" hidden></button>
         <label class="foot-link" for="snapshot-file" tabindex="0" role="button" id="file-label" title="Daten aus einer Datei laden">Datei…</label>
         <input id="snapshot-file" type="file" accept=".json,application/json" tabindex="-1" />
       </footer>

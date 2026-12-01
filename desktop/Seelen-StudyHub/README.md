@@ -14,6 +14,7 @@ which offers the install file, a live preview for every edge and a guide.
 | `src/state.js` | The state machine. Pure: event in, state out. |
 | `src/placement.js` | Edge, monitor and free position → window rect. Pure. |
 | `src/content.js` | Snapshot checks, date words, the pill's priorities. Pure. |
+| `src/link.js` | Live link to Study Hub through the bridge frame; timer helpers. Mostly pure. |
 | `index.js` | Glue: DOM, timers, Seelen window, monitors, drag, data in and out. |
 | `index.css` | Look and motion. Sizes come from `index.js` as CSS variables. |
 
@@ -76,6 +77,35 @@ right, free), **Lage am Rand** (0–100 %) and **Abstand zum Rand**. Bottom adds
   of the screen a free island opens upward.
 - With several monitors the panel shows **Bildschirm** (key M).
 
+## Live link (3.2)
+
+Seelen widgets run in their own webview and cannot read Study Hub's browser storage. Since 3.2
+the widget embeds a hidden frame with `<app-url>/widget-bridge.html` — a small page that ships
+with Study Hub and runs Study Hub's own code: data store, cloud sync and the timer engine (in a
+quiet mode without sound, notifications or history). Widget and bridge talk with `postMessage`:
+
+| Direction | Message |
+| --- | --- |
+| widget → bridge | `{type: 'studyhub:bridge-cmd', cmd}` with `hello`, `refresh`, `timer` (`action`: start, pause, resume, break, next, skip, stop, toggle), `check` (`id`, `kind`, `checked`), `show-ui`, `sign-out` |
+| bridge → widget | `{type: 'studyhub:bridge', status, mode, email, snapshot, keepDisplay, error}` with `status` ready, needs-login, needs-consent, error |
+
+- **Where the data comes from:** in Seelen's webview the bridge has its own storage, so the
+  user signs in once (the footer shows **Verbinden …**; a click opens the bridge inside the
+  panel). It then syncs like another device. In the same browser as Study Hub (preview with
+  `?link=1`) it reads that browser's data directly, and open Study Hub tabs follow through
+  `storage` events.
+- **Timer:** start, pause, break and stop in the widget go to the bridge's engine. With the
+  cloud at schema level 2 the state is shared through `focus_timer` with the app and other
+  devices; the widget counts down locally from the timestamps. The widget's own timer is only
+  used without a link.
+- **Ticks:** checklist and homework ticks go straight to Study Hub while linked; the
+  `widget-check` link below stays as the fallback.
+- **Safety:** messages are accepted only from the bridge frame and its origin and sent only to
+  it. The bridge sends data only to the page that embeds it, and a page on another origin than
+  Study Hub must be allowed once inside the bridge (**Verbinden**), stored per origin.
+- **Off switch:** Seelen setting *Live mit Study Hub verbinden* (`live-link`). Without it, or
+  without an account, everything below works as before.
+
 ## How data gets in, and ticks get back
 
 Seelen widgets run in their own webview and cannot read Study Hub's storage.
@@ -133,7 +163,7 @@ window. So:
 
 | Owner | Settings |
 | --- | --- |
-| **Seelen** (this computer, groups in `metadata.yml`) | Position: edge, offset, gap, monitor · Behaviour: collapse after, preview on hover, stay while a timer runs · Layer: auto / always / desktop, dock on maximised windows · Look: shadow, motion · Connection: app URL |
+| **Seelen** (this computer, groups in `metadata.yml`) | Position: edge, offset, gap, monitor · Behaviour: collapse after, preview on hover, stay while a timer runs · Layer: auto / always / desktop, dock on maximised windows · Look: shadow, motion · Connection: app URL, live link |
 | **Study Hub** (travels with the data) | sections, what the pill shows, accent, event announcements, stale threshold, Pomodoro round length |
 
 Older installs had one switch `always-on-top`; it is read as layer «Immer
@@ -162,5 +192,9 @@ it docks and steps back (`setAlwaysOnTop(false)`).
 - The shadow margin cannot be clicked through (WebView2 windows are rectangles).
 - Monitor rects include the taskbar; Seelen does not report the work area,
   hence the fixed 48 px at the bottom and the gap setting.
-- The widget's own timer is separate from Study Hub's, with the same round
-  length. New homework reaches the widget only with the next copy and paste.
+- Without the live link the widget's own timer is separate from Study Hub's, and new homework
+  reaches the widget only with the next copy and paste.
+- **Live link not yet checked in Seelen:** that WebView2 lets the bridge frame keep the Neon
+  sign-in (third-party storage), and which origin Seelen gives the widget page (shown in the
+  bridge's consent step). In cloud mode the bridge has no widget look of the browser, so the
+  widget keeps the look from its last pasted snapshot.
