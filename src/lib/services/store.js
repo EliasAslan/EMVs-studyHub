@@ -374,6 +374,11 @@ export function importData(jsonString) {
       dueDate: cleanDate(h?.dueDate),
       done: !!h?.done,
       doneAt: h?.done ? cleanTimestamp(h?.doneAt, now) : null,
+      // Normalised later by ensureHomework; earlier versions dropped these.
+      recurrence: h?.recurrence ?? null,
+      important: h?.important === true,
+      estimateMinutes: h?.estimateMinutes ?? null,
+      subtasks: Array.isArray(h?.subtasks) ? h.subtasks : [],
       createdAt: cleanTimestamp(h?.createdAt, now),
       updatedAt: cleanTimestamp(h?.updatedAt, now),
     }));
@@ -389,6 +394,8 @@ export function importData(jsonString) {
         notes: cleanText(e?.notes, 20000),
         grade,
         gradeNote: cleanText(e?.gradeNote, 2000),
+        time: e?.time ?? '',
+        durationMinutes: e?.durationMinutes ?? null,
         createdAt: cleanTimestamp(e?.createdAt, now),
         updatedAt: cleanTimestamp(e?.updatedAt, now),
       };
@@ -415,6 +422,24 @@ export function importData(jsonString) {
       room: cleanText(l?.room, 60),
       createdAt: cleanTimestamp(l?.createdAt, now),
       updatedAt: cleanTimestamp(l?.updatedAt, now),
+    }));
+
+    const homeworkIds = new Set(state.homework.map((h) => h.id));
+    const examIds = new Set(state.exams.map((e) => e.id));
+    state.sessions = (Array.isArray(parsed.sessions) ? parsed.sessions : []).map((s, i) => ({
+      id: cleanId(s?.id, `session-import-${i}`),
+      title: cleanText(s?.title, 200),
+      homeworkId: homeworkIds.has(s?.homeworkId) ? s.homeworkId : null,
+      examId: examIds.has(s?.examId) ? s.examId : null,
+      moduleId: moduleIds.has(s?.moduleId) ? s.moduleId : null,
+      date: cleanDate(s?.date),
+      start: s?.start ?? '',
+      minutes: s?.minutes ?? 45,
+      status: s?.status,
+      focusedMinutes: s?.focusedMinutes ?? 0,
+      external: s?.external && typeof s.external === 'object' ? s.external : {},
+      createdAt: cleanTimestamp(s?.createdAt, now),
+      updatedAt: cleanTimestamp(s?.updatedAt, now),
     }));
 
     state.checklistItems = (Array.isArray(parsed.checklistItems) ? parsed.checklistItems : [])
@@ -476,7 +501,12 @@ export const DEFAULT_POMODORO_PREFS = Object.freeze({
   breakActivities: true,
   showStatistics: true,
   autoStartBreak: false,
+  autoStartWork: false,
   longBreakEvery: 4,
+  workMinutes: 25,
+  shortBreakMinutes: 5,
+  longBreakMinutes: 15,
+  timerTheme: 'ring',
 });
 
 export function loadPomodoroPrefs() {

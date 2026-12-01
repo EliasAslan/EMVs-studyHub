@@ -19,6 +19,7 @@ import {
   formatLastSynced,
 } from '../services/syncStatus.js';
 import { normalizeState } from '../data/entities.js';
+import { saveRestorePoint, contentSignature } from '../services/restorePoints.js';
 import { getState, replaceState, applyTheme, applyAccent, setSyncHandler, markCloudSynced } from './app.js';
 
 const configured = isNeonConfigured();
@@ -35,6 +36,7 @@ export const cloud = writable({
   accountUid: getLastSyncedUid(),
   online: typeof navigator === 'undefined' || navigator.onLine !== false,
   syncPending: false,
+  lastMerge: null,
 });
 
 let client = null;
@@ -66,6 +68,11 @@ function onVisibilityChange() {
 
 function patch(updates) {
   cloud.update((state) => ({ ...state, ...updates }));
+}
+
+/** The Neon client, for the live timer and the widget bridge. */
+export function cloudClient() {
+  return clientOrThrow();
 }
 
 function clientOrThrow() {
@@ -191,8 +198,12 @@ export function scheduleSync(delay = 3500) {
 async function applyMerged(result, { upload }) {
   // The fetch took a moment; edits made meanwhile must not be overwritten.
   // Merge the cloud into the *current* local state, not the one we started with.
-  const fresh = mergeStates(getState(), result.cloudState);
+  const local = getState();
+  const fresh = mergeStates(local, result.cloudState);
   const merged = normalizeState(fresh.mergedState);
+  // Keep a way back whenever the cloud changes what is on this device.
+  if (contentSignature(local) !== contentSignature(merged)) saveRestorePoint(local, 'cloud');
+  patch({ lastMerge: { at: Date.now(), overwritten: fresh.erasureCount || 0, level: result.cloudLevel || 1 } });
   replaceState(merged, { saveNow: true });
   applyTheme(merged.settings.theme);
   applyAccent(merged.settings.accent);

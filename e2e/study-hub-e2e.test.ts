@@ -215,10 +215,66 @@ test.describe('Study Hub v2 — Core Flows', () => {
         }),
       );
     });
+    // The week planner (default) shows it on its day; the month view in the day panel.
     await page.goto(`${BASE_URL}/#/calendar`);
+    await expect(page.locator('.planner').getByRole('link', { name: /Kalender Aufgabe/ })).toBeVisible();
+    await page.getByRole('button', { name: 'Monat', exact: true }).click();
     await page.locator('.day-panel').getByRole('link', { name: /Kalender Aufgabe/ }).click();
     await expect(page).toHaveURL(/#\/homework$/);
     await expect(page.locator('[data-item-id="hw-cal"]')).toBeVisible();
+  });
+
+  test('Week planner: plan a study session from homework and see it in the week', async ({ page }) => {
+    await page.addInitScript(() => {
+      const d = new Date();
+      d.setDate(d.getDate() + 2);
+      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      localStorage.setItem(
+        'studyhub_v1',
+        JSON.stringify({
+          schemaVersion: 1,
+          homework: [{ id: 'hw-plan', moduleId: null, topicId: null, title: 'Planbare Aufgabe', dueDate: key, done: false, recurrence: null, estimateMinutes: 30 }],
+          exams: [],
+        }),
+      );
+    });
+    await page.goto(`${BASE_URL}/#/homework`);
+    await page.getByRole('button', { name: 'Planbare Aufgabe einplanen' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Lernzeit einplanen' });
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole('button', { name: 'Einplanen' }).click();
+    await expect(page.locator('[data-item-id="hw-plan"]')).toContainText('geplant');
+    await page.goto(`${BASE_URL}/#/calendar?view=agenda`);
+    await expect(page.locator('.agenda')).toContainText('Planbare Aufgabe');
+    // Saving is debounced; wait for the write.
+    await expect
+      .poll(() => page.evaluate(() => (JSON.parse(localStorage.getItem('studyhub_v1') || '{}').sessions || []).length))
+      .toBe(1);
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('studyhub_v1') || '{}').sessions || []);
+    expect(saved[0]).toMatchObject({ homeworkId: 'hw-plan', minutes: 30, status: 'planned' });
+  });
+
+  test('Quick capture: words in the title become date and module', async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem(
+        'studyhub_v1',
+        JSON.stringify({ schemaVersion: 1, modules: [{ id: 'm-x', programId: 'program-emvs', code: 'M294', title: 'Frontend' }], homework: [], exams: [] }),
+      );
+    });
+    await page.goto(`${BASE_URL}/#/`);
+    await page.keyboard.press('h');
+    const title = page.getByPlaceholder(/Auftrag 4/);
+    await title.fill('M294 Blatt 5 morgen 45min');
+    await expect(page.locator('#capture-words')).toContainText('M294');
+    await title.press('Enter');
+    await expect
+      .poll(() => page.evaluate(() => (JSON.parse(localStorage.getItem('studyhub_v1') || '{}').homework || []).length))
+      .toBe(1);
+    const hw = await page.evaluate(() => JSON.parse(localStorage.getItem('studyhub_v1') || '{}').homework || []);
+    const d = new Date();
+    d.setDate(d.getDate() + 1);
+    const tomorrow = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    expect(hw[0]).toMatchObject({ title: 'Blatt 5', moduleId: 'm-x', dueDate: tomorrow, estimateMinutes: 45 });
   });
 
   test('Schedule: quick-add a lesson on a day and undo its deletion', async ({ page }) => {

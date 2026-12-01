@@ -9,6 +9,8 @@ function dueSort(a, b) {
   const ad = a.dueDate || '9999-12-31';
   const bd = b.dueDate || '9999-12-31';
   if (ad !== bd) return ad < bd ? -1 : 1;
+  // Same day: the ones marked important first.
+  if (!!a.important !== !!b.important) return a.important ? -1 : 1;
   return (a.createdAt || 0) - (b.createdAt || 0);
 }
 

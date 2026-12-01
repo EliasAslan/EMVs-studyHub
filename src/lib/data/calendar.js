@@ -14,6 +14,7 @@ export function monthModel(year, monthIndex, state, now = new Date()) {
         isToday: key === todayKey(now),
         homework: [],
         exams: [],
+        sessions: [],
       };
     }),
   );
@@ -30,6 +31,11 @@ export function monthModel(year, monthIndex, state, now = new Date()) {
     if (h.dueDate < from || h.dueDate > to) continue;
     byKey.get(h.dueDate)?.homework.push(h);
   }
+  for (const s of state.sessions || []) {
+    if (!s.date || s.status === 'skipped') continue;
+    if (s.date < from || s.date > to) continue;
+    byKey.get(s.date)?.sessions.push(s);
+  }
   for (const e of state.exams || []) {
     if (!e.date) continue;
     if (e.date < from || e.date > to) continue;
@@ -43,5 +49,6 @@ export function monthModel(year, monthIndex, state, now = new Date()) {
 export function itemsOnDate(state, key) {
   const homework = (state.homework || []).filter((h) => h.dueDate === key);
   const exams = (state.exams || []).filter((e) => e.date === key);
-  return { homework, exams };
+  const sessions = (state.sessions || []).filter((s) => s.date === key);
+  return { homework, exams, sessions };
 }

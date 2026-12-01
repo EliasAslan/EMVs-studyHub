@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Study Hub · Anmeldung</title>
+    <style>
+      body { font: 15px/1.5 system-ui, sans-serif; display: grid; place-items: center; min-height: 100vh; margin: 0; background: #f5f5f7; color: #1c1c1e; }
+      @media (prefers-color-scheme: dark) { body { background: #0e0f12; color: #f2f2f5; } }
+    </style>
+  </head>
+  <body>
+    <p>Anmeldung abgeschlossen. Dieses Fenster schliesst sich gleich.</p>
+    <script>
+      // Hand the authorization code to the Study Hub window that opened us,
+      // only on the same origin, then close.
+      (function () {
+        var p = new URLSearchParams(window.location.search);
+        var msg = { type: 'studyhub-oauth', code: p.get('code'), state: p.get('state'), error: p.get('error'), error_description: p.get('error_description') };
+        if (window.opener) window.opener.postMessage(msg, window.location.origin);
+        setTimeout(function () { window.close(); }, 300);
+      })();
+    </script>
+  </body>
+</html>

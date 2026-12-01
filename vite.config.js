@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { VitePWA } from 'vite-plugin-pwa';
+import { fileURLToPath } from 'node:url';
 
 export default defineConfig({
   plugins: [
@@ -16,13 +17,22 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,png,svg,webmanifest}'],
         navigateFallback: '/index.html',
         // The widget preview and install file are real files, not app routes.
-        navigateFallbackDenylist: [new RegExp('^/seelen/')],
+        navigateFallbackDenylist: [new RegExp('^/seelen/'), new RegExp('^/oauth-callback'), new RegExp('^/widget-bridge')],
         cleanupOutdatedCaches: true,
         clientsClaim: true,
         skipWaiting: true,
       },
     }),
   ],
+  build: {
+    rollupOptions: {
+      // The widget bridge is a second, tiny page the Seelen widget embeds.
+      input: {
+        main: fileURLToPath(new URL('./index.html', import.meta.url)),
+        bridge: fileURLToPath(new URL('./widget-bridge.html', import.meta.url)),
+      },
+    },
+  },
   test: {
     environment: 'node',
     include: ['tests/**/*.test.js'],

@@ -3,6 +3,7 @@
  */
 
 import { dateKey, daysBetween, todayKey } from './dates.js';
+import { isFreeDay } from './planning.js';
 
 export function lessonsForDay(state, dayOfWeek) {
   return (state.lessons || [])
@@ -16,15 +17,17 @@ export function sortedLessons(state) {
   );
 }
 
-function nextOccurrence(lesson, now) {
+function nextOccurrence(lesson, now, settings = null) {
   const [hours, minutes] = String(lesson.start || '08:00')
     .split(':')
     .map(Number);
-  for (let offset = 0; offset <= 7; offset++) {
+  // Look further than a week so holidays (free days) are skipped.
+  for (let offset = 0; offset <= 120; offset++) {
     const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset, hours || 0, minutes || 0, 0, 0);
     const jsDay = d.getDay() === 0 ? 7 : d.getDay();
     if (jsDay !== lesson.dayOfWeek) continue;
     if (d.getTime() <= now.getTime()) continue;
+    if (settings && isFreeDay(settings, dateKey(d))) continue;
     return d;
   }
   return null;
@@ -34,7 +37,7 @@ function nextOccurrence(lesson, now) {
 export function nextLesson(state, now = new Date()) {
   let best = null;
   for (const lesson of state.lessons || []) {
-    const at = nextOccurrence(lesson, now);
+    const at = nextOccurrence(lesson, now, state.settings);
     if (!at) continue;
     if (!best || at < best.at) best = { lesson, at, date: dateKey(at) };
   }

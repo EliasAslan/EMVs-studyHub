@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex" />
+    <title>Study Hub · Widget-Verbindung</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #ffffff;
+        --ink: #1c1c1e;
+        --ink-3: #6e6e78;
+        --rule: #e3e3e8;
+        --accent: #0066d6;
+        --danger: #c0392b;
+        font: 14px/1.45 system-ui, -apple-system, 'Segoe UI', sans-serif;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root { --bg: #1c1d22; --ink: #f2f2f5; --ink-3: #a0a0aa; --rule: #34353c; --accent: #4c9bff; }
+      }
+      html, body { margin: 0; background: var(--bg); color: var(--ink); }
+      main { padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+      h1 { font-size: 15px; margin: 0; }
+      p { margin: 0; color: var(--ink-3); font-size: 13px; }
+      form { display: flex; flex-direction: column; gap: 8px; }
+      label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; font-weight: 600; }
+      input { font: inherit; padding: 7px 9px; border: 1px solid var(--rule); border-radius: 8px; background: transparent; color: inherit; }
+      button { font: inherit; font-weight: 600; padding: 7px 12px; border-radius: 8px; border: 1px solid var(--rule); background: transparent; color: inherit; cursor: pointer; }
+      button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+      .row { display: flex; gap: 8px; flex-wrap: wrap; }
+      .err { color: var(--danger); }
+      code { font-size: 12px; word-break: break-all; }
+      [hidden] { display: none !important; }
+    </style>
+  </head>
+  <body>
+    <main id="ui" hidden></main>
+    <script type="module" src="/src/bridge/main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,222 @@
+<script>
+  /**
+   * Settings › Stundenplan & Kalender: the planning window used for free
+   * time, free days (holidays), and export to other calendars.
+   */
+  import { appState, updateSettings } from '../stores/app.js';
+  import { normalizeFreeDays } from '../data/entities.js';
+  import { formatDate, todayKey, addDays } from '../data/dates.js';
+  import { downloadIcs } from '../services/calendarExport.js';
+  import { toast } from '../stores/toast.js';
+  import DatePicker from './DatePicker.svelte';
+  import Icon from './Icon.svelte';
+  import CalendarConnections from './CalendarConnections.svelte';
+
+  $: settings = $appState.settings || {};
+  $: freeDays = settings.freeDays || [];
+
+  let from = '';
+  let to = '';
+  let label = '';
+  let exportRange = '60';
+  let exportLessons = false;
+
+  function setWindow(key, value) {
+    if (!/^\d{2}:\d{2}$/.test(value)) return;
+    const next = { dayStartsAt: settings.dayStartsAt, dayEndsAt: settings.dayEndsAt, [key]: value };
+    if (next.dayEndsAt <= next.dayStartsAt) {
+      toast('Das Ende muss nach dem Beginn liegen.');
+      return;
+    }
+    updateSettings({ [key]: value });
+  }
+
+  function addFree() {
+    if (!from) return;
+    const entry = { id: `free-${Date.now().toString(36)}`, from, to: to || from, label: label.trim() };
+    updateSettings({ freeDays: normalizeFreeDays([...freeDays, entry]) });
+    toast(entry.label ? `${entry.label} eingetragen` : 'Freie Tage eingetragen');
+    from = '';
+    to = '';
+    label = '';
+  }
+
+  function removeFree(id) {
+    const before = freeDays;
+    updateSettings({ freeDays: freeDays.filter((d) => d.id !== id) });
+    toast('Entfernt', { action: { label: 'Rückgängig', fn: () => updateSettings({ freeDays: before }) } });
+  }
+
+  function exportNow() {
+    const start = todayKey();
+    downloadIcs($appState, { from: start, to: addDays(start, Number(exportRange)), include: { lessons: exportLessons } });
+    toast('Kalenderdatei gespeichert');
+  }
+</script>
+
+<section class="card section" id="settings-planning" aria-labelledby="planning-title">
+  <div class="section-title">
+    <h2 id="planning-title">Planung</h2>
+    <span class="hint">für freie Zeit im Wochenplaner</span>
+  </div>
+  <div class="setting-rows">
+    <div class="setting-row">
+      <div class="setting-text">
+        <label for="day-start">Lernzeit ab</label>
+        <p>Früher zählt nicht als freie Zeit.</p>
+      </div>
+      <input id="day-start" class="input mono time-input" type="time" step="900" value={settings.dayStartsAt || '08:00'} on:change={(e) => setWindow('dayStartsAt', e.target.value)} />
+    </div>
+    <div class="setting-row">
+      <div class="setting-text">
+        <label for="day-end">Lernzeit bis</label>
+        <p>Danach plant Study Hub nichts mehr ein.</p>
+      </div>
+      <input id="day-end" class="input mono time-input" type="time" step="900" value={settings.dayEndsAt || '20:00'} on:change={(e) => setWindow('dayEndsAt', e.target.value)} />
+    </div>
+  </div>
+</section>
+
+<section class="card section" id="settings-freedays" aria-labelledby="free-title">
+  <div class="section-title">
+    <h2 id="free-title">Ferien und freie Tage</h2>
+    <span class="hint">an diesen Tagen fällt der Unterricht weg</span>
+  </div>
+  {#if freeDays.length}
+    <ul class="free-list">
+      {#each freeDays as d (d.id)}
+        <li>
+          <span class="free-when mono">{formatDate(d.from, 'short')}{d.to !== d.from ? ` – ${formatDate(d.to, 'short')}` : ''}</span>
+          <span class="free-label">{d.label || 'Frei'}</span>
+          <button class="icon-btn" type="button" aria-label={`${d.label || 'Freie Tage'} entfernen`} on:click={() => removeFree(d.id)}><Icon name="trash" size={14} /></button>
+        </li>
+      {/each}
+    </ul>
+  {:else}
+    <p class="muted small">Noch keine freien Tage eingetragen.</p>
+  {/if}
+  <form class="free-form" on:submit|preventDefault={addFree}>
+    <label class="field"><span>Von</span><DatePicker bind:value={from} /></label>
+    <label class="field"><span>Bis</span><DatePicker bind:value={to} /></label>
+    <label class="field grow"><span>Bezeichnung</span><input class="input" bind:value={label} placeholder="z. B. Weihnachtsferien" /></label>
+    <button class="btn" type="submit" disabled={!from}>Eintragen</button>
+  </form>
+</section>
+
+<section class="card section" id="settings-calendars" aria-labelledby="calendars-title">
+  <div class="section-title">
+    <h2 id="calendars-title">Andere Kalender</h2>
+  </div>
+  <div class="export">
+    <div class="setting-text">
+      <strong>Als Datei exportieren</strong>
+      <p>Eine .ics-Datei für Google Kalender, Outlook oder Apple Kalender. Erneutes Importieren aktualisiert dieselben Einträge.</p>
+    </div>
+    <div class="export-row">
+      <select class="select" bind:value={exportRange} aria-label="Zeitraum">
+        <option value="14">Nächste 2 Wochen</option>
+        <option value="60">Nächste 2 Monate</option>
+        <option value="180">Nächstes halbes Jahr</option>
+      </select>
+      <label class="check-row"><input type="checkbox" bind:checked={exportLessons} /> mit Lektionen</label>
+      <button class="btn" type="button" on:click={exportNow}><Icon name="download" size={15} /> Exportieren</button>
+    </div>
+  </div>
+  <CalendarConnections />
+</section>
+
+<style>
+  .section {
+    margin-bottom: var(--space-4);
+  }
+  .setting-rows {
+    display: flex;
+    flex-direction: column;
+  }
+  .setting-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    padding: 10px 0;
+    border-top: 1px solid var(--rule);
+  }
+  .setting-row:first-child {
+    border-top: 0;
+  }
+  .setting-text label,
+  .setting-text strong {
+    font-weight: 600;
+    font-size: var(--text-sm);
+  }
+  .setting-text p {
+    margin: 2px 0 0;
+    color: var(--ink-3);
+    font-size: var(--text-xs);
+  }
+  .time-input {
+    width: 120px;
+  }
+  .free-list {
+    list-style: none;
+    margin: 0 0 var(--space-3);
+    padding: 0;
+  }
+  .free-list li {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: 6px 0;
+    border-bottom: 1px solid var(--rule);
+  }
+  .free-when {
+    font-size: var(--text-xs);
+    color: var(--ink-2);
+    min-width: 170px;
+  }
+  .free-label {
+    flex: 1;
+    font-size: var(--text-sm);
+  }
+  .free-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: var(--space-3);
+  }
+  .free-form .field {
+    min-width: 150px;
+  }
+  .free-form .grow {
+    flex: 1;
+  }
+  .icon-btn {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border: 0;
+    border-radius: var(--radius-1);
+    background: transparent;
+    color: var(--ink-3);
+    cursor: pointer;
+  }
+  .icon-btn:hover {
+    color: var(--danger);
+    background: var(--danger-soft);
+  }
+  .export {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding-bottom: var(--space-3);
+    margin-bottom: var(--space-3);
+    border-bottom: 1px solid var(--rule);
+  }
+  .export-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+  }
+</style>

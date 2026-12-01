@@ -1,8 +1,9 @@
 <script>
   import { onMount } from 'svelte';
   import { initRouter, route, navigate } from '../router.js';
-  import { appState, applyTheme, applyAccent, flush, updateSettings } from '../stores/app.js';
-  import { initPomodoro } from '../services/pomodoroEngine.js';
+  import { appState, applyTheme, applyAccent, flush, updateSettings, logFocusMinutes, setSaveHandler, getState } from '../stores/app.js';
+  import { scheduleCalendarPush } from '../services/calendarSync/index.js';
+  import { initPomodoro, setFocusLogHandler } from '../services/pomodoroEngine.js';
   import Sidebar from './Sidebar.svelte';
   import TabBar from './TabBar.svelte';
   import Palette from './Palette.svelte';
@@ -164,11 +165,46 @@
     }
   }
 
+  /**
+   * The data in localStorage is gone or unreadable, but the safety copy in
+   * IndexedDB has content: offer it (never applied without a click).
+   */
+  async function offerMirrorRecovery() {
+    try {
+      const [{ readMirror }, { isEmptyDataset }, { getStorageError }] = await Promise.all([
+        import('../services/mirror.js'),
+        import('../services/cloudMap.js'),
+        import('../services/store.js'),
+      ]);
+      if (!isEmptyDataset(getState()) && !getStorageError()) return;
+      const copy = await readMirror();
+      if (!copy || isEmptyDataset(copy.state)) return;
+      const when = new Intl.DateTimeFormat('de-CH', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(copy.at));
+      const { restoreFromPoint } = await import('../stores/app.js');
+      toast(`Die Daten in diesem Browser fehlen. Es gibt eine Sicherungskopie vom ${when}.`, {
+        duration: 0,
+        action: {
+          label: 'Wiederherstellen',
+          fn: () => {
+            restoreFromPoint(copy.state);
+            toast('Wiederhergestellt.');
+          },
+        },
+      });
+    } catch {
+      /* no safety copy available */
+    }
+  }
+
   onMount(() => {
     const stopRouter = initRouter();
     applyTheme($appState.settings.theme);
     applyAccent($appState.settings.accent);
+    setFocusLogHandler(logFocusMinutes);
+    // Keep connected calendars in step after local edits (quietly, token permitting).
+    setSaveHandler(() => scheduleCalendarPush(getState));
     initPomodoro();
+    offerMirrorRecovery();
 
     // The drawer is a mobile-only surface: close it when the hash changes or
     // when the viewport grows past the drawer breakpoint.
@@ -197,7 +233,7 @@
       import('../stores/cloud.js')
         .then((m) => {
           m.cloud.subscribe((c) => syncProblem.set(c.session && c.lastError ? c.lastError : null));
-          return m.initCloud();
+          return m.initCloud().then(() => import('../stores/liveLink.js').then((l) => l.startLiveLink()));
         })
         .catch(() => {});
     if ('requestIdleCallback' in window) {
@@ -298,6 +334,11 @@
         openCapture('homework');
         return;
       }
+      if (event.key === 'l') {
+        event.preventDefault();
+        navigate('/calendar?plan=today');
+        return;
+      }
       if (event.key === 'g') {
         pendingG = true;
         clearTimeout(pendingTimer);
@@ -305,7 +346,7 @@
         return;
       }
       if (pendingG) {
-        const map = { h: '/', a: '/homework', n: '/notes', p: '/exams', k: '/calendar', m: '/modules' };
+        const map = { h: '/', a: '/homework', n: '/notes', p: '/exams', k: '/calendar', m: '/modules', f: '/focus' };
         if (map[event.key]) {
           event.preventDefault();
           navigate(map[event.key]);
@@ -457,11 +498,15 @@
     <div class="shortcut-row"><span><kbd>{isMac ? '⌥S' : 'Alt S'}</kbd></span><span>Jetzt speichern</span></div>
     <div class="shortcut-row"><span><kbd>N</kbd></span><span>Neue Notiz</span></div>
     <div class="shortcut-row"><span><kbd>H</kbd></span><span>Neue Hausaufgabe</span></div>
-    <div class="shortcut-row"><span><kbd>G</kbd> dann <kbd>H</kbd></span><span>Zu Hausaufgaben</span></div>
+    <div class="shortcut-row"><span><kbd>L</kbd></span><span>Lernzeit planen</span></div>
+    <div class="shortcut-row"><span><kbd>G</kbd> dann <kbd>H</kbd></span><span>Zu Heute</span></div>
+    <div class="shortcut-row"><span><kbd>G</kbd> dann <kbd>A</kbd></span><span>Zu Hausaufgaben</span></div>
     <div class="shortcut-row"><span><kbd>G</kbd> dann <kbd>N</kbd></span><span>Zu Notizen</span></div>
     <div class="shortcut-row"><span><kbd>G</kbd> dann <kbd>P</kbd></span><span>Zu Prüfungen</span></div>
     <div class="shortcut-row"><span><kbd>G</kbd> dann <kbd>K</kbd></span><span>Zu Kalender</span></div>
     <div class="shortcut-row"><span><kbd>G</kbd> dann <kbd>M</kbd></span><span>Zu Modulen</span></div>
+    <div class="shortcut-row"><span><kbd>G</kbd> dann <kbd>F</kbd></span><span>Zu Fokus</span></div>
+    <div class="shortcut-row"><span><kbd>Alt</kbd> + Pfeile</span><span>Lernzeit im Wochenplaner verschieben</span></div>
     <div class="shortcut-row"><span><kbd>?</kbd></span><span>Diese Hilfe</span></div>
     <div class="shortcut-row"><span><kbd>Esc</kbd></span><span>Schliessen</span></div>
   </div>

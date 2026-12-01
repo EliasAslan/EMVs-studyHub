@@ -45,6 +45,7 @@
   import { defaultLinkColor } from '../data/entities.js';
   import { focusPath } from '../stores/viewPrefs.js';
   import Checklist from '../components/Checklist.svelte';
+  import DayLine from '../components/DayLine.svelte';
   import QuickCapture from '../components/QuickCapture.svelte';
   import Icon from '../components/Icon.svelte';
 
@@ -161,9 +162,11 @@
       const d = parseDateKey(key);
       const homework = (state.homework || []).filter((h) => !h.done && h.dueDate === key).length;
       const exams = (state.exams || []).filter((e) => e.date === key).length;
+      const sessions = (state.sessions || []).filter((s) => s.date === key && s.status === 'planned').length;
       const parts = [];
       if (homework) parts.push(homework === 1 ? '1 Hausaufgabe' : `${homework} Hausaufgaben`);
       if (exams) parts.push(exams === 1 ? '1 Prüfung' : `${exams} Prüfungen`);
+      if (sessions) parts.push(sessions === 1 ? '1 Lernzeit' : `${sessions} Lernzeiten`);
       return {
         key,
         isToday: i === 0,
@@ -171,6 +174,7 @@
         day: d.getDate(),
         homework,
         exams,
+        sessions,
         label: `${dayMonth.format(d)}: ${parts.length ? parts.join(', ') : 'nichts fällig'}`,
         // Spoken after the visible "Mo 2", so the accessible name still starts with it.
         detail: `, ${parts.length ? parts.join(', ') : 'nichts fällig'}`,
@@ -276,17 +280,22 @@
   {#if !focusOnly}
     <nav class="week" aria-label="Die nächsten sieben Tage">
       {#each week as day (day.key)}
-        <a class="week-day" class:is-today={day.isToday} href="#/calendar" title={day.label}>
+        <a class="week-day" class:is-today={day.isToday} href={'#/calendar?date=' + day.key} title={day.label}>
           <span class="wd">{day.weekday}</span>
           <span class="dn">{day.day}</span>
           <span class="sr-only">{day.detail}</span>
           <span class="marks" aria-hidden="true">
             {#if day.exams}<i class="exam"></i>{/if}
             {#each Array(Math.min(day.homework, 3)) as _}<i class="hw"></i>{/each}
+            {#if day.sessions}<i class="se"></i>{/if}
           </span>
         </a>
       {/each}
     </nav>
+  {/if}
+
+  {#if !focusOnly}
+    <DayLine />
   {/if}
 
   {#if hero || showExamLine}
@@ -629,6 +638,10 @@
   }
   .marks .exam {
     background: var(--sys-red);
+  }
+  .marks .se {
+    background: var(--accent);
+    border-radius: 1px;
   }
 
   /* ---------- next task ---------- */

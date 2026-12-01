@@ -17,6 +17,7 @@ export const COLLECTIONS = Object.freeze([
   'exams',
   'links',
   'lessons',
+  'sessions',
   'checklistItems',
   'settings',
 ]);
@@ -33,6 +34,7 @@ export const TABLE_FOR_COLLECTION = Object.freeze({
   exams: 'exams',
   links: 'links',
   lessons: 'lessons',
+  sessions: 'study_sessions',
   checklistItems: 'checklist_items',
   settings: 'user_settings',
 });
@@ -42,6 +44,38 @@ export const COLLECTION_FOR_TABLE = Object.freeze(
 );
 
 const ENTITY_COLLECTIONS = COLLECTIONS.filter((c) => c !== 'settings');
+
+/**
+ * Cloud schema levels. Level 2 (migration 20261201) adds the study_sessions
+ * table and the columns below. Against a level-1 cloud these are left out of
+ * every row, and rows read back without them keep the local values.
+ */
+export const CLOUD_LEVEL = 2;
+export const LEVEL_2_TABLES = Object.freeze(['study_sessions']);
+export const LEVEL_2_COLUMNS = Object.freeze({
+  homework: ['important', 'estimate_minutes', 'subtasks'],
+  exams: ['start_time', 'duration_minutes'],
+  user_settings: ['day_starts_at', 'day_ends_at', 'free_days'],
+});
+
+/** Drop level-2 columns for an older cloud. Pure; returns a copy. */
+export function rowForLevel(table, row, level = CLOUD_LEVEL) {
+  if (level >= 2 || !LEVEL_2_COLUMNS[table]) return row;
+  const copy = { ...row };
+  for (const column of LEVEL_2_COLUMNS[table]) delete copy[column];
+  return copy;
+}
+
+function has(row, column) {
+  return !!row && Object.hasOwn(row, column);
+}
+
+function subtasksFrom(v) {
+  if (!Array.isArray(v)) return [];
+  return v
+    .filter((s) => s && typeof s.text === 'string')
+    .map((s) => ({ id: str(s.id), text: s.text, done: s.done === true }));
+}
 
 function num(v, fallback = 0) {
   return typeof v === 'number' && Number.isFinite(v) ? v : fallback;
@@ -167,6 +201,9 @@ function homeworkToRow(h) {
     done: !!h?.done,
     done_at: numOrNull(h?.doneAt),
     recurrence: recurrenceToRow(h?.recurrence),
+    important: !!h?.important,
+    estimate_minutes: numOrNull(h?.estimateMinutes),
+    subtasks: subtasksFrom(h?.subtasks),
     created_at: num(h?.createdAt),
     updated_at: num(h?.updatedAt),
     deleted_at: null,
@@ -183,6 +220,8 @@ function examToRow(e) {
     notes: str(e?.notes),
     grade: numOrNull(e?.grade),
     grade_note: str(e?.gradeNote),
+    start_time: emptyToNull(e?.time),
+    duration_minutes: numOrNull(e?.durationMinutes),
     created_at: num(e?.createdAt),
     updated_at: num(e?.updatedAt),
     deleted_at: null,
@@ -218,6 +257,25 @@ function lessonToRow(l) {
   };
 }
 
+function sessionToRow(s) {
+  return {
+    id: str(s?.id),
+    title: str(s?.title),
+    homework_id: emptyToNull(s?.homeworkId),
+    exam_id: emptyToNull(s?.examId),
+    module_id: emptyToNull(s?.moduleId),
+    date: emptyToNull(s?.date),
+    start_time: emptyToNull(s?.start),
+    minutes: num(s?.minutes, 45),
+    status: str(s?.status, 'planned'),
+    focused_minutes: num(s?.focusedMinutes),
+    external: s?.external && typeof s.external === 'object' && !Array.isArray(s.external) ? s.external : {},
+    created_at: num(s?.createdAt),
+    updated_at: num(s?.updatedAt),
+    deleted_at: null,
+  };
+}
+
 function checklistItemToRow(c) {
   return {
     id: str(c?.id),
@@ -239,6 +297,9 @@ function settingsToRow(s) {
     last_export_at: numOrNull(s?.lastExportAt),
     change_count: num(s?.changeCount),
     current_program_id: emptyToNull(s?.currentProgramId),
+    day_starts_at: str(s?.dayStartsAt, '08:00'),
+    day_ends_at: str(s?.dayEndsAt, '20:00'),
+    free_days: Array.isArray(s?.freeDays) ? s.freeDays : [],
     updated_at: num(s?.updatedAt),
   };
 }
@@ -252,6 +313,7 @@ const TO_ROW = {
   exams: examToRow,
   links: linkToRow,
   lessons: lessonToRow,
+  sessions: sessionToRow,
   checklistItems: checklistItemToRow,
   settings: settingsToRow,
 };
@@ -331,6 +393,20 @@ export function tombstoneToRow(collection, tombstone) {
       };
     case 'checklistItems':
       return { ...base, text: '', kind: 'custom', sort_order: 0 };
+    case 'sessions':
+      return {
+        ...base,
+        title: '',
+        homework_id: null,
+        exam_id: null,
+        module_id: null,
+        date: null,
+        start_time: null,
+        minutes: 45,
+        status: 'planned',
+        focused_minutes: 0,
+        external: {},
+      };
     default:
       throw new TypeError(`Unknown collection: ${collection}`);
   }
@@ -417,6 +493,9 @@ function rowToHomework(r) {
     done: !!r?.done,
     doneAt: r?.done_at ?? null,
     recurrence: normalizeRecurrence(r?.recurrence, r?.id),
+    ...(has(r, 'important') ? { important: !!r.important } : {}),
+    ...(has(r, 'estimate_minutes') ? { estimateMinutes: numOrNull(r.estimate_minutes) } : {}),
+    ...(has(r, 'subtasks') ? { subtasks: subtasksFrom(r.subtasks) } : {}),
     createdAt: num(r?.created_at),
     updatedAt: num(r?.updated_at),
   };
@@ -435,6 +514,29 @@ function rowToExam(r) {
     notes: str(r?.notes),
     grade: numOrNull(r?.grade),
     gradeNote: str(r?.grade_note),
+    ...(has(r, 'start_time') ? { time: nullToEmpty(r.start_time) } : {}),
+    ...(has(r, 'duration_minutes') ? { durationMinutes: numOrNull(r.duration_minutes) } : {}),
+    createdAt: num(r?.created_at),
+    updatedAt: num(r?.updated_at),
+  };
+}
+
+function rowToSession(r) {
+  if (r?.deleted_at != null) {
+    return { _tombstone: true, id: str(r?.id), deletedAt: num(r?.deleted_at) };
+  }
+  return {
+    id: str(r?.id),
+    title: str(r?.title),
+    homeworkId: r?.homework_id ?? null,
+    examId: r?.exam_id ?? null,
+    moduleId: r?.module_id ?? null,
+    date: r?.date ?? null,
+    start: nullToEmpty(r?.start_time),
+    minutes: num(r?.minutes, 45),
+    status: str(r?.status, 'planned'),
+    focusedMinutes: num(r?.focused_minutes),
+    external: r?.external && typeof r.external === 'object' && !Array.isArray(r.external) ? r.external : {},
     createdAt: num(r?.created_at),
     updatedAt: num(r?.updated_at),
   };
@@ -497,6 +599,9 @@ function rowToSettings(r) {
     lastExportAt: r.last_export_at ?? null,
     changeCount: num(r.change_count),
     currentProgramId: r.current_program_id ?? null,
+    ...(has(r, 'day_starts_at') ? { dayStartsAt: str(r.day_starts_at, '08:00') } : {}),
+    ...(has(r, 'day_ends_at') ? { dayEndsAt: str(r.day_ends_at, '20:00') } : {}),
+    ...(has(r, 'free_days') ? { freeDays: arr(r.free_days) } : {}),
     updatedAt: num(r.updated_at),
   };
 }
@@ -510,6 +615,7 @@ const FROM_ROW = {
   exams: rowToExam,
   links: rowToLink,
   lessons: rowToLesson,
+  sessions: rowToSession,
   checklistItems: rowToChecklistItem,
   settings: rowToSettings,
 };
@@ -555,6 +661,7 @@ export function fromCloudDataset(tables) {
     exams: [],
     links: [],
     lessons: [],
+    sessions: [],
     checklistItems: [],
     tombstones: [],
     settings: { theme: 'light' },
@@ -588,6 +695,7 @@ const CONTENT_COLLECTIONS = Object.freeze([
   'exams',
   'links',
   'lessons',
+  'sessions',
 ]);
 
 /** True when the dataset has no user content (defaults ignored). */

@@ -154,5 +154,10 @@ settings:
         - type: InputText
           key: app-url
           label: Adresse von Study Hub
-          description: Wird mit «Öffnen» und «In Study Hub übernehmen» geöffnet.
+          description: Wird mit «Öffnen» geöffnet und für die Live-Verbindung genutzt.
           defaultValue: https://em-vs-study-hub.vercel.app
+        - type: Switch
+          key: live-link
+          label: Live mit Study Hub verbinden
+          description: Daten und Timer kommen direkt aus Study Hub (einmal anmelden). Aus = nur Einfügen mit Strg+V.
+          defaultValue: true

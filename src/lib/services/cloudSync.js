@@ -15,10 +15,34 @@ import {
   fromRow,
   isEmptyDataset,
   countDataset,
+  CLOUD_LEVEL,
+  LEVEL_2_TABLES,
+  rowForLevel,
 } from './cloudMap.js';
 
 export const CLOUD_UID_KEY = 'studyhub_cloud_uid_v1';
 export const EXPECTED_TABLES = Object.freeze(Object.values(TABLE_FOR_COLLECTION));
+/** Tables every cloud has; the level-2 ones may be missing on an older schema. */
+export const REQUIRED_TABLES = Object.freeze(EXPECTED_TABLES.filter((t) => !LEVEL_2_TABLES.includes(t)));
+
+/** True when the Data API says the table does not exist (older schema). */
+export function isMissingTableError(error) {
+  if (!error) return false;
+  const code = String(error.code || '');
+  const status = Number(error.status || error.statusCode || 0);
+  const msg = String(error.message || '');
+  return (
+    code === 'PGRST205' ||
+    code === '42P01' ||
+    status === 404 ||
+    /relation .* does not exist|could not find the table|schema cache/i.test(msg)
+  );
+}
+
+/** Schema level of a fetched dataset: 2 when every level-2 table answered. */
+export function cloudLevelOf(tables) {
+  return LEVEL_2_TABLES.every((t) => Array.isArray(tables?.[t])) ? CLOUD_LEVEL : 1;
+}
 
 const ENTITY_COLLECTIONS = UPLOAD_ORDER.filter((c) => c !== 'settings');
 const CHILD_COLLECTIONS = Object.freeze(['topics', 'notes', 'homework', 'exams', 'links', 'lessons']);
@@ -109,7 +133,15 @@ export function describeConflict(localState, cloudState) {
 export async function fetchCloudDataset(client, uid = null, tableNames = EXPECTED_TABLES) {
   const userId = uid || (await getSessionUserId(client));
   const entries = await Promise.all(
-    tableNames.map(async (table) => [table, await listUserRows(client, table, userId)]),
+    tableNames.map(async (table) => {
+      try {
+        return [table, await listUserRows(client, table, userId)];
+      } catch (error) {
+        // A level-2 table on an older cloud: sync the rest, keep these local.
+        if (LEVEL_2_TABLES.includes(table) && isMissingTableError(error)) return [table, null];
+        throw error;
+      }
+    }),
   );
   const tables = Object.fromEntries(entries);
   if (tableNames === EXPECTED_TABLES) validateCloudDatasetShape(tables);
@@ -119,6 +151,7 @@ export async function fetchCloudDataset(client, uid = null, tableNames = EXPECTE
 export function validateCloudDatasetShape(tables) {
   if (!tables || typeof tables !== 'object') throw new Error('Cloud-Daten sind ungültig.');
   for (const table of EXPECTED_TABLES) {
+    if (LEVEL_2_TABLES.includes(table) && tables[table] === null) continue;
     if (!Array.isArray(tables[table])) {
       throw new Error(`Cloud-Daten sind unvollständig (Tabelle fehlt: ${table}).`);
     }
@@ -167,6 +200,9 @@ export const SYNCED_SETTINGS = Object.freeze([
   'lastExportAt',
   'changeCount',
   'currentProgramId',
+  'dayStartsAt',
+  'dayEndsAt',
+  'freeDays',
   'updatedAt',
 ]);
 
@@ -232,9 +268,11 @@ export function mergeStates(localState = {}, cloudState = {}) {
       }
 
       if (local && cloud) {
-        const winner = itemTimestamp(local) >= itemTimestamp(cloud) ? local : cloud;
+        const localWins = itemTimestamp(local) >= itemTimestamp(cloud);
+        // Fields an older cloud does not store stay as this device has them.
+        const winner = localWins ? local : { ...local, ...cloud };
         rows.push(winner);
-        if (winner === cloud && itemTimestamp(local) !== itemTimestamp(cloud)) erasureCount += 1;
+        if (!localWins && itemTimestamp(local) !== itemTimestamp(cloud)) erasureCount += 1;
       } else if (local) {
         rows.push(local);
       } else if (cloud) {
@@ -335,9 +373,12 @@ export async function syncState(client, localState) {
   }
 
   const cloudTables = await fetchCloudDataset(client, uid);
+  const cloudLevel = cloudLevelOf(cloudTables);
   const cloudState = fromCloudDataset(cloudTables);
+  // A level-1 cloud has no sessions table: keep local sessions untouched.
+  if (cloudLevel < 2) cloudState.sessions = [...(localState.sessions || [])];
   const result = mergeStates(localState, cloudState);
-  return { ...result, uid, cloudState, cloudTables };
+  return { ...result, uid, cloudState, cloudTables, cloudLevel };
 }
 
 const PARENT_COLUMN = Object.freeze({ modules: 'program_id', topics: 'module_id' });
@@ -379,12 +420,19 @@ export function changedRows(collection, rows, cloudRows = []) {
 export async function uploadMergedData(client, mergedState, { cloudTables = null, uid = null } = {}) {
   const userId = uid || (await getSessionUserId(client));
   const before = cloudTables || (await fetchCloudDataset(client, userId));
-  const dataset = toCloudDataset(mergedState);
+  const level = cloudLevelOf(before);
+  const full = toCloudDataset(mergedState);
+  const dataset = {};
+  for (const [table, rows] of Object.entries(full)) {
+    if (level < 2 && LEVEL_2_TABLES.includes(table)) continue;
+    dataset[table] = rows.map((row) => rowForLevel(table, row, level));
+  }
   const sent = {};
   const ledger = [];
 
   for (const collection of UPLOAD_ORDER) {
     const table = TABLE_FOR_COLLECTION[collection];
+    if (!(table in dataset)) continue;
     const all = dataset[table] || [];
     let rows;
     if (collection === 'settings') {
@@ -445,7 +493,7 @@ export async function uploadMergedData(client, mergedState, { cloudTables = null
   }
 
   setLastSyncedUid(userId);
-  return { uid: userId, ledger };
+  return { uid: userId, ledger, level };
 }
 
 /** Fetch + merge without uploading; used by "Cloud laden". */
