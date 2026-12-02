@@ -167,6 +167,57 @@ struct Stage {
     hit: Option<HitRect>,
     /// Last known "cursor over the shape"; None forces the next check to apply.
     inside: Option<bool>,
+    /// A fullscreen app (video, game, presentation) is in front: the stage steps aside.
+    fullscreen: bool,
+}
+
+/// Is the window in front a fullscreen app on the given monitor (physical
+/// bounds)? Maximised windows keep their title bar style and do not count,
+/// nor does the desktop itself.
+#[cfg(windows)]
+fn foreground_fullscreen(monitor: (i32, i32, u32, u32)) -> bool {
+    use windows_sys::Win32::Foundation::RECT;
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        GetClassNameW, GetDesktopWindow, GetForegroundWindow, GetShellWindow, GetWindowLongW, GetWindowRect, GWL_STYLE,
+        WS_CAPTION,
+    };
+    unsafe {
+        let fg = GetForegroundWindow();
+        if fg.is_null() || fg == GetShellWindow() || fg == GetDesktopWindow() {
+            return false;
+        }
+        let mut class = [0u16; 64];
+        let len = GetClassNameW(fg, class.as_mut_ptr(), class.len() as i32);
+        let class = String::from_utf16_lossy(&class[..len.max(0) as usize]);
+        if class == "Progman" || class == "WorkerW" || class == "Shell_TrayWnd" {
+            return false;
+        }
+        if (GetWindowLongW(fg, GWL_STYLE) as u32) & WS_CAPTION == WS_CAPTION {
+            return false;
+        }
+        let mut r: RECT = std::mem::zeroed();
+        if GetWindowRect(fg, &mut r) == 0 {
+            return false;
+        }
+        let (mx, my, mw, mh) = monitor;
+        r.left <= mx && r.top <= my && r.right >= mx + mw as i32 && r.bottom >= my + mh as i32
+    }
+}
+
+#[cfg(not(windows))]
+fn foreground_fullscreen(_monitor: (i32, i32, u32, u32)) -> bool {
+    false
+}
+
+/// Full bounds (physical pixels) of the monitor the companion lives on.
+fn monitor_bounds(window: &WebviewWindow) -> Option<(i32, i32, u32, u32)> {
+    let monitor = window
+        .primary_monitor()
+        .ok()
+        .flatten()
+        .or_else(|| window.current_monitor().ok().flatten())?;
+    let (p, s) = (monitor.position(), monitor.size());
+    Some((p.x, p.y, s.width, s.height))
 }
 
 struct StageState(Mutex<Stage>);
@@ -225,6 +276,9 @@ fn window_hit(window: WebviewWindow, stage: State<StageState>, rect: Option<HitR
     if let Ok(mut s) = stage.0.lock() {
         s.hit = rect;
         s.inside = if whole { Some(true) } else { None };
+        if whole {
+            s.fullscreen = false;
+        }
     }
     if whole {
         window.set_ignore_cursor_events(false).map_err(err)?;
@@ -250,10 +304,30 @@ fn watch_stage(app: AppHandle) {
             }
             let stage = app.state::<StageState>();
             // Copy what is needed; never hold the lock while talking to the window.
-            let (hit, inside, placement, placed_for) = match stage.0.lock() {
-                Ok(s) => (s.hit, s.inside, s.placement, s.placed_for),
+            let (hit, inside, placement, placed_for, fullscreen) = match stage.0.lock() {
+                Ok(s) => (s.hit, s.inside, s.placement, s.placed_for, s.fullscreen),
                 Err(_) => continue,
             };
+
+            // Twice a second: a fullscreen app in front hides the stage and
+            // lets every click through; it comes back when the app leaves.
+            if tick % 15 == 0 && hit.is_some() {
+                let now_full = monitor_bounds(&window).map(foreground_fullscreen).unwrap_or(false);
+                if now_full != fullscreen {
+                    if let Ok(mut s) = stage.0.lock() {
+                        s.fullscreen = now_full;
+                        s.inside = None;
+                    }
+                    if now_full {
+                        let _ = window.set_ignore_cursor_events(true);
+                    }
+                    let _ = window.emit("companion://fullscreen", now_full);
+                    continue;
+                }
+            }
+            if fullscreen && hit.is_some() {
+                continue;
+            }
 
             if tick % 60 == 0 {
                 if let (Some(p), Some(area)) = (placement, work_area(&window)) {

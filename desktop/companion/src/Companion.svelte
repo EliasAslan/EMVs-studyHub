@@ -52,6 +52,8 @@
 
   // Pointer over the shape (from the shell; in the browser preview from the page).
   let hover = false;
+  // A fullscreen app is in front (from the shell): the stage steps aside.
+  let away = false;
   let idleTimer = null;
   let openTimer = null;
   let stageEl;
@@ -100,6 +102,7 @@
       return;
     }
     if (next !== 'panel') panelView = 'main';
+    else away = false;
     mode = next;
     try {
       if (next === 'panel') {
@@ -291,6 +294,13 @@
 
     const unlisten = [];
     listen('companion://hover', (inside) => onHover(!!inside)).then((u) => unlisten.push(u));
+    listen('companion://fullscreen', (full) => {
+      away = !!full;
+      if (away && mode !== 'panel') {
+        hover = false;
+        setMode('notch');
+      }
+    }).then((u) => unlisten.push(u));
     listen('companion://reveal', (target) => setMode(target === 'panel' ? 'panel' : 'expanded', { focus: true })).then((u) => unlisten.push(u));
     listen('companion://quit', quit).then((u) => unlisten.push(u));
 
@@ -354,6 +364,7 @@
   <div
     class="stage state-{mode} edge-{layout.edge} align-{layout.align}"
     class:running
+    class:away
     bind:this={stageEl}
     on:pointerdown={stageDown}
     on:pointerup={stageUp}
@@ -447,7 +458,10 @@
   .state-notch .shape {
     border-radius: 0 0 4px 4px;
     background: var(--c-notch);
-    box-shadow: 0 0 0 1px var(--c-notch-edge);
+    /* An inner light edge so it reads on dark windows too, a soft drop on light ones. */
+    box-shadow:
+      inset 0 0 0 1px var(--c-notch-edge),
+      0 1px 3px rgb(0 0 0 / 0.3);
   }
   .edge-bottom.state-notch .shape {
     border-radius: 4px 4px 0 0;
@@ -455,6 +469,13 @@
   .layer {
     position: absolute;
     inset: 0;
+  }
+  .stage {
+    transition: opacity 200ms ease;
+  }
+  .stage.away {
+    opacity: 0;
+    pointer-events: none;
   }
   .notch {
     position: absolute;

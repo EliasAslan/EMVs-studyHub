@@ -19,7 +19,8 @@ through: the shell checks the cursor about 30 times a second and tells the page 
 expanded view, a click in another app or Esc goes back to the pill; three seconds without the
 pointer (and nothing being typed, no dialog open) fold it into the notch. The shell places the
 window in physical pixels on the primary monitor's work area, and again when the scale, the
-taskbar or the monitors change.
+taskbar or the monitors change. While a fullscreen app (no title bar, covering the whole
+monitor) is in front, the stage fades out and lets every click through.
 
 It is **one more device of your Study Hub account**, not a separate app with its own data: it
 signs in once, keeps a local copy as files, and syncs with the same merge rules as the website.
