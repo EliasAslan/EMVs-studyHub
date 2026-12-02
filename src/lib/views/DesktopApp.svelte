@@ -67,7 +67,7 @@
         <span class="sheet-line session"><i>16:00</i><b>Lernzeit</b></span>
       </div>
     </div>
-    <figcaption>Kurzansicht oben, aufgeklappt darunter. Oben Mitte, oben rechts oder unten rechts.</figcaption>
+    <figcaption>Kurzansicht oben, aufgeklappt darunter. Oben in der Mitte oder oben rechts.</figcaption>
   </figure>
 
   <section class="states" aria-labelledby="states-title">
