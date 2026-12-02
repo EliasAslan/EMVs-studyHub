@@ -315,6 +315,7 @@
           {:else}
             <button
               class="block session"
+              class:short={(b.end - b.start) * PX < 36}
               class:done={b.item.status !== 'planned'}
               class:dragging={b.dragging}
               class:conflict={sessionConflicts($planningState, b.item).length > 0}
@@ -617,6 +618,17 @@
     touch-action: none;
   }
   .b-title :global(svg) {
+    flex: none;
+  }
+  /* Short blocks: title and time on one line, so the title never disappears. */
+  .block.short {
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+  .block.short .b-time {
     flex: none;
   }
   .b-title:has(.bt) {
