@@ -1,17 +1,15 @@
 <script>
   /**
-   * The collapsed island: one line about now. Dark in every theme so it
-   * reads on any wallpaper. Click to open; drag by the grip to move.
+   * The pill: one line about now (the running round, a session or lesson now,
+   * or the next action). Appears when the pointer rests on the notch; a click
+   * opens the expanded view. The timer button works without opening it.
    */
-  import { onMount } from 'svelte';
   import { islandContent } from '../logic.js';
   import { planningState } from '../../../../src/lib/stores/planning.js';
-  import { now as clockNow } from '../../../../src/lib/stores/clock.js';
   import { todayChoice, choiceFor } from '../../../../src/lib/stores/viewPrefs.js';
   import { recommendNext } from '../../../../src/lib/data/today.js';
   import { todayKey } from '../../../../src/lib/data/dates.js';
   import {
-    subscribePomodoro,
     pausePomodoro,
     resumePomodoro,
     chooseBreak,
@@ -22,19 +20,11 @@
   import Icon from '../../../../src/lib/components/Icon.svelte';
 
   export let linked = true;
+  /** Timer state from the engine (shared with the notch). */
+  export let timer = null;
+  export let nowDate = new Date();
   export let onExpand = () => {};
 
-  let timer = null;
-  let tick = Date.now();
-
-  onMount(() =>
-    subscribePomodoro(({ state }) => {
-      timer = state;
-      tick = Date.now();
-    }),
-  );
-
-  $: nowDate = new Date(Math.max($clockNow, tick));
   $: primary = linked ? recommendNext($planningState, nowDate, choiceFor($todayChoice, todayKey(nowDate))).primary : null;
   $: content = islandContent({ state: $planningState, timer, now: nowDate, linked, primary });
   $: ring = content.kind === 'timer' ? Math.max(0, Math.min(1, content.progress || 0)) : 0;
@@ -48,22 +38,22 @@
   }
 </script>
 
-<div class="island tone-{content.tone}" class:paused={content.paused}>
+<div class="island pill tone-{content.tone}" class:paused={content.paused}>
   <button class="main" type="button" on:click={onExpand} aria-label={`${content.title}, ${content.detail}. Öffnen`}>
     <span class="lead" aria-hidden="true">
       {#if content.kind === 'timer'}
-        <svg viewBox="0 0 28 28" width="28" height="28">
+        <svg viewBox="0 0 28 28" width="26" height="26">
           <circle class="track" cx="14" cy="14" r="11.5" />
           <circle class="arc" cx="14" cy="14" r="11.5" style:stroke-dashoffset={72.26 * (1 - ring)} />
         </svg>
       {:else if content.kind === 'lesson'}
         <span class="dot live"></span>
       {:else if content.kind === 'session' || content.kind === 'timer-done'}
-        <Icon name="focus" size={16} />
+        <Icon name="focus" size={15} />
       {:else if content.kind === 'setup'}
         <span class="mark">S</span>
       {:else}
-        <Icon name="today" size={16} />
+        <Icon name="today" size={15} />
       {/if}
     </span>
     <span class="text">
@@ -74,35 +64,19 @@
   </button>
   {#if content.kind === 'timer' || content.kind === 'timer-done'}
     <button class="action" type="button" on:click|stopPropagation={timerButton} aria-label={timer?.status === STATUS.running ? 'Pausieren' : 'Weiter'}>
-      <Icon name={timer?.status === STATUS.running ? 'pause' : 'play'} size={15} />
+      <Icon name={timer?.status === STATUS.running ? 'pause' : 'play'} size={14} />
     </button>
   {/if}
-  <span class="grip" data-tauri-drag-region title="Ziehen zum Verschieben" aria-hidden="true">
-    <i data-tauri-drag-region></i><i data-tauri-drag-region></i><i data-tauri-drag-region></i>
-  </span>
 </div>
 
 <style>
-  .island {
-    --pill: #18181b;
-    --pill-ink: #f4f4f5;
-    --pill-ink-2: rgb(244 244 245 / 0.62);
-    position: absolute;
-    top: 8px;
-    right: 10px;
-    bottom: 14px;
-    left: 10px;
+  .pill {
     display: flex;
     align-items: center;
-    gap: 4px;
-    padding: 0 6px 0 8px;
-    border-radius: 999px;
-    background: var(--pill);
-    color: var(--pill-ink);
-    box-shadow:
-      0 0 0 1px rgb(255 255 255 / 0.06) inset,
-      0 6px 18px rgb(0 0 0 / 0.28);
-    animation: settle 280ms var(--ease-spring);
+    gap: 6px;
+    width: 100%;
+    height: 100%;
+    padding: 0 6px 0 6px;
   }
   .main {
     display: flex;
@@ -111,18 +85,19 @@
     gap: 10px;
     min-width: 0;
     height: 100%;
-    padding: 0;
+    padding: 0 6px 0 0;
     border: 0;
+    border-radius: inherit;
     background: none;
     color: inherit;
     font: inherit;
     text-align: left;
-    cursor: pointer;
+    cursor: default;
   }
   .main:focus-visible,
   .action:focus-visible {
     outline: 2px solid var(--accent);
-    outline-offset: 2px;
+    outline-offset: -2px;
     border-radius: 999px;
   }
   .lead {
@@ -132,12 +107,11 @@
     width: 32px;
     height: 32px;
     border-radius: 50%;
-    background: rgb(255 255 255 / 0.08);
-    color: var(--pill-ink);
+    background: var(--c-fill);
+    color: var(--ink-2);
   }
-  /* The accent lifted towards white so it reads on the dark pill in any theme. */
   .tone-accent .lead {
-    color: color-mix(in srgb, var(--accent) 55%, white);
+    color: var(--accent-strong);
   }
   svg {
     transform: rotate(-90deg);
@@ -148,56 +122,57 @@
     stroke-width: 3;
   }
   .track {
-    stroke: rgb(255 255 255 / 0.14);
+    stroke: var(--c-track);
   }
   .arc {
-    stroke: color-mix(in srgb, var(--accent) 60%, white);
+    stroke: var(--accent);
     stroke-dasharray: 72.26;
     stroke-linecap: round;
     transition: stroke-dashoffset 900ms linear;
   }
   .paused .arc {
-    stroke: rgb(255 255 255 / 0.45);
+    stroke: var(--ink-3);
   }
   .dot {
-    width: 9px;
-    height: 9px;
+    width: 8px;
+    height: 8px;
     border-radius: 50%;
-    background: #4ade80;
-    box-shadow: 0 0 0 4px rgb(74 222 128 / 0.18);
+    background: var(--ok);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--ok) 20%, transparent);
   }
   .mark {
+    color: var(--ink);
     font-size: 13px;
-    font-weight: 800;
+    font-weight: 750;
   }
   .text {
     display: flex;
     flex: 1;
     flex-direction: column;
     min-width: 0;
-    line-height: 1.2;
+    line-height: 1.25;
   }
   .title {
     overflow: hidden;
-    font-size: 13.5px;
+    color: var(--ink);
+    font-size: 13px;
     font-weight: 600;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
   .detail {
     overflow: hidden;
-    color: var(--pill-ink-2);
+    color: var(--ink-3);
     font-size: 12px;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
   .value {
     flex: none;
-    padding-right: 4px;
-    font-size: 17px;
-    font-weight: 500;
+    color: var(--ink);
+    font-size: 15px;
+    font-weight: 600;
     font-variant-numeric: tabular-nums;
-    letter-spacing: -0.01em;
   }
   .action {
     display: grid;
@@ -208,45 +183,14 @@
     padding: 0;
     border: 0;
     border-radius: 50%;
-    background: rgb(255 255 255 / 0.1);
-    color: var(--pill-ink);
-    cursor: pointer;
-    transition: background var(--motion-quick);
+    background: var(--c-fill);
+    color: var(--ink);
+    transition: background-color 120ms ease;
   }
   .action:hover {
-    background: rgb(255 255 255 / 0.18);
-  }
-  .grip {
-    display: grid;
-    flex: none;
-    grid-template-columns: repeat(1, 4px);
-    gap: 3px;
-    place-content: center;
-    width: 18px;
-    height: 100%;
-    cursor: grab;
-    opacity: 0.45;
-    transition: opacity var(--motion-quick);
-  }
-  .island:hover .grip {
-    opacity: 0.8;
-  }
-  .grip i {
-    width: 4px;
-    height: 4px;
-    border-radius: 50%;
-    background: var(--pill-ink);
-  }
-  @keyframes settle {
-    from {
-      transform: scale(0.96);
-      opacity: 0.6;
-    }
+    background: var(--c-fill-hover);
   }
   @media (prefers-reduced-motion: reduce) {
-    .island {
-      animation: none;
-    }
     .arc {
       transition: none;
     }

@@ -46,7 +46,6 @@
   import PlanningSettings from '../components/PlanningSettings.svelte';
   import { categoryForSection, categoryHref } from '../data/settingsNav.js';
   import { getPomodoroPrefs, subscribePomodoro, updatePomodoroPrefs, notificationStatus, requestNotificationPermission } from '../services/pomodoroEngine.js';
-  import { copyWidgetSnapshot } from '../services/widgetSnapshot.js';
 
   let importInput;
   let resetOpen = false;
@@ -367,17 +366,6 @@
   }
 
   /* ---------- Übersicht ---------- */
-  let widgetVersion = null;
-
-  async function copyForWidget() {
-    try {
-      await copyWidgetSnapshot();
-      toast('Daten kopiert. Im Widget jetzt Strg+V drücken.');
-    } catch {
-      toast('Kopieren nicht erlaubt. Unter Desktop-Widget als Datei speichern.');
-    }
-  }
-
   const THEME_LABELS = { light: 'Hell', dark: 'Dunkel', system: 'System' };
   $: backupDue = settings.changeCount >= 25;
   $: overviewRows = [
@@ -434,10 +422,9 @@
     {
       id: 'widget',
       icon: 'monitor',
-      title: 'Desktop-Widget',
-      detail: widgetVersion ? `Seelen-Widget ${widgetVersion} · Daten per Kopieren` : 'Seelen UI oder Rainmeter',
+      title: 'Desktop-App',
+      detail: 'Für Windows · Heute, Timer und Erinnerungen',
       tone: 'neutral',
-      action: { label: 'Daten kopieren', fn: copyForWidget },
     },
     {
       id: 'ai',
@@ -458,12 +445,6 @@
     const stopFocus = subscribePomodoro((detail) => {
       if (detail.prefs) focusPrefs = detail.prefs;
     });
-    fetch('/seelen/version.json', { cache: 'no-store' })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        widgetVersion = data?.version || null;
-      })
-      .catch(() => {});
     return () => stopFocus();
   });
 
@@ -3483,8 +3464,14 @@
   @media (max-width: 600px) {
     .status-row {
       grid-template-columns: 32px minmax(0, 1fr) auto;
+      row-gap: 8px;
+    }
+    .status-go {
+      grid-row: 1;
+      grid-column: 3;
     }
     .status-row .btn {
+      grid-row: 2;
       grid-column: 2 / -1;
       justify-self: start;
     }

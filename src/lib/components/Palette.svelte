@@ -13,6 +13,8 @@
   import { navigate, notePath, modulePath } from '../router.js';
   import { persistedStore } from '../stores/viewPrefs.js';
   import Icon from './Icon.svelte';
+  import { openBackLayer } from '../actions/backLayer.js';
+  import { mobileMode } from '../stores/mobile.js';
 
   export let open = false;
   /** 'all' = command palette, 'notes' = quick note switcher. */
@@ -26,6 +28,24 @@
   let wasOpen = false;
   let previousOverflow = null;
   let lastFocused = null;
+  let releaseBack = null;
+  /** Height left above the on-screen keyboard, so results are never covered. */
+  let viewportHeight = null;
+  let stopViewport = null;
+
+  function watchViewport() {
+    const vv = window.visualViewport;
+    if (!vv) return null;
+    const update = () => (viewportHeight = Math.round(vv.height));
+    update();
+    vv.addEventListener('resize', update);
+    return () => vv.removeEventListener('resize', update);
+  }
+
+  onDestroy(() => {
+    releaseBack?.();
+    stopViewport?.();
+  });
 
   /** Device-level memory: what the user opens most and most recently. */
   const usage = persistedStore('studyhub_palette_usage', { counts: {}, recent: [] });
@@ -128,9 +148,18 @@
     lastFocused = document.activeElement;
     previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
+    releaseBack = openBackLayer(() => {
+      releaseBack = null;
+      close();
+    });
+    stopViewport = watchViewport();
     queueMicrotask(() => inputEl?.focus());
   }
   $: if (!open) {
+    releaseBack?.();
+    releaseBack = null;
+    stopViewport?.();
+    stopViewport = null;
     if (previousOverflow !== null) document.body.style.overflow = previousOverflow;
     previousOverflow = null;
     wasOpen = false;
@@ -290,7 +319,7 @@
 </script>
 
 {#if open}
-  <div class="overlay" role="presentation" on:click|self={close}>
+  <div class="overlay" class:phone={$mobileMode} role="presentation" on:click|self={close} style:--vvh={viewportHeight ? `${viewportHeight}px` : null}>
     <div class="palette" bind:this={paletteEl} role="dialog" aria-modal="true" aria-label={notesOnly ? 'Notiz öffnen' : 'Befehlspalette'} tabindex="-1" on:keydown={onKeydown}>
       <div class="search-row">
         <span class="search-icon" aria-hidden="true">
@@ -311,10 +340,13 @@
           <button class="clear" type="button" aria-label="Suche löschen" on:click={() => { query = ''; activeIndex = 0; inputEl?.focus(); }}>
             <Icon name="x" size={14} />
           </button>
-        {:else}
+        {:else if !$mobileMode}
           <kbd>Esc</kbd>
         {/if}
       </div>
+      {#if $mobileMode}
+        <button class="cancel" type="button" on:click={close}>Abbrechen</button>
+      {/if}
 
       <div class="results" id="palette-list" role="listbox" aria-label="Ergebnisse">
         {#if items.length === 0}
@@ -342,7 +374,7 @@
         {/if}
       </div>
 
-      <footer class="palette-foot">
+      <footer class="palette-foot" hidden={$mobileMode}>
         <span><kbd>↑</kbd><kbd>↓</kbd> wählen</span>
         <span><kbd>↵</kbd> öffnen</span>
         <span><kbd>1–9</kbd> direkt</span>
@@ -359,7 +391,7 @@
     inset: 0;
     z-index: 130;
     display: flex;
-    align-items: flex-end;
+    align-items: flex-start;
     justify-content: center;
     padding: var(--space-4);
     background: var(--overlay);
@@ -370,6 +402,36 @@
       align-items: flex-start;
       padding-top: min(14vh, 120px);
     }
+  }
+  /* Phones: the search sits at the top, out of the keyboard's way, and the
+     results end where the keyboard begins. */
+  .overlay.phone {
+    height: var(--vvh, 100dvh);
+    padding: calc(10px + env(safe-area-inset-top, 0px)) 10px 10px;
+  }
+  .overlay.phone .palette {
+    position: relative;
+    max-height: 100%;
+    border-radius: 18px;
+  }
+  .overlay.phone .search-row {
+    margin-right: 96px;
+  }
+  .cancel {
+    position: absolute;
+    top: var(--space-2);
+    right: var(--space-2);
+    height: 42px;
+    padding: 0 12px;
+    border: 0;
+    background: none;
+    color: var(--accent-strong);
+    font: inherit;
+    font-size: var(--text-sm);
+    font-weight: 600;
+  }
+  .palette-foot[hidden] {
+    display: none;
   }
   .palette {
     width: min(620px, 100%);

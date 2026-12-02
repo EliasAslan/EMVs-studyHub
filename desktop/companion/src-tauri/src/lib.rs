@@ -1,16 +1,23 @@
-//! Study Hub desktop companion: one small, always-on-top window (island,
-//! overview, panel) around Study Hub's own web code. Rust only does what a web
-//! page cannot: files on disk, the tray, autostart, notifications and updates.
+//! Study Hub desktop companion: one small, always-on-top window around Study
+//! Hub's own web code. Notch, pill and expanded share one fixed, transparent
+//! "stage" window at the screen edge (the page animates between them); the
+//! panel resizes the window. Rust only does what a web page cannot: files on
+//! disk, placement in physical pixels per monitor, letting the mouse through
+//! outside the visible shape, the tray, autostart, notifications and updates.
 //! All data logic — merge, sync, timer, planning — is the shared JavaScript.
 
 use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
 use std::time::Duration;
 
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
-use tauri::{AppHandle, Emitter, LogicalPosition, LogicalSize, Manager, WebviewWindow, WindowEvent};
+use tauri::{
+    AppHandle, Emitter, LogicalPosition, LogicalSize, Manager, PhysicalPosition, PhysicalSize, State, WebviewWindow,
+    WindowEvent,
+};
 use tauri_plugin_autostart::{MacosLauncher, ManagerExt};
 use tauri_plugin_notification::NotificationExt;
 use tauri_plugin_opener::OpenerExt;
@@ -122,6 +129,254 @@ fn window_geometry(window: WebviewWindow, x: f64, y: f64, width: f64, height: f6
     window.set_size(LogicalSize::new(width, height)).map_err(err)?;
     window.set_position(LogicalPosition::new(x, y)).map_err(err)?;
     Ok(())
+}
+
+/* ---------- stage: placement and the mouse ---------- */
+
+/// Where the window goes: a size in logical pixels, pinned to an edge of the
+/// primary monitor's work area (without the taskbar).
+#[derive(Clone, Copy, Debug, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Placement {
+    width: f64,
+    height: f64,
+    /// Pinned to the bottom edge instead of the top.
+    edge_bottom: bool,
+    /// Pinned to the right instead of centred.
+    align_right: bool,
+    /// Distance from the edges, logical pixels.
+    margin: f64,
+}
+
+/// The part of the window that takes the mouse, logical pixels relative to
+/// the window. Outside it, clicks go to whatever is below.
+#[derive(Clone, Copy, Debug, serde::Deserialize)]
+struct HitRect {
+    x: f64,
+    y: f64,
+    width: f64,
+    height: f64,
+}
+
+#[derive(Default)]
+struct Stage {
+    placement: Option<Placement>,
+    /// The work area and scale the window was last placed for.
+    placed_for: Option<(i32, i32, u32, u32, u64)>,
+    /// None: the whole window takes the mouse (panel).
+    hit: Option<HitRect>,
+    /// Last known "cursor over the shape"; None forces the next check to apply.
+    inside: Option<bool>,
+    /// A fullscreen app (video, game, presentation) is in front: the stage steps aside.
+    fullscreen: bool,
+}
+
+/// Is the window in front a fullscreen app on the given monitor (physical
+/// bounds)? Maximised windows keep their title bar style and do not count,
+/// nor does the desktop itself.
+#[cfg(windows)]
+fn foreground_fullscreen(monitor: (i32, i32, u32, u32)) -> bool {
+    use windows_sys::Win32::Foundation::RECT;
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        GetClassNameW, GetDesktopWindow, GetForegroundWindow, GetShellWindow, GetWindowLongW, GetWindowRect, GWL_STYLE,
+        WS_CAPTION,
+    };
+    unsafe {
+        let fg = GetForegroundWindow();
+        if fg.is_null() || fg == GetShellWindow() || fg == GetDesktopWindow() {
+            return false;
+        }
+        let mut class = [0u16; 64];
+        let len = GetClassNameW(fg, class.as_mut_ptr(), class.len() as i32);
+        let class = String::from_utf16_lossy(&class[..len.max(0) as usize]);
+        if class == "Progman" || class == "WorkerW" || class == "Shell_TrayWnd" {
+            return false;
+        }
+        if (GetWindowLongW(fg, GWL_STYLE) as u32) & WS_CAPTION == WS_CAPTION {
+            return false;
+        }
+        let mut r: RECT = std::mem::zeroed();
+        if GetWindowRect(fg, &mut r) == 0 {
+            return false;
+        }
+        let (mx, my, mw, mh) = monitor;
+        r.left <= mx && r.top <= my && r.right >= mx + mw as i32 && r.bottom >= my + mh as i32
+    }
+}
+
+#[cfg(not(windows))]
+fn foreground_fullscreen(_monitor: (i32, i32, u32, u32)) -> bool {
+    false
+}
+
+/// Full bounds (physical pixels) of the monitor the companion lives on.
+fn monitor_bounds(window: &WebviewWindow) -> Option<(i32, i32, u32, u32)> {
+    let monitor = window
+        .primary_monitor()
+        .ok()
+        .flatten()
+        .or_else(|| window.current_monitor().ok().flatten())?;
+    let (p, s) = (monitor.position(), monitor.size());
+    Some((p.x, p.y, s.width, s.height))
+}
+
+struct StageState(Mutex<Stage>);
+
+/// Work area (physical pixels) and scale of the monitor the companion lives
+/// on: the primary one, where the notch is expected.
+fn work_area(window: &WebviewWindow) -> Option<(i32, i32, u32, u32, f64)> {
+    let monitor = window
+        .primary_monitor()
+        .ok()
+        .flatten()
+        .or_else(|| window.current_monitor().ok().flatten())?;
+    let area = monitor.work_area();
+    Some((area.position.x, area.position.y, area.size.width, area.size.height, monitor.scale_factor()))
+}
+
+fn area_key(area: (i32, i32, u32, u32, f64)) -> (i32, i32, u32, u32, u64) {
+    (area.0, area.1, area.2, area.3, (area.4 * 1000.0).round() as u64)
+}
+
+/// Place the window for `p` in physical pixels, so every monitor and scale
+/// factor gives the same logical size at the same edge.
+fn place(window: &WebviewWindow, p: Placement) -> Result<(i32, i32, u32, u32, u64), String> {
+    let area = work_area(window).ok_or("no monitor")?;
+    let (ax, ay, scale) = (area.0, area.1, area.4);
+    let (aw, ah) = (area.2 as i32, area.3 as i32);
+    let w = (p.width * scale).round() as i32;
+    let h = (p.height * scale).round() as i32;
+    let m = (p.margin * scale).round() as i32;
+    let x = if p.align_right { ax + aw - w - m } else { ax + (aw - w) / 2 };
+    let y = if p.edge_bottom { ay + ah - h - m } else { ay + m };
+    // Move first: arriving on a monitor with another scale may resize the
+    // window, so the size is set afterwards and the position once more.
+    window.set_position(PhysicalPosition::new(x, y)).map_err(err)?;
+    window.set_size(PhysicalSize::new(w.max(1) as u32, h.max(1) as u32)).map_err(err)?;
+    window.set_position(PhysicalPosition::new(x, y)).map_err(err)?;
+    Ok(area_key(area))
+}
+
+#[tauri::command]
+fn window_place(window: WebviewWindow, stage: State<StageState>, placement: Placement) -> Result<(), String> {
+    if let Ok(mut s) = stage.0.lock() {
+        s.placement = Some(placement);
+    }
+    let placed = place(&window, placement)?;
+    if let Ok(mut s) = stage.0.lock() {
+        s.placed_for = Some(placed);
+    }
+    Ok(())
+}
+
+/// Which part of the window takes the mouse; `None` means all of it.
+#[tauri::command]
+fn window_hit(window: WebviewWindow, stage: State<StageState>, rect: Option<HitRect>) -> Result<(), String> {
+    let whole = rect.is_none();
+    if let Ok(mut s) = stage.0.lock() {
+        s.hit = rect;
+        s.inside = if whole { Some(true) } else { None };
+        if whole {
+            s.fullscreen = false;
+        }
+    }
+    if whole {
+        window.set_ignore_cursor_events(false).map_err(err)?;
+    }
+    Ok(())
+}
+
+/// About 30 times a second: is the cursor over the shape? Outside it the
+/// window lets the mouse through; crossing the line tells the page
+/// (`companion://hover`), which works without the window having focus.
+/// Every two seconds it also re-places the window when the work area or the
+/// scale changed (taskbar moved, display settings, monitor plugged in).
+fn watch_stage(app: AppHandle) {
+    std::thread::spawn(move || {
+        let mut tick: u32 = 0;
+        loop {
+            std::thread::sleep(Duration::from_millis(33));
+            tick = tick.wrapping_add(1);
+            let Some(window) = app.get_webview_window("main") else { continue };
+            if !window.is_visible().unwrap_or(false) {
+                std::thread::sleep(Duration::from_millis(250));
+                continue;
+            }
+            let stage = app.state::<StageState>();
+            // Copy what is needed; never hold the lock while talking to the window.
+            let (hit, inside, placement, placed_for, fullscreen) = match stage.0.lock() {
+                Ok(s) => (s.hit, s.inside, s.placement, s.placed_for, s.fullscreen),
+                Err(_) => continue,
+            };
+
+            // Twice a second: a fullscreen app in front hides the stage and
+            // lets every click through; it comes back when the app leaves.
+            if tick % 15 == 0 && hit.is_some() {
+                let now_full = monitor_bounds(&window).map(foreground_fullscreen).unwrap_or(false);
+                if now_full != fullscreen {
+                    if let Ok(mut s) = stage.0.lock() {
+                        s.fullscreen = now_full;
+                        s.inside = None;
+                    }
+                    if now_full {
+                        let _ = window.set_ignore_cursor_events(true);
+                    }
+                    let _ = window.emit("companion://fullscreen", now_full);
+                    continue;
+                }
+            }
+            if fullscreen && hit.is_some() {
+                continue;
+            }
+
+            if tick % 60 == 0 {
+                if let (Some(p), Some(area)) = (placement, work_area(&window)) {
+                    if placed_for != Some(area_key(area)) {
+                        if let Ok(placed) = place(&window, p) {
+                            if let Ok(mut s) = stage.0.lock() {
+                                s.placed_for = Some(placed);
+                            }
+                        }
+                    }
+                }
+            }
+
+            let Some(hit) = hit else { continue };
+            let (Ok(cursor), Ok(pos), Ok(scale)) = (window.cursor_position(), window.outer_position(), window.scale_factor())
+            else {
+                continue;
+            };
+            let lx = (cursor.x - pos.x as f64) / scale;
+            let ly = (cursor.y - pos.y as f64) / scale;
+            let now_inside = lx >= hit.x && lx <= hit.x + hit.width && ly >= hit.y && ly <= hit.y + hit.height;
+            if inside == Some(now_inside) {
+                continue;
+            }
+            let _ = window.set_ignore_cursor_events(!now_inside);
+            if let Ok(mut s) = stage.0.lock() {
+                s.inside = Some(now_inside);
+            }
+            let _ = window.emit("companion://hover", now_inside);
+        }
+    });
+}
+
+/// After a scale change (window moved to another monitor, display settings),
+/// put the window back where it belongs once the system has resized it.
+fn replace_soon(app: &AppHandle) {
+    let app = app.clone();
+    std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_millis(60));
+        let Some(window) = app.get_webview_window("main") else { return };
+        let placement = app.state::<StageState>().0.lock().ok().and_then(|s| s.placement);
+        if let Some(p) = placement {
+            if let Ok(placed) = place(&window, p) {
+                if let Ok(mut s) = app.state::<StageState>().0.lock() {
+                    s.placed_for = Some(placed);
+                }
+            }
+        }
+    });
 }
 
 #[tauri::command]
@@ -279,7 +534,8 @@ pub fn run() {
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| reveal(app, "")))
         .plugin(tauri_plugin_autostart::init(MacosLauncher::LaunchAgent, Some(vec!["--autostart"])))
         .plugin(tauri_plugin_notification::init())
-        .plugin(tauri_plugin_opener::init());
+        .plugin(tauri_plugin_opener::init())
+        .manage(StageState(Mutex::new(Stage::default())));
     if let Some(key) = updater_key() {
         builder = builder.plugin(tauri_plugin_updater::Builder::new().pubkey(key).build());
     }
@@ -291,6 +547,8 @@ pub fn run() {
             store_location,
             open_data_folder,
             window_geometry,
+            window_place,
+            window_hit,
             window_show,
             window_hide,
             window_layer,
@@ -305,14 +563,17 @@ pub fn run() {
         ])
         .setup(|app| {
             build_tray(app)?;
+            watch_stage(app.handle().clone());
             Ok(())
         })
-        .on_window_event(|window, event| {
+        .on_window_event(|window, event| match event {
             // Closing hides the window; "Beenden" in the tray quits.
-            if let WindowEvent::CloseRequested { api, .. } = event {
+            WindowEvent::CloseRequested { api, .. } => {
                 api.prevent_close();
                 let _ = window.hide();
             }
+            WindowEvent::ScaleFactorChanged { .. } => replace_soon(window.app_handle()),
+            _ => {}
         })
         .run(tauri::generate_context!())
         .expect("error while running the Study Hub companion");

@@ -499,9 +499,16 @@
     .actions .btn {
       flex: 1 1 auto;
     }
+    /* The quiet choices get their own row under a hairline. */
     .spacer {
       flex-basis: 100%;
-      height: 0;
+      height: 1px;
+      margin: 4px 0 0;
+      background: var(--rule);
+    }
+    .text-btn {
+      flex: 1;
+      min-height: 40px;
     }
   }
 </style>

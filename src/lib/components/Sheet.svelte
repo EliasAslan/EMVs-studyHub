@@ -5,6 +5,7 @@
    * Focus stays inside while it is open and returns to the opener afterwards.
    */
   import { createEventDispatcher, onDestroy, tick } from 'svelte';
+  import { openBackLayer } from '../actions/backLayer.js';
 
   export let open = false;
   export let label = '';
@@ -16,7 +17,7 @@
   let opener = null;
   let dragY = 0;
   let dragStart = null;
-  let pushed = false;
+  let releaseBack = null;
   let wasOpen = false;
 
   $: handle(open);
@@ -27,13 +28,10 @@
     if (isOpen) {
       opener = document.activeElement;
       // Back closes the sheet instead of leaving the page.
-      try {
-        history.pushState({ ...(history.state || {}), studyhubSheet: true }, '', location.href);
-        pushed = true;
-      } catch {
-        pushed = false;
-      }
-      window.addEventListener('popstate', onPop);
+      releaseBack = openBackLayer(() => {
+        releaseBack = null;
+        if (open) dispatch('close');
+      });
       document.body.style.overflow = 'hidden';
       await tick();
       const first = panel?.querySelector('[data-autofocus]') || panel?.querySelector('button, a[href], input, [tabindex]:not([tabindex="-1"])');
@@ -43,18 +41,11 @@
     }
   }
 
-  function cleanup(fromProp) {
-    window.removeEventListener('popstate', onPop);
+  function cleanup() {
     document.body.style.overflow = '';
     dragY = 0;
-    if (fromProp && pushed) {
-      // Decide after the current event: a link that closed the sheet has
-      // navigated by then, and its new entry must not be undone.
-      setTimeout(() => {
-        if (history.state?.studyhubSheet) history.back();
-      }, 0);
-    }
-    pushed = false;
+    releaseBack?.();
+    releaseBack = null;
     // Back to the opener, unless an action of the sheet opened a dialog that took focus.
     const back = opener;
     opener = null;
@@ -63,10 +54,6 @@
     }, 0);
   }
 
-  function onPop() {
-    pushed = false;
-    if (open) dispatch('close');
-  }
 
   function close() {
     dispatch('close');

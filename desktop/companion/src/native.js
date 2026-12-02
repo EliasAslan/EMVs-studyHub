@@ -12,8 +12,8 @@ export const isNative = !!tauri?.core?.invoke;
 const PREVIEW_PREFIX = 'companion-preview:';
 const STORE_KEYS = ['studyhub_v1', 'studyhub_timer_v1', 'studyhub_pomodoro_prefs_v1', 'studyhub_pomodoro_history_v1', 'companion_prefs_v1'];
 
-/** What the preview did, for tests: window geometry, notifications, opened links. */
-export const previewLog = { geometry: [], notifications: [], opened: [], autostart: false, shown: false };
+/** What the preview did, for tests: window geometry, mouse area, notifications, opened links. */
+export const previewLog = { geometry: [], hit: [], notifications: [], opened: [], autostart: false, shown: false };
 if (!isNative && typeof window !== 'undefined') window.__companionPreview = previewLog;
 
 const preview = {
@@ -41,6 +41,14 @@ const preview = {
     previewLog.geometry.push(args);
     document.documentElement.style.setProperty('--preview-w', `${args.width}px`);
     document.documentElement.style.setProperty('--preview-h', `${args.height}px`);
+  },
+  window_place({ placement }) {
+    previewLog.geometry.push({ ...placement });
+    document.documentElement.style.setProperty('--preview-w', `${placement.width}px`);
+    document.documentElement.style.setProperty('--preview-h', `${placement.height}px`);
+  },
+  window_hit({ rect }) {
+    previewLog.hit.push(rect || null);
   },
   window_show() {
     previewLog.shown = true;
@@ -84,18 +92,3 @@ export async function listen(event, handler) {
   return tauri.event.listen(event, (e) => handler(e.payload));
 }
 
-/** Work area of the screen the window is on, in logical (CSS) pixels. */
-export function workArea() {
-  const s = window.screen || {};
-  return {
-    x: Number.isFinite(s.availLeft) ? s.availLeft : 0,
-    y: Number.isFinite(s.availTop) ? s.availTop : 0,
-    width: s.availWidth || window.innerWidth,
-    height: s.availHeight || window.innerHeight,
-  };
-}
-
-/** Where the window is now (top-left, logical pixels). */
-export function windowPosition() {
-  return { x: window.screenX || 0, y: window.screenY || 0 };
-}

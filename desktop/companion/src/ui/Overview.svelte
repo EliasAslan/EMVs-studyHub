@@ -1,5 +1,8 @@
 <script>
-  /** Today at a glance: the next action, the day line, what is due, capture. */
+  /**
+   * The expanded view: today at a glance — the next action, the day line,
+   * what is due, capture. Fills the shape it is drawn in (Companion.svelte).
+   */
   import { planningState } from '../../../../src/lib/stores/planning.js';
   import { now as clockNow } from '../../../../src/lib/stores/clock.js';
   import { dayContext } from '../../../../src/lib/data/today.js';
@@ -26,13 +29,13 @@
 </script>
 
 <div class="surface">
-  <header class="head" data-tauri-drag-region>
-    <div class="titles" data-tauri-drag-region>
-      <p class="date" data-tauri-drag-region>{dayFmt.format(nowDate)}</p>
-      <p class="kind" class:warn={context.overloaded} data-tauri-drag-region>{context.overloaded ? 'Voller Tag' : context.title}</p>
+  <header class="head">
+    <div class="titles">
+      <p class="date">{dayFmt.format(nowDate)}</p>
+      <p class="kind" class:warn={context.overloaded}>{context.overloaded ? 'Voller Tag' : context.title}</p>
     </div>
-    <button class="icon" type="button" on:click={onPanel} aria-label="Panel öffnen" title="Panel öffnen"><Icon name="expand" size={16} /></button>
-    <button class="icon" type="button" on:click={onCollapse} aria-label="Zur Insel verkleinern" title="Verkleinern (Esc)"><Icon name="minus" size={16} /></button>
+    <button class="icon" type="button" on:click={onPanel} aria-label="Panel öffnen" title="Grosse Ansicht"><Icon name="expand" size={16} /></button>
+    <button class="icon" type="button" on:click={onCollapse} aria-label="Verkleinern" title="Verkleinern (Esc)"><Icon name="minus" size={16} /></button>
   </header>
 
   <div class="body">
@@ -66,22 +69,16 @@
 <style>
   .surface {
     position: absolute;
-    inset: 8px;
+    inset: 0;
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    border-radius: 16px;
-    background: var(--frame);
-    box-shadow:
-      0 0 0 1px var(--frame-edge),
-      0 10px 28px rgb(0 0 0 / 0.18);
-    animation: open 240ms var(--ease-spring);
   }
   .head {
     display: flex;
     align-items: center;
-    gap: 4px;
-    padding: 14px 10px 8px 18px;
+    gap: 2px;
+    padding: 12px 8px 8px 16px;
   }
   .titles {
     flex: 1;
@@ -104,18 +101,20 @@
   .icon {
     display: grid;
     place-items: center;
-    width: 30px;
-    height: 30px;
+    width: 32px;
+    height: 32px;
     padding: 0;
     border: 0;
-    border-radius: 8px;
+    border-radius: 6px;
     background: none;
     color: var(--ink-2);
-    cursor: pointer;
   }
   .icon:hover {
-    background: var(--surface-2);
+    background: var(--c-fill);
     color: var(--ink);
+  }
+  .icon:active {
+    background: var(--c-fill-hover);
   }
   .body {
     display: flex;
@@ -145,7 +144,6 @@
   .foot {
     padding: 10px 12px 12px;
     border-top: 1px solid var(--rule);
-    background: var(--frame);
   }
   /* The shared "Jetzt" card, a little tighter in a narrow window. */
   .body :global(.now) {
@@ -153,16 +151,5 @@
   }
   .body :global(.now .title) {
     font-size: 1.125rem;
-  }
-  @keyframes open {
-    from {
-      transform: scale(0.97) translateY(-6px);
-      opacity: 0;
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .surface {
-      animation: none;
-    }
   }
 </style>

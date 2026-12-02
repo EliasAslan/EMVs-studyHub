@@ -241,7 +241,8 @@ test.describe('Study Hub v2 — Core Flows', () => {
       );
     });
     await page.goto(`${BASE_URL}/#/homework`);
-    await page.getByRole('button', { name: 'Planbare Aufgabe einplanen' }).click();
+    await page.getByRole('button', { name: 'Aktionen für Planbare Aufgabe' }).click();
+    await page.getByRole('menuitem', { name: 'Lernzeit einplanen' }).click();
     const dialog = page.getByRole('dialog', { name: 'Lernzeit einplanen' });
     await expect(dialog).toBeVisible();
     await dialog.getByRole('button', { name: 'Einplanen' }).click();

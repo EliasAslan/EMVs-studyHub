@@ -9,10 +9,27 @@ import { toMinutes, fromMinutes, lessonsOnDate, sessionsOnDate } from '../../../
 import { lessonLabel } from '../../../src/lib/data/schedule.js';
 import { STATUS, PHASE, remainingMs, progressPct, formatClock } from '../../../src/lib/services/pomodoro.js';
 
-/** Window size per state, in logical pixels (the island leaves room for its shadow). */
+/**
+ * The four states. Notch, pill and expanded live in one fixed "stage" window
+ * at the screen edge and only the shape inside it changes, so switching is a
+ * CSS animation without resizing the window. The panel is its own size.
+ */
+export const STATES = Object.freeze(['notch', 'pill', 'expanded', 'panel']);
+export const STAGE_STATES = Object.freeze(['notch', 'pill', 'expanded']);
+
+/** The visible shape per stage state, logical pixels. */
+export const SHAPES = Object.freeze({
+  notch: { width: 196, height: 6, gap: 0 },
+  pill: { width: 340, height: 44, gap: 8 },
+  expanded: { width: 400, height: 580, gap: 8 },
+});
+/** Room beside the expanded shape (clicking it folds back to the pill) and for its shadow. */
+const SIDE = 24;
+const SHADOW = 28;
+
+/** Window size per state, in logical pixels. */
 export const MODES = Object.freeze({
-  island: { width: 360, height: 76 },
-  overview: { width: 392, height: 620 },
+  stage: { width: SHAPES.expanded.width + 2 * SIDE, height: SHAPES.expanded.gap + SHAPES.expanded.height + SHADOW },
   panel: { width: 940, height: 640 },
 });
 
@@ -20,14 +37,18 @@ export const POSITIONS = Object.freeze([
   { id: 'top-center', label: 'Oben Mitte' },
   { id: 'top-right', label: 'Oben rechts' },
   { id: 'bottom-right', label: 'Unten rechts' },
-  { id: 'free', label: 'Frei (ziehen)' },
 ]);
+
+/** Milliseconds without interaction before the pill or expanded view folds into the notch. */
+export const IDLE_MS = 3000;
+/** Hovering this long over the notch opens the pill (passing over it on the way to a tab does not). */
+export const HOVER_OPEN_MS = 110;
 
 export const PREFS_KEY = 'companion_prefs_v1';
 
 export const PREFS_DEFAULTS = Object.freeze({
   position: 'top-center',
-  anchor: null, // {x, y} of the island window when moved by hand
+
   onTop: true,
   notifyTimer: true,
   notifySessions: true,
@@ -37,10 +58,9 @@ export const PREFS_DEFAULTS = Object.freeze({
 
 export function normalizePrefs(raw) {
   const p = raw && typeof raw === 'object' ? raw : {};
-  const anchor = p.anchor && Number.isFinite(p.anchor.x) && Number.isFinite(p.anchor.y) ? { x: p.anchor.x, y: p.anchor.y } : null;
   return {
+    // A hand-placed island ("free") from version 1.0 becomes the notch at the top.
     position: POSITIONS.some((x) => x.id === p.position) ? p.position : PREFS_DEFAULTS.position,
-    anchor,
     onTop: p.onTop !== false,
     notifyTimer: p.notifyTimer !== false,
     notifySessions: p.notifySessions !== false,
@@ -59,33 +79,62 @@ function clamp(value, min, max) {
 }
 
 /**
- * Where the window goes for a state. `work` is the screen's work area
- * (without the taskbar). Presets pin an edge; a hand-placed island keeps its
- * centre, and grows downwards from the top half or upwards from the bottom half.
+ * How the window is pinned for a state (the shell computes the pixels per
+ * monitor and scale): the stage sits flush on the edge so the notch touches
+ * it; the panel keeps a small margin.
  */
-export function placeWindow(prefs, mode, work) {
-  const size = MODES[mode] || MODES.island;
-  const island = MODES.island;
-  let x;
-  let y;
-  if (prefs.position === 'free' && prefs.anchor) {
-    const cx = prefs.anchor.x + island.width / 2;
-    const lower = prefs.anchor.y + island.height / 2 > work.y + work.height / 2;
-    x = cx - size.width / 2;
-    y = lower ? prefs.anchor.y + island.height - size.height : prefs.anchor.y;
-  } else if (prefs.position === 'top-right') {
-    x = work.x + work.width - size.width - MARGIN;
-    y = work.y + MARGIN;
-  } else if (prefs.position === 'bottom-right') {
-    x = work.x + work.width - size.width - MARGIN;
-    y = work.y + work.height - size.height - MARGIN;
+export function windowPlacement(prefs, state) {
+  const size = state === 'panel' ? MODES.panel : MODES.stage;
+  return {
+    width: size.width,
+    height: size.height,
+    edgeBottom: prefs.position === 'bottom-right',
+    alignRight: prefs.position !== 'top-center',
+    margin: state === 'panel' ? MARGIN : 0,
+  };
+}
+
+/**
+ * The same placement in logical pixels for a given work area: used by the
+ * browser preview and the tests (the shell does it in physical pixels).
+ */
+export function placeWindow(prefs, state, work) {
+  const p = windowPlacement(prefs, state);
+  let x = p.alignRight ? work.x + work.width - p.width - p.margin : work.x + (work.width - p.width) / 2;
+  let y = p.edgeBottom ? work.y + work.height - p.height - p.margin : work.y + p.margin;
+  x = clamp(x, work.x, work.x + work.width - p.width);
+  y = clamp(y, work.y, work.y + work.height - p.height);
+  return { x: Math.round(x), y: Math.round(y), width: p.width, height: p.height };
+}
+
+/**
+ * Where the shape of a stage state sits inside the stage window, and the part
+ * of the window that takes the mouse (outside it, clicks go through to the
+ * desktop). One source for the page's layout and the shell's hit test.
+ */
+export function stageLayout(prefs, state) {
+  const stage = MODES.stage;
+  const shape = SHAPES[state] || SHAPES.notch;
+  const bottom = prefs.position === 'bottom-right';
+  const right = prefs.position !== 'top-center';
+  // Right-aligned shapes line up on the expanded view's right edge.
+  const x = right ? stage.width - SIDE - shape.width : (stage.width - shape.width) / 2;
+  const y = bottom ? stage.height - shape.gap - shape.height : shape.gap;
+  const rect = { x, y, width: shape.width, height: shape.height };
+  let hit;
+  if (state === 'notch') {
+    // A taller, wider band than the 6 px bar, so it is easy to reach.
+    const w = shape.width + 60;
+    const h = 18;
+    hit = { x: right ? stage.width - SIDE - w + 30 : (stage.width - w) / 2, y: bottom ? stage.height - h : 0, width: w, height: h };
+  } else if (state === 'pill') {
+    // The pill and the gap to the edge, plus a little slack around it.
+    hit = { x: x - 8, y: bottom ? y - 8 : 0, width: shape.width + 16, height: shape.height + shape.gap + 8 };
   } else {
-    x = work.x + (work.width - size.width) / 2;
-    y = work.y + MARGIN;
+    // Expanded: the whole stage. Clicks beside the shape fold it to the pill.
+    hit = { x: 0, y: 0, width: stage.width, height: stage.height };
   }
-  x = clamp(x, work.x + MARGIN, work.x + work.width - size.width - MARGIN);
-  y = clamp(y, work.y + MARGIN, work.y + work.height - size.height - MARGIN);
-  return { x: Math.round(x), y: Math.round(y), width: size.width, height: size.height };
+  return { stage, rect, hit, edge: bottom ? 'bottom' : 'top', align: right ? 'right' : 'center' };
 }
 
 function linkTitle(state, link) {

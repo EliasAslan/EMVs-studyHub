@@ -40,7 +40,7 @@
 
   function setPosition(event) {
     const position = event.currentTarget.value;
-    updatePrefs({ position, anchor: position === 'free' ? prefs.anchor : null });
+    updatePrefs({ position });
     onPlace();
   }
 
@@ -96,7 +96,7 @@
   <section>
     <h3>Fenster</h3>
     <label class="row">
-      <span>Position der Insel</span>
+      <span>Position</span>
       <select value={prefs.position} on:change={setPosition}>
         {#each POSITIONS as p (p.id)}<option value={p.id}>{p.label}</option>{/each}
       </select>
@@ -105,7 +105,7 @@
       <span>Immer im Vordergrund</span>
       <input type="checkbox" checked={prefs.onTop} on:change={(e) => updatePrefs({ onTop: e.currentTarget.checked })} />
     </label>
-    <p class="note">Ziehe die Insel an den Punkten rechts, um sie frei zu platzieren.</p>
+    <p class="note">Im Ruhezustand bleibt nur eine schmale Leiste am Bildschirmrand. Mit der Maus darüber erscheint die Kurzansicht, ein Klick öffnet sie.</p>
   </section>
 
   <section>
