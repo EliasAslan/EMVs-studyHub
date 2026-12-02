@@ -611,6 +611,9 @@
 
   .focus-intro { margin-top:var(--space-2); max-width:52ch; color:var(--ink-2); font-size:var(--text-sm); }
   .focus-toggle { flex:none; }
+  /* Phone: the title and an icon-sized Vollbild button share one line. */
+  :global([data-phone]) .focus-intro { display:none; }
+  :global([data-phone]) .focus-head { flex-direction:row; align-items:center; }
   .focus-mode .focus-head, .focus-mode .prefs, .focus-mode :global(.pomodoro-stats) { display:none; }
   .focus-mode {
     position:fixed; inset:0; z-index:1000; width:100vw; height:100dvh; max-width:none;
@@ -656,7 +659,7 @@
     flex-direction: column;
     align-items: center;
     gap: var(--space-4);
-    padding: clamp(var(--space-5), 6vw, var(--space-7));
+    padding: clamp(var(--space-5), 4vw, var(--space-6));
     border: 1px solid var(--rule);
     border-radius: var(--radius-3);
     background: var(--surface);
@@ -736,9 +739,11 @@
     background: var(--accent-soft);
     color: var(--accent-strong);
   }
+  /* The ring gives way on short screens, so the start button stays in view
+     on a 768 px laptop without scrolling. */
   .ring-wrap {
     position: relative;
-    width: min(320px, 78vw);
+    width: min(78vw, clamp(200px, 100dvh - 480px, 320px));
     aspect-ratio: 1;
   }
   .ring {
@@ -775,8 +780,11 @@
     line-height: 1;
   }
   .clock-label {
-    font-size: 10px;
+    margin-top: 6px;
+    font-size: 11px;
     font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
     color: var(--ink-3);
   }
   .duration {
@@ -948,11 +956,6 @@
     .focus-head { align-items:flex-start; flex-direction:column; }
     .timer-card { padding:var(--space-4); }
     .breaks { flex-wrap:wrap; justify-content:center; }
-  }
-  @media (min-width: 700px) {
-    .ring-wrap {
-      width: 320px;
-    }
   }
   @media (max-height: 620px) {
     .focus-mode {

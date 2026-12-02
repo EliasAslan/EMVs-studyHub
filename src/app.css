@@ -350,6 +350,17 @@ main h1 {
 [data-phone] main h1 {
   font-size: 1.75rem;
 }
+/* Phone: the page's own add button stays one compact line beside the title. */
+[data-phone] main .page-head {
+  align-items: center;
+}
+[data-phone] main .page-head > .btn-primary,
+[data-phone] main .page-head .head-actions .btn-primary {
+  flex: none;
+  min-height: 36px;
+  padding: 0 12px;
+  white-space: nowrap;
+}
 h2 { font-size: var(--text-2xl); }
 h3 { font-size: var(--text-xl); }
 h4 { font-size: var(--text-lg); }

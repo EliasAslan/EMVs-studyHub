@@ -25,7 +25,13 @@
   export let mode = 'week';
 
   const dispatch = createEventDispatcher();
-  const PX = 0.9; // pixels per minute
+  /*
+   * Pixels per minute. The week fits the window: on a 768 px laptop the whole
+   * school day shows without scrolling (down to 0.62), on tall screens it
+   * gets more room (up to 1). The day view keeps its roomy 0.9.
+   */
+  let viewportHeight = typeof window === 'undefined' ? 900 : window.innerHeight;
+  $: PX = mode === 'day' ? 0.9 : Math.min(1, Math.max(0.62, (viewportHeight - 330) / Math.max(240, range.end - range.start)));
   const SNAP = 15;
   const PAD = 10; // room above the first hour label
 
@@ -111,9 +117,10 @@
     return modules.get(id)?.accent || 'var(--accent)';
   }
 
-  function blockStyle(b) {
-    const top = (Math.max(b.start, range.start) - range.start) * PX + PAD;
-    const h = Math.max(20, (Math.min(b.end, range.end) - Math.max(b.start, range.start)) * PX - 2);
+  // `px` is passed so the blocks redraw when the scale changes.
+  function blockStyle(b, px = PX) {
+    const top = (Math.max(b.start, range.start) - range.start) * px + PAD;
+    const h = Math.max(20, (Math.min(b.end, range.end) - Math.max(b.start, range.start)) * px - 2);
     if (b.kind === 'lesson') return `top:${top}px;height:${h}px;--c:${modules.get(b.item.moduleId)?.accent || 'var(--rule-strong)'};`;
     if (b.kind === 'external') return `top:${top}px;height:${h}px;`;
     const w = 100 / b.lanes;
@@ -227,7 +234,7 @@
   onDestroy(() => (drag = null));
 </script>
 
-<svelte:window on:keydown={(e) => e.key === 'Escape' && drag && cancelDrag()} />
+<svelte:window bind:innerHeight={viewportHeight} on:keydown={(e) => e.key === 'Escape' && drag && cancelDrag()} />
 
 <div class="planner" class:weekend={showWeekend} class:single style={`--cols:${days.length};`}>
   <!-- Day heads + all-day strip -->
@@ -299,16 +306,17 @@
         {/each}
         {#each blocksFor(day, $planningState, drag) as b (b.kind + b.id)}
           {#if b.kind === 'lesson'}
-            <div class="block lesson" style={blockStyle(b)} title={`Lektion: ${b.title} ${timeRange(b)}${b.sub ? ` · ${b.sub}` : ''}`}>
+            <div class="block lesson" style={blockStyle(b, PX)} title={`Lektion: ${b.title} ${timeRange(b)}${b.sub ? ` · ${b.sub}` : ''}`}>
               <span class="b-title">{b.title}</span>
               <span class="b-time mono">{timeRange(b)}{#if single && b.sub}{` · ${b.sub}`}{/if}</span>
+              {#if !single && b.sub && (b.end - b.start) * PX >= 50}<span class="b-time b-room">{b.sub}</span>{/if}
             </div>
           {:else if b.kind === 'external'}
-            <div class="block external" style={blockStyle(b)} title={`${b.title} ${timeRange(b)}`}>
+            <div class="block external" style={blockStyle(b, PX)} title={`${b.title} ${timeRange(b)}`}>
               <span class="b-time mono">{b.title}</span>
             </div>
           {:else if b.kind === 'exam'}
-            <a class="block exam" href={`#/exams?id=${b.id}`} style={blockStyle(b)} title={`Prüfung: ${b.title} ${timeRange(b)}`}>
+            <a class="block exam" href={`#/exams?id=${b.id}`} style={blockStyle(b, PX)} title={`Prüfung: ${b.title} ${timeRange(b)}`}>
               <span class="b-title"><Icon name="exams" size={12} /><span class="bt">{b.title}</span></span>
               <span class="b-time mono">Prüfung · {timeRange(b)}</span>
             </a>
@@ -320,7 +328,7 @@
               class:dragging={b.dragging}
               class:conflict={sessionConflicts($planningState, b.item).length > 0}
               type="button"
-              style={blockStyle(b)}
+              style={blockStyle(b, PX)}
               aria-label={sessionTitle(b.item)}
               aria-describedby="planner-keys"
               on:pointerdown={(e) => startDrag(e, b.item)}
