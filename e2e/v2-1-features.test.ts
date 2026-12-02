@@ -87,6 +87,8 @@ test.describe('Study Hub v2.1 — local AI', () => {
     await page.getByPlaceholder('Kurz und klar').fill('AI Notiz');
     await page.getByPlaceholder('Was möchtest du festhalten?').fill('Ein kurzer Text.');
     await page.getByRole('button', { name: 'Speichern' }).click();
+    // Heute no longer lists recent notes; open it from Notizen.
+    await page.goto(`${BASE_URL}/#/notes`);
     await page.locator('text=AI Notiz').first().click();
 
     // Both panes are visible on wide screens; the detail pane owns these actions.

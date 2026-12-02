@@ -1,0 +1,350 @@
+<script>
+  /**
+   * Today as one line: lessons, timed exams, planned sessions, busy times from
+   * other calendars and the free gaps between them. What is over folds away.
+   */
+  import { appState } from '../stores/app.js';
+  import { planningState } from '../stores/planning.js';
+  import { now as clockNow } from '../stores/clock.js';
+  import { todayTimeline } from '../data/today.js';
+  import { formatMinutes, fromMinutes } from '../data/planning.js';
+  import { navigate } from '../router.js';
+  import { startFocusOn } from '../services/focusStart.js';
+  import Icon from './Icon.svelte';
+
+  /** Open the session dialog: (session | null, startTime). */
+  export let onPlan = () => {};
+  export let compact = false;
+  /** After a session was started; the app opens Focus. */
+  export let onStarted = () => navigate('/focus');
+  /** Open a lesson, exam or busy block; the app goes to the calendar or the exam. */
+  export let onOpenItem = null;
+
+  let showPast = false;
+
+  $: nowDate = new Date($clockNow);
+  $: line = todayTimeline($planningState, nowDate);
+  // Free gaps that are over say nothing; other past items fold away.
+  $: visible = line.items.filter((i) => !(i.kind === 'free' && i.past));
+  $: past = visible.filter((i) => i.past);
+  $: foldPast = past.length > 2 && !showPast;
+  $: shown = foldPast ? visible.filter((i) => !i.past) : visible;
+  $: nowIndex = shown.findIndex((i) => !i.past && !i.now && i.start > line.minute);
+  $: hasNowItem = shown.some((i) => i.now);
+
+  function accent(item) {
+    if (item.kind === 'free') return 'transparent';
+    if (item.kind === 'external') return 'var(--ink-3)';
+    if (item.kind === 'exam') return 'var(--sys-red)';
+    const m = item.moduleId ? ($appState.modules || []).find((x) => x.id === item.moduleId) : null;
+    return m?.accent || (item.kind === 'session' ? 'var(--accent)' : 'var(--ink-3)');
+  }
+
+  function kindLabel(item) {
+    if (item.kind === 'session') return item.done ? 'Lernzeit, erledigt' : 'Lernzeit';
+    if (item.kind === 'exam') return 'Prüfung';
+    if (item.kind === 'external') return 'Anderer Kalender';
+    return '';
+  }
+
+  function startSession(item) {
+    startFocusOn({ kind: 'session', id: item.id }, { minutes: Math.min(item.end - item.start, 90) });
+    onStarted();
+  }
+
+  function openItem(item) {
+    if (item.kind === 'session') onPlan(item.ref, '');
+    else if (onOpenItem) onOpenItem(item);
+    else if (item.kind === 'exam') navigate(`/exams?id=${item.id}`);
+    else navigate(`/calendar?date=${line.key}`);
+  }
+</script>
+
+<div class="timeline" class:compact>
+  {#if foldPast}
+    <button class="fold" type="button" on:click={() => (showPast = true)}>
+      <Icon name="chevronDown" size={14} /> Früher heute · {past.length}
+    </button>
+  {/if}
+  <ol>
+    {#each shown as item, i (item.id)}
+      {#if i === nowIndex && !hasNowItem}
+        <li class="now-mark" aria-label={`Jetzt, ${fromMinutes(line.minute)}`}><span>{fromMinutes(line.minute)}</span></li>
+      {/if}
+      <li class="item {item.kind}" class:past={item.past} class:current={item.now} style:--bar={accent(item)}>
+        <span class="time">
+          <span>{item.from}</span>
+          {#if item.kind !== 'free'}<span class="to">{item.to}</span>{/if}
+        </span>
+        {#if item.kind === 'free'}
+          <span class="body free-body">
+            <span class="title">{#if item.now}<span class="live">jetzt</span>{/if}Frei <span class="detail">· {item.now ? `noch ${item.detail}` : item.detail}</span></span>
+            {#if !item.past}
+              <button class="row-btn" type="button" on:click={() => onPlan(null, fromMinutes(Math.ceil(item.start / 15) * 15))}>
+                <Icon name="plus" size={13} stroke={2} /> Lernzeit
+              </button>
+            {/if}
+          </span>
+        {:else}
+          <button class="body" type="button" on:click={() => openItem(item)}>
+            <span class="title">{item.title}</span>
+            <span class="detail">
+              {#if item.now}<span class="live">jetzt</span>{/if}
+              {[kindLabel(item), item.detail].filter(Boolean).join(' · ')}
+            </span>
+          </button>
+          {#if item.kind === 'session' && !item.done && !item.past}
+            <button class="row-btn start" type="button" on:click={() => startSession(item)} aria-label={`${item.title} starten`}>
+              <Icon name="play" size={13} /> Starten
+            </button>
+          {/if}
+        {/if}
+      </li>
+    {/each}
+    {#if nowIndex === -1 && !hasNowItem && shown.length}
+      <li class="now-mark end" aria-label={`Jetzt, ${fromMinutes(line.minute)}`}><span>{fromMinutes(line.minute)}</span></li>
+    {/if}
+  </ol>
+
+  {#if line.unplaced.length}
+    <p class="unplaced-head">Ohne feste Zeit</p>
+    <ul class="unplaced">
+      {#each line.unplaced as s (s.id)}
+        <li>
+          <button class="body" type="button" on:click={() => onPlan(s, '')}>
+            <span class="title">{s.title || 'Lernzeit'}</span>
+            <span class="detail">{formatMinutes(s.minutes)}</span>
+          </button>
+          <button class="row-btn start" type="button" on:click={() => startSession({ id: s.id, start: 0, end: Number(s.minutes) || 25 })}>
+            <Icon name="play" size={13} /> Starten
+          </button>
+        </li>
+      {/each}
+    </ul>
+  {/if}
+</div>
+
+<style>
+  .timeline {
+    display: flex;
+    flex-direction: column;
+  }
+  ol,
+  ul {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .item {
+    position: relative;
+    display: grid;
+    grid-template-columns: 52px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    min-height: 48px;
+    padding: 4px 0;
+  }
+  .time {
+    display: flex;
+    flex-direction: column;
+    align-self: start;
+    padding-top: 7px;
+    color: var(--ink-2);
+    font-size: var(--text-sm);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.25;
+  }
+  .time .to {
+    color: var(--ink-3);
+    font-size: var(--text-xs);
+  }
+  .body {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+    padding: 7px 10px 7px 16px;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: var(--ink);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: background var(--motion-quick);
+  }
+  .body::before {
+    content: '';
+    position: absolute;
+    top: 8px;
+    bottom: 8px;
+    left: 4px;
+    width: 3px;
+    border-radius: 2px;
+    background: var(--bar);
+  }
+  button.body:hover {
+    background: var(--surface-2);
+  }
+  .title {
+    overflow: hidden;
+    font-size: var(--text-base);
+    font-weight: 550;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .detail {
+    overflow: hidden;
+    color: var(--ink-2);
+    font-size: var(--text-sm);
+    font-weight: 400;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .live {
+    margin-right: 6px;
+    color: var(--ok);
+    font-weight: 650;
+  }
+  .session .body {
+    background: color-mix(in srgb, var(--bar) 7%, transparent);
+  }
+  .session button.body:hover {
+    background: color-mix(in srgb, var(--bar) 12%, transparent);
+  }
+  .current .body:not(.free-body) {
+    background: var(--surface-2);
+  }
+  .current .free-body {
+    border-color: color-mix(in srgb, var(--accent) 55%, var(--rule-strong));
+  }
+  .past .title,
+  .past .time {
+    color: var(--ink-3);
+  }
+  .past .body::before {
+    opacity: 0.45;
+  }
+  /* Free time: no bar, a quiet dashed outline that invites planning. */
+  .free-body {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 6px 6px 16px;
+    border: 1px dashed var(--rule-strong);
+    cursor: default;
+  }
+  .free-body::before {
+    display: none;
+  }
+  .free .title {
+    color: var(--ink-2);
+    font-weight: 500;
+  }
+  .free .detail {
+    color: var(--ink-3);
+  }
+  .item.free {
+    grid-template-columns: 52px minmax(0, 1fr);
+  }
+  .row-btn {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 5px;
+    min-height: 32px;
+    padding: 0 10px;
+    border: 1px solid var(--rule);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--ink);
+    font: inherit;
+    font-size: var(--text-sm);
+    font-weight: 550;
+    cursor: pointer;
+    transition: background var(--motion-quick), border-color var(--motion-quick);
+  }
+  .row-btn:hover {
+    border-color: var(--rule-strong);
+    background: var(--surface-2);
+  }
+  .free .row-btn {
+    border-color: transparent;
+    background: transparent;
+    color: var(--accent-strong);
+  }
+  .free .row-btn:hover {
+    background: var(--accent-soft);
+  }
+  .now-mark {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 18px;
+    color: var(--accent-strong);
+    font-size: var(--text-xs);
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+  }
+  .now-mark::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--accent);
+  }
+  .now-mark span {
+    width: 52px;
+  }
+  .fold {
+    display: inline-flex;
+    align-self: flex-start;
+    align-items: center;
+    gap: 6px;
+    min-height: 32px;
+    margin-bottom: 2px;
+    padding: 0 8px 0 4px;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: var(--ink-2);
+    font: inherit;
+    font-size: var(--text-sm);
+    cursor: pointer;
+  }
+  .fold:hover {
+    background: var(--surface-2);
+    color: var(--ink);
+  }
+  .unplaced-head {
+    margin: 14px 0 4px 64px;
+    color: var(--ink-3);
+    font-size: var(--text-xs);
+    font-weight: 600;
+  }
+  .unplaced li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding-left: 64px;
+  }
+  .unplaced .body {
+    flex: 1;
+  }
+  .unplaced .body::before {
+    background: var(--accent);
+  }
+  .compact .item {
+    grid-template-columns: 44px minmax(0, 1fr) auto;
+    min-height: 40px;
+  }
+  .compact .title {
+    font-size: var(--text-sm);
+  }
+  .compact .detail {
+    font-size: var(--text-xs);
+  }
+</style>

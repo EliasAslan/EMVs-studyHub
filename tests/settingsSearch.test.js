@@ -55,7 +55,8 @@ describe('settings pages', () => {
     expect(categoryForSection('settings-cloud')).toBe('data');
     expect(categoryForSection('settings-focus')).toBe('study');
     expect(categoryHref('overview')).toBe('#/settings');
-    expect(categoryHref('widget')).toBe('#/settings/widget');
+    // The widget category leads to the desktop app's page (download, Seelen widget).
+    expect(categoryHref('widget')).toBe('#/desktop');
     const sections = SETTINGS_CATEGORIES.flatMap((c) => c.sections);
     expect(new Set(sections).size).toBe(sections.length);
   });

@@ -30,7 +30,8 @@
     isLessonNow,
   } from '../data/schedule.js';
   import { toast } from '../stores/toast.js';
-  import { calendarPrefs, layoutPref } from '../stores/viewPrefs.js';
+  import { calendarPrefs, layoutPref, mobilePref } from '../stores/viewPrefs.js';
+  import { mobileMode } from '../stores/mobile.js';
   import { cloud, signIn, signUp, signOut, resetPassword, runSync, loadCloud } from '../stores/cloud.js';
   import { sendDeadlineReminders } from '../services/sendDeadlineReminders.js';
   import { aiSettings, saveAiSettings } from '../stores/ai.js';
@@ -907,6 +908,28 @@
       </div>
     </div>
 
+    <div class="layout-block" id="settings-phone">
+      <span class="accent-label" id="phone-label">Handy-Modus <span class="hint-inline">gilt für dieses Gerät</span></span>
+      <p class="phone-text">
+        Eigene Navigation fürs Handy: ein Dock unten, ein Knopf für Schnellaktionen in der Mitte, Wischen auf Listen.
+        «Automatisch» schaltet ihn auf Handys ein (schmaler Bildschirm mit Touch), nicht in schmalen Desktop-Fenstern.
+      </p>
+      <div class="segmented phone-seg" role="group" aria-labelledby="phone-label" style:--seg-index={['auto', 'on', 'off'].indexOf($mobilePref.mode || 'auto')}>
+        {#each [{ value: 'auto', label: 'Automatisch' }, { value: 'on', label: 'Immer' }, { value: 'off', label: 'Aus' }] as option (option.value)}
+          <button
+            class="seg"
+            class:active={($mobilePref.mode || 'auto') === option.value}
+            type="button"
+            aria-pressed={($mobilePref.mode || 'auto') === option.value}
+            on:click={() => mobilePref.set({ mode: option.value })}
+          >
+            {option.label}
+          </button>
+        {/each}
+      </div>
+      <p class="phone-state" aria-live="polite">{$mobileMode ? 'Auf diesem Gerät gerade an.' : 'Auf diesem Gerät gerade aus.'}</p>
+    </div>
+
     <div class="reset-row">
       <span>
         <strong>Design zurücksetzen</strong>
@@ -1742,6 +1765,24 @@
     margin-left: var(--space-1);
     color: var(--ink-3);
     font-weight: 500;
+  }
+  .phone-text,
+  .phone-state {
+    color: var(--ink-2);
+    font-size: var(--text-sm);
+    line-height: 1.5;
+  }
+  .phone-text {
+    margin: 2px 0 10px;
+    max-width: 60ch;
+  }
+  .phone-state {
+    margin-top: 8px;
+    color: var(--ink-3);
+    font-size: var(--text-xs);
+  }
+  .phone-seg {
+    max-width: 420px;
   }
   .layout-row {
     display: grid;

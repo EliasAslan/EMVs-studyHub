@@ -49,6 +49,15 @@ let quiet = false;
 export function setQuietMode(value) {
   quiet = !!value;
 }
+let notifier = null;
+
+/**
+ * A host with its own notifications (the desktop companion) shows them here
+ * instead of the browser's Notification API, which needs no permission.
+ */
+export function setNotifier(fn) {
+  notifier = typeof fn === 'function' ? fn : null;
+}
 const subscribers = new Set();
 const AUTO_DELAY_MS = 5000;
 
@@ -210,6 +219,12 @@ async function requestNotificationPermission() {
 }
 
 function showNotification(title, body) {
+  if (notifier) {
+    try {
+      notifier(title, body);
+    } catch {}
+    return;
+  }
   if (notificationStatus() !== 'granted') return;
   try {
     const n = new window.Notification(title, { body, tag: 'studyhub-pomodoro', silent: false });
@@ -323,7 +338,7 @@ export function startPomodoro(options = {}) {
   });
   persist();
   ensureAudio();
-  if (!quiet && notificationStatus() === 'default' && !ensurePrefs().notificationsAsked) {
+  if (!quiet && !notifier && notificationStatus() === 'default' && !ensurePrefs().notificationsAsked) {
     requestNotificationPermission().catch(() => {});
   }
   startTicking();

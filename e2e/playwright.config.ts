@@ -21,10 +21,19 @@ export default defineConfig({
     screenshot: 'only-on-failure',
     locale: 'de-CH',
   },
-  webServer: {
-    command: 'npm run build && npm run preview -- --host 127.0.0.1 --port 5173',
-    url: 'http://127.0.0.1:5173',
-    reuseExistingServer: !process.env.CI,
-    timeout: 120000,
-  },
+  webServer: [
+    {
+      command: 'npm run build && npm run preview -- --host 127.0.0.1 --port 5173',
+      url: 'http://127.0.0.1:5173',
+      reuseExistingServer: !process.env.CI,
+      timeout: 120000,
+    },
+    {
+      // The desktop companion's page in a normal browser (no Tauri shell).
+      command: 'npm run companion:build && npm run companion:preview',
+      url: 'http://127.0.0.1:5174',
+      reuseExistingServer: !process.env.CI,
+      timeout: 120000,
+    },
+  ],
 });

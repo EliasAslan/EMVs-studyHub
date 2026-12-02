@@ -2,14 +2,17 @@
   "name": "study-hub",
   "private": true,
   "type": "module",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:e2e": "playwright test --config e2e/playwright.config.ts"
+    "test:e2e": "playwright test --config e2e/playwright.config.ts",
+    "companion:dev": "vite --config desktop/companion/vite.config.js",
+    "companion:build": "vite build --config desktop/companion/vite.config.js",
+    "companion:preview": "vite preview --config desktop/companion/vite.config.js --host 127.0.0.1"
   },
   "dependencies": {
     "@neon/neon-js": "^0.10.2"

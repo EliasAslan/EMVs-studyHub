@@ -35,6 +35,7 @@
     focus: () => import('./lib/views/Focus.svelte'),
     settings: () => import('./lib/views/Settings.svelte'),
     widget: () => import('./lib/views/DesktopWidget.svelte'),
+    desktop: () => import('./lib/views/DesktopApp.svelte'),
     assistant: () => import('./lib/views/Assistant.svelte'),
     // Temporary token gallery: development only, never shipped to production.
     ...(import.meta.env.DEV ? { tokens: () => import('./lib/views/Tokens.svelte') } : {}),

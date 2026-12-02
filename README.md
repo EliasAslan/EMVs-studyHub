@@ -8,14 +8,51 @@ schema, and a smaller, calmer feature set. The previous vanilla app is preserved
 `archive/vanilla-app` tag and in Git history. There is no data migration from the old app:
 the rebuild starts clean.
 
-Current release: **v2.3.0** — planning: a week planner with study sessions, a configurable
-focus timer, a live link to the desktop widget, calendar export and connections, and backups
-that include files (see [What is new in v2.3](#what-is-new-in-v23)). v2.2 brought a
+Current release: **v2.4.0** — a **Heute** that says what to do next and why, a **phone mode**
+with its own navigation, and a **desktop app for Windows** that replaces the Seelen widget (see
+[What is new in v2.4](#what-is-new-in-v24)). v2.3 brought planning: a week planner with study
+sessions, a configurable focus timer, calendar export and connections, and backups that
+include files (see [What is new in v2.3](#what-is-new-in-v23)). v2.2 brought a
 macOS / Zen-inspired interface with a switchable
 **Zen / Klassisch** layout, a redesigned **Heute** page, a custom date picker and menus, and a
 safer cloud sync (see [What is new in v2.2](#what-is-new-in-v22)). v2.1 added the optional
 local AI assistant, module overview notes and recurring homework. Existing data keeps working;
 see [Upgrading](#upgrading-from-v20).
+
+## What is new in v2.4
+
+- **Heute, rebuilt around three questions.**
+  - *Jetzt* — one suggested next action with the reasons it was picked ("Seit gestern
+    überfällig · Passt in die 40 Min bis Englisch"), and **Fokus starten**, **Erledigt**,
+    **Andere wählen** and **Nicht jetzt**. While a round runs, Jetzt shows the round.
+  - *Tagesablauf* — lessons, timed exams, planned sessions, busy times from other calendars
+    and the free gaps between them, with a line for now. Past items fold away; a free gap
+    plans a session at that time.
+  - *Demnächst* — the next seven days with free time per day, then only what needs a
+    decision: exams without study time, larger homework without a session, sessions that
+    clash, days that are too full.
+  - The header says what kind of day it is (Schultag, Unterricht vorbei, Wochenende, Ferien,
+    Feierabend, Voller Tag). The repeated homework list, the next-lesson row and recent notes
+    left Heute; they live in Hausaufgaben, the calendar and Notizen.
+  - The rules are deterministic and tested (`src/lib/data/today.js`): fixed tiers (session
+    now → overdue/due today/exam ≤ 2 days → due tomorrow or not enough free time before the
+    due date → …), then importance, fit into the current gap, due date. No AI.
+- **Phone mode** (*Einstellungen → Darstellung → Handy-Modus*, per device: Automatisch /
+  Immer / Aus). *Automatisch* means a narrow screen **and** a touch pointer, so narrow desktop
+  windows keep the desktop layout.
+  - A floating dock: Heute, Plan, Aufgaben (Hausaufgaben and Prüfungen with a switch), Mehr.
+  - The middle button opens a quick-action centre: search, the next action (or the running
+    round) and Hausaufgabe, Notiz, Lernzeit, Prüfung, Foto, Fokus.
+  - Gestures, each with a visible alternative: swipe a homework row right to tick it off and
+    left to move it to tomorrow (the ⋯ menu has both), drag a sheet down to close it. Touches
+    near the screen edges are left to the system's back gesture; the back button closes an
+    open sheet.
+- **Desktop app for Windows** (`desktop/companion`, Tauri 2): an island at the screen edge
+  that opens into an overview and a full panel. It is a device of your Study Hub account —
+  same data, same timer, offline on its own files — not a second Study Hub. Download page:
+  `#/desktop`. See [Desktop app](#desktop-app-windows).
+- The Seelen widget keeps working but is no longer developed; the settings entry is now
+  *Desktop-App*.
 
 ## What is new in v2.3
 
@@ -159,6 +196,9 @@ available on the tag if one of them is needed later.
 | Pomodoro engine | `src/lib/services/pomodoro.js`, `pomodoroEngine.js` |
 | Backup (.json / .zip), zip format | `src/lib/services/backup.js`, `zip.js` |
 | Restore points, safety copy | `src/lib/services/restorePoints.js`, `mirror.js` |
+| Heute rules (next action, day line, days ahead) | `src/lib/data/today.js` |
+| Phone mode (dock, sheets, swipe) | `src/lib/stores/mobile.js`, `MobileDock`, `CommandCenter`, `MoreSheet`, `Sheet`, `actions/swipe.js` |
+| Desktop app | `desktop/companion` (page in `src/`, Rust in `src-tauri/`) |
 | Planning (sessions, free time, week model) | `src/lib/data/planning.js`, `src/lib/stores/planning.js` |
 | Quick-capture words | `src/lib/data/naturalDate.js` |
 | Calendar export and mirrors | `src/lib/services/calendarExport.js`, `src/lib/services/calendarSync/` |
@@ -199,6 +239,8 @@ available on the tag if one of them is needed later.
 | `studyhub_ms_refresh_v1` | Outlook refresh token (only when connected) |
 | `studyhub_device_id` | random id so a device ignores its own live-timer writes |
 | `studyhub_bridge_allowed_v1` | widget origins allowed by the bridge (bridge page only) |
+| `studyhub_today_choice` | Heute: suggestions hidden or picked today |
+| `studyhub_mobile_mode` | phone mode on this device: auto / on / off |
 | `studyhub_restore_v1` | IndexedDB: the last five restore points |
 | `studyhub_mirror_v1` | IndexedDB: safety copy of `studyhub_v1` |
 | `studyhub_widget_prefs` | Seelen widget sections, accent and refresh; sent with the widget data |
@@ -433,7 +475,52 @@ Requires a Resend account and Supabase Edge Function. The app works fully withou
 RLS: every table has `own_rows` (`auth.uid() = user_id`) and grants only to `authenticated`.
 Attachments are metadata-only JSONB; blobs are never uploaded.
 
+## Desktop app (Windows)
+
+`desktop/companion` is a small Tauri 2 app. Its page is built from Study Hub's own modules
+(`npm run companion:build`, Vite config in `desktop/companion/vite.config.js`); the Rust part
+only does what a page cannot: files, tray, autostart, notifications, updates.
+
+| State | What it shows |
+| --- | --- |
+| Island (360×76) | the running round with a progress ring, a session now or within 15 min, the lesson now, or the next action; pause in place; drag by the grip |
+| Overview (392×620) | context line, *Jetzt*, Tagesablauf, due in three days, one-line capture (same words as quick capture) |
+| Panel (940×640) | timer with task picker and checklist · Jetzt, Tagesablauf, Demnächst · all open homework and capture · settings |
+
+- **Data**: the app signs in once with the Study Hub account and syncs like any device
+  (`cloud.js` / `cloudSync.js`, every 3 minutes, on opening and when back online); the live
+  timer uses `focus_timer` as on the website. Study Hub's documents are JSON files in
+  `%APPDATA%\app.studyhub.companion\data` (written atomically, the previous version kept as
+  `.bak` and used when the current file is unreadable), not in browser storage. Restore points
+  and the IndexedDB safety copy work as in the browser.
+- **Without network** it works on its files; changes wait and are merged on the next sync.
+  Signing out keeps the local copy but marks the app as not linked.
+- **Notifications** (native): end of a round, five minutes before a session, from 18:00 the
+  evening before an exam. **Mit Windows starten**, island position (top centre, top right,
+  bottom right, free), always on top: in the app's settings. Closing hides; quit from the tray.
+- **Releases**: `.github/workflows/companion.yml` builds the NSIS installer on every change
+  (artifact) and publishes a GitHub release for a tag `companion-vX.Y.Z` (versions in
+  `tauri.conf.json` and `Cargo.toml` must match). The download page reads the newest release
+  from the GitHub API.
+- **Updates**: the app checks GitHub releases and links to the new installer. For one-click
+  in-app updates, create a signing key (`npx tauri signer generate`), store the private key
+  and password as secrets `TAURI_SIGNING_PRIVATE_KEY` / `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`
+  and the public key as repository variable `TAURI_UPDATER_PUBKEY`; releases then include
+  `latest.json` and the app installs updates itself.
+- **Sign-in needs one Neon setting**: Neon Auth only accepts known origins. Add
+  `https://tauri.localhost` to the allowed domains of the Neon Auth project, otherwise the app
+  explains that sign-in from the desktop app is not enabled yet.
+- The installer is not code-signed; Windows SmartScreen asks once (*Weitere Informationen →
+  Trotzdem ausführen*). The download page says so.
+
+Development: `npm run companion:dev` serves the page on :5174 with a stand-in for the shell
+(data in `localStorage` under `companion-preview:`, window sizes logged on
+`window.__companionPreview`). `cd desktop/companion && npm install && npx tauri dev` runs the
+real app (needs Rust and the MSVC build tools).
+
 ## Desktop widget (Seelen UI)
+
+*Replaced by the desktop app; still works.*
 
 Einstellungen › Desktop-Widget walks through installing the Study Hub widget for
 [Seelen UI](https://seelen.io) on Windows: download one file, copy it into Seelen's widget

@@ -1,7 +1,12 @@
 <script>
   import { createEventDispatcher } from 'svelte';
   import { appState, moduleTitle, updateHomework, toggleSubtask } from '../stores/app.js';
-  import { formatDate, relativeDayLabel, daysUntil } from '../data/dates.js';
+  import { formatDate, relativeDayLabel, daysUntil, addDays, todayKey } from '../data/dates.js';
+  import { swipe } from '../actions/swipe.js';
+  import { mobileMode } from '../stores/mobile.js';
+  import { toast } from '../stores/toast.js';
+  import { navigate } from '../router.js';
+  import Sheet from './Sheet.svelte';
   import { subtaskCount, nextSessionFor, formatMinutes } from '../data/planning.js';
   import { describeRecurrence } from '../data/recurrence.js';
   import { hint } from '../actions/hint.js';
@@ -24,6 +29,27 @@
   let stepsOpen = false;
   let planOpen = false;
   let moveOpen = false;
+  let actionsOpen = false;
+
+  // Phone mode: swipe right to tick off, left to move to tomorrow. Both also
+  // exist as buttons (the box and the ⋯ menu).
+  $: swipeOptions = {
+    enabled: $mobileMode,
+    right: { label: hw.done ? 'Wieder öffnen' : 'Erledigt', run: () => dispatch('toggle', hw) },
+    left: hw.done ? null : { label: 'Morgen', run: postpone },
+  };
+
+  function postpone() {
+    const before = hw.dueDate;
+    const id = hw.id;
+    updateHomework(id, { dueDate: addDays(todayKey(now), 1) });
+    toast('Auf morgen verschoben', { action: { label: 'Rückgängig', fn: () => updateHomework(id, { dueDate: before }) } });
+  }
+
+  function sheetAction(fn) {
+    actionsOpen = false;
+    fn();
+  }
   /** Keep only the rows' own space: subtasks open below the row. */
   $: stepsId = `hw-steps-${hw.id}`;
 
@@ -33,7 +59,7 @@
   }
 </script>
 
-<div class="hw-wrap" class:done={hw.done} data-item-id={hw.id}>
+<div class="hw-wrap" class:done={hw.done} data-item-id={hw.id} use:swipe={swipeOptions}>
 <div class="hw-row" class:done={hw.done} class:overdue>
   <button
     class="check"
@@ -140,6 +166,15 @@
   >
     <Icon name="trash" size={15} />
   </button>
+  <button
+    class="more-btn"
+    type="button"
+    aria-label={`Aktionen für ${hw.title}`}
+    aria-haspopup="dialog"
+    on:click={() => (actionsOpen = true)}
+  >
+    <Icon name="more" size={18} />
+  </button>
 </div>
 {#if stepsOpen && steps.total}
   <ul class="step-list" id={stepsId}>
@@ -156,8 +191,110 @@
 </div>
 {#if planOpen}<PlanSessionDialog open homeworkId={hw.id} on:close={() => (planOpen = false)} />{/if}
 {#if moveOpen}<RescheduleDialog open {hw} on:close={() => (moveOpen = false)} />{/if}
+{#if actionsOpen}
+  <Sheet open title={hw.title} on:close={() => (actionsOpen = false)}>
+    <div class="sheet-actions">
+      {#if !hw.done}
+        <button type="button" on:click={() => sheetAction(() => navigate(focusPath('homework', hw.id)))}><Icon name="focus" size={18} />Fokus starten</button>
+        <button type="button" on:click={() => sheetAction(() => (planOpen = true))}><Icon name="plan" size={18} />Lernzeit einplanen</button>
+        <button type="button" on:click={() => sheetAction(() => (moveOpen = true))}><Icon name="move" size={18} />Verschieben</button>
+        <button type="button" on:click={() => sheetAction(() => updateHomework(hw.id, { important: !hw.important }))}><Icon name="star" size={18} />{hw.important ? 'Nicht mehr wichtig' : 'Als wichtig markieren'}</button>
+      {/if}
+      <button type="button" on:click={() => sheetAction(() => dispatch('edit', hw))}><Icon name="edit" size={18} />Bearbeiten</button>
+      <button type="button" class="danger" on:click={() => sheetAction(() => dispatch('delete', hw))}><Icon name="trash" size={18} />Löschen</button>
+    </div>
+  </Sheet>
+{/if}
 
 <style>
+  .more-btn {
+    display: none;
+  }
+  /* Phone mode: one ⋯ button instead of six small icons; rows can be swiped. */
+  :global(:root[data-phone]) .hw-row .icon {
+    display: none;
+  }
+  :global(:root[data-phone]) .more-btn {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 12px;
+    background: none;
+    color: var(--ink-3);
+  }
+  :global(:root[data-phone]) .hw-wrap {
+    position: relative;
+    touch-action: pan-y;
+    overflow: hidden;
+    border-radius: var(--radius-2);
+  }
+  :global(:root[data-phone]) .hw-row {
+    position: relative;
+    z-index: 1;
+    background: var(--frame);
+    transform: translateX(var(--swipe-x, 0));
+    transition: transform 220ms var(--ease-out);
+  }
+  :global(.hw-wrap.swiping) .hw-row {
+    transition: none;
+  }
+  /* What lets go would do, behind the row. */
+  :global(.hw-wrap[data-swipe])::before {
+    content: attr(data-swipe-label);
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    padding: 0 20px;
+    background: var(--surface-2);
+    color: var(--ink-2);
+    font-size: var(--text-sm);
+    font-weight: 650;
+  }
+  :global(.hw-wrap[data-swipe='left'])::before {
+    justify-content: flex-end;
+  }
+  :global(.hw-wrap[data-swipe='right'][data-swipe-ready])::before {
+    background: var(--ok);
+    color: #fff;
+  }
+  :global(.hw-wrap[data-swipe='left'][data-swipe-ready])::before {
+    background: var(--accent);
+    color: var(--accent-ink);
+  }
+  .sheet-actions {
+    display: flex;
+    flex-direction: column;
+    padding-bottom: 4px;
+  }
+  .sheet-actions button {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-height: 52px;
+    padding: 0 6px;
+    border: 0;
+    border-radius: 12px;
+    background: none;
+    color: var(--ink);
+    font: inherit;
+    font-size: var(--text-base);
+    text-align: left;
+  }
+  .sheet-actions button :global(svg) {
+    color: var(--ink-2);
+  }
+  .sheet-actions button:active {
+    background: var(--surface-2);
+  }
+  .sheet-actions .danger,
+  .sheet-actions .danger :global(svg) {
+    color: var(--danger);
+  }
   .hw-row {
     display: flex;
     align-items: center;

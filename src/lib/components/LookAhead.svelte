@@ -1,0 +1,271 @@
+<script>
+  /**
+   * The next seven days for planning: per day what is due and how much time is
+   * free, then only what needs a decision — exams without study time, larger
+   * homework without a session, sessions that clash, days that are too full.
+   */
+  import { appState } from '../stores/app.js';
+  import { planningState } from '../stores/planning.js';
+  import { now as clockNow } from '../stores/clock.js';
+  import { lookAhead } from '../data/today.js';
+  import { formatMinutes } from '../data/planning.js';
+  import { parseDateKey } from '../data/dates.js';
+  import { navigate } from '../router.js';
+
+  /** Plan a session: ({ homeworkId, examId, date }). */
+  export let onPlan = () => {};
+  export let limit = 5;
+  /** Open a date or a session; the app goes to the calendar. */
+  export let onOpen = (path) => navigate(path);
+
+  let showAll = false;
+  const dayFmt = new Intl.DateTimeFormat('de-CH', { weekday: 'short', day: 'numeric' });
+  const longFmt = new Intl.DateTimeFormat('de-CH', { weekday: 'long', day: 'numeric', month: 'long' });
+
+  $: nowDate = new Date($clockNow);
+  $: ahead = lookAhead($planningState, nowDate);
+  $: rows = showAll ? ahead.attention : ahead.attention.slice(0, limit);
+
+  function shortDay(key) {
+    const d = parseDateKey(key);
+    return d ? dayFmt.format(d).replace(',', '') : '';
+  }
+
+  function moduleOf(id) {
+    return id ? ($appState.modules || []).find((m) => m.id === id) : null;
+  }
+
+  function dayLabel(day) {
+    const parts = [];
+    if (day.freeDay) parts.push(day.freeDay.label || 'frei');
+    if (day.exams) parts.push(day.exams === 1 ? '1 Prüfung' : `${day.exams} Prüfungen`);
+    if (day.due) parts.push(day.due === 1 ? '1 Hausaufgabe fällig' : `${day.due} Hausaufgaben fällig`);
+    if (day.plannedMinutes) parts.push(`${formatMinutes(day.plannedMinutes)} geplant`);
+    parts.push(`${formatMinutes(day.freeMinutes)} frei`);
+    return `${longFmt.format(parseDateKey(day.key))}: ${parts.join(', ')}`;
+  }
+
+  function freeText(day) {
+    if (day.freeDay && !day.plannedMinutes) return 'frei';
+    const h = day.freeMinutes / 60;
+    if (h >= 1) return `${Math.round(h * 2) / 2} h`.replace('.', ',');
+    return `${day.freeMinutes}′`;
+  }
+
+  function act(row) {
+    if (row.kind === 'exam') onPlan({ examId: row.id, date: null });
+    else if (row.kind === 'unplanned') onPlan({ homeworkId: row.id, date: null });
+    else if (row.kind === 'conflict') onOpen(`/calendar?session=${encodeURIComponent(row.id)}`);
+    else onOpen(`/calendar?date=${row.date}`);
+  }
+
+  function actionLabel(row) {
+    if (row.kind === 'conflict') return 'Ansehen';
+    if (row.kind === 'tight') return 'Woche';
+    return row.needsAction ? 'Planen' : '';
+  }
+</script>
+
+<div class="ahead">
+  <nav class="days" aria-label="Die nächsten sieben Tage">
+    {#each ahead.week as day (day.key)}
+      {@const tight = day.neededMinutes > day.freeMinutes + day.plannedMinutes && !day.freeDay}
+      <a class="day" class:tight class:off={!!day.freeDay} href={'#/calendar?date=' + day.key} title={dayLabel(day)}>
+        <span class="wd">{day.weekday}</span>
+        <span class="dn">{day.day}</span>
+        <span class="sr-only">, {dayLabel(day).split(': ')[1]}</span>
+        <span class="marks" aria-hidden="true">
+          {#if day.exams}<i class="exam"></i>{/if}
+          {#each Array(Math.min(day.due, 3)) as _}<i class="hw"></i>{/each}
+        </span>
+        <span class="free" aria-hidden="true">{freeText(day)}</span>
+      </a>
+    {/each}
+  </nav>
+
+  {#if rows.length}
+    <ul class="attention">
+      {#each rows as row (row.key + row.kind)}
+        {@const mod = moduleOf(row.moduleId)}
+        <li class="row {row.kind}">
+          <span class="when">{row.kind === 'tight' ? '' : shortDay(row.date)}</span>
+          <span class="main">
+            <span class="title">
+              {#if mod}<i class="dot" style:background={mod.accent || 'var(--accent)'} aria-hidden="true"></i>{/if}
+              {row.kind === 'tight' ? `${row.title} wird knapp` : row.title}
+            </span>
+            <span class="text" class:warn={row.needsAction}>{row.kind === 'exam' ? `Prüfung · ${row.text}` : row.text}</span>
+          </span>
+          {#if actionLabel(row)}
+            <button class="row-btn" type="button" on:click={() => act(row)}>{actionLabel(row)}</button>
+          {/if}
+        </li>
+      {/each}
+    </ul>
+    {#if ahead.attention.length > limit}
+      <button class="more" type="button" on:click={() => (showAll = !showAll)}>
+        {showAll ? 'Weniger zeigen' : `${ahead.attention.length - limit} weitere`}
+      </button>
+    {/if}
+  {:else}
+    <p class="calm">Nichts zu entscheiden: Prüfungen haben Lernzeit, grössere Aufgaben sind eingeplant.</p>
+  {/if}
+</div>
+
+<style>
+  .ahead {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .days {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 2px;
+  }
+  .day {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    min-width: 0;
+    padding: 6px 0 7px;
+    border-radius: 10px;
+    color: var(--ink);
+    text-decoration: none;
+    transition: background var(--motion-quick);
+  }
+  .day:hover {
+    background: var(--surface-2);
+    color: var(--ink);
+  }
+  .wd {
+    color: var(--ink-2);
+    font-size: var(--text-xs);
+    font-weight: 500;
+  }
+  .dn {
+    font-size: var(--text-base);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.2;
+  }
+  .marks {
+    display: flex;
+    gap: 3px;
+    height: 5px;
+  }
+  .marks i {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+  }
+  .marks .hw {
+    background: var(--sys-orange);
+  }
+  .marks .exam {
+    background: var(--sys-red);
+  }
+  .free {
+    color: var(--ink-3);
+    font-size: var(--text-xs);
+    font-variant-numeric: tabular-nums;
+  }
+  .day.tight .free {
+    color: var(--warn);
+    font-weight: 650;
+  }
+  .day.off .dn {
+    color: var(--ink-3);
+  }
+  .attention {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .row {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px;
+    min-height: 48px;
+    padding: 6px 0;
+  }
+  .row + .row {
+    border-top: 1px solid var(--rule);
+  }
+  .when {
+    color: var(--ink-2);
+    font-size: var(--text-sm);
+    font-variant-numeric: tabular-nums;
+  }
+  .main {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .title {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    overflow: hidden;
+    font-size: var(--text-sm);
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .dot {
+    flex: none;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+  }
+  .text {
+    color: var(--ink-2);
+    font-size: var(--text-xs);
+  }
+  .text.warn {
+    color: var(--warn);
+  }
+  .row-btn {
+    min-height: 32px;
+    padding: 0 12px;
+    border: 1px solid var(--rule);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--ink);
+    font: inherit;
+    font-size: var(--text-sm);
+    font-weight: 550;
+    cursor: pointer;
+    transition: background var(--motion-quick), border-color var(--motion-quick);
+  }
+  .row-btn:hover {
+    border-color: var(--rule-strong);
+    background: var(--surface-2);
+  }
+  .more {
+    align-self: flex-start;
+    min-height: 32px;
+    padding: 0 8px;
+    margin-left: 46px;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: var(--ink-2);
+    font: inherit;
+    font-size: var(--text-sm);
+    cursor: pointer;
+  }
+  .more:hover {
+    background: var(--surface-2);
+    color: var(--ink);
+  }
+  .calm {
+    color: var(--ink-2);
+    font-size: var(--text-sm);
+  }
+</style>
