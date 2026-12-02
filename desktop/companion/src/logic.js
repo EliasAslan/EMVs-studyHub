@@ -26,21 +26,33 @@ export const SHAPES = Object.freeze({
 /** Room beside the expanded shape (clicking it folds back to the pill) and for its shadow. */
 const SIDE = 24;
 const SHADOW = 28;
+/**
+ * Top right: the shapes keep clear of the minimise, maximise and close
+ * buttons of a maximised window below (3 × 46 px in Windows 11, plus air).
+ */
+export const CAPTION_CLEAR = 150;
 
-/** Window size per state, in logical pixels. */
+/** Window size per state, in logical pixels (the stage is wider at the top right, see CAPTION_CLEAR). */
 export const MODES = Object.freeze({
   stage: { width: SHAPES.expanded.width + 2 * SIDE, height: SHAPES.expanded.gap + SHAPES.expanded.height + SHADOW },
   panel: { width: 940, height: 640 },
 });
 
+function stageSize(prefs) {
+  const right = prefs.position === 'top-right';
+  return { width: MODES.stage.width + (right ? CAPTION_CLEAR : 0), height: MODES.stage.height };
+}
+
+/** The notch always hangs from the top edge of the screen. */
 export const POSITIONS = Object.freeze([
   { id: 'top-center', label: 'Oben Mitte' },
   { id: 'top-right', label: 'Oben rechts' },
-  { id: 'bottom-right', label: 'Unten rechts' },
 ]);
 
-/** Milliseconds without interaction before the pill or expanded view folds into the notch. */
+/** Milliseconds with the pointer away before the pill folds into the notch. */
 export const IDLE_MS = 3000;
+/** The expanded view waits longer: it is read, often with the pointer resting elsewhere. */
+export const EXPANDED_IDLE_MS = 8000;
 /** Hovering this long over the notch opens the pill (passing over it on the way to a tab does not). */
 export const HOVER_OPEN_MS = 110;
 
@@ -59,9 +71,11 @@ export const PREFS_DEFAULTS = Object.freeze({
 export function normalizePrefs(raw) {
   const p = raw && typeof raw === 'object' ? raw : {};
   return {
-    // A hand-placed island ("free") from version 1.0 becomes the notch at the top.
-    position: POSITIONS.some((x) => x.id === p.position) ? p.position : PREFS_DEFAULTS.position,
-    onTop: p.onTop !== false,
+    // A hand-placed island ("free") from version 1.0 becomes the notch at the
+    // top; the old bottom-right corner becomes the top-right one.
+    position: p.position === 'bottom-right' ? 'top-right' : POSITIONS.some((x) => x.id === p.position) ? p.position : PREFS_DEFAULTS.position,
+    // The notch only works above other windows, so it is no longer a choice.
+    onTop: true,
     notifyTimer: p.notifyTimer !== false,
     notifySessions: p.notifySessions !== false,
     signedOut: p.signedOut === true,
@@ -84,12 +98,12 @@ function clamp(value, min, max) {
  * it; the panel keeps a small margin.
  */
 export function windowPlacement(prefs, state) {
-  const size = state === 'panel' ? MODES.panel : MODES.stage;
+  const size = state === 'panel' ? MODES.panel : stageSize(prefs);
   return {
     width: size.width,
     height: size.height,
-    edgeBottom: prefs.position === 'bottom-right',
-    alignRight: prefs.position !== 'top-center',
+    edgeBottom: false,
+    alignRight: prefs.position === 'top-right',
     margin: state === 'panel' ? MARGIN : 0,
   };
 }
@@ -113,28 +127,31 @@ export function placeWindow(prefs, state, work) {
  * desktop). One source for the page's layout and the shell's hit test.
  */
 export function stageLayout(prefs, state) {
-  const stage = MODES.stage;
+  const stage = stageSize(prefs);
   const shape = SHAPES[state] || SHAPES.notch;
-  const bottom = prefs.position === 'bottom-right';
-  const right = prefs.position !== 'top-center';
+  const right = prefs.position === 'top-right';
+  // The strip over a maximised window's caption buttons stays click-through.
+  const clear = right ? CAPTION_CLEAR : 0;
   // Right-aligned shapes line up on the expanded view's right edge.
-  const x = right ? stage.width - SIDE - shape.width : (stage.width - shape.width) / 2;
-  const y = bottom ? stage.height - shape.gap - shape.height : shape.gap;
+  const x = right ? stage.width - clear - SIDE - shape.width : (stage.width - shape.width) / 2;
+  const y = shape.gap;
   const rect = { x, y, width: shape.width, height: shape.height };
   let hit;
   if (state === 'notch') {
-    // A taller, wider band than the 6 px bar, so it is easy to reach.
-    const w = shape.width + 60;
-    const h = 18;
-    hit = { x: right ? stage.width - SIDE - w + 30 : (stage.width - w) / 2, y: bottom ? stage.height - h : 0, width: w, height: h };
+    // A little more than the 6 px bar. The screen edge stops the pointer, so
+    // this is easy to reach while taking as little as possible of the title
+    // bar of a maximised window below (dragging, double-click).
+    const w = shape.width + 24;
+    const h = 10;
+    hit = { x: x - 12, y: 0, width: w, height: h };
   } else if (state === 'pill') {
     // The pill and the gap to the edge, plus a little slack around it.
-    hit = { x: x - 8, y: bottom ? y - 8 : 0, width: shape.width + 16, height: shape.height + shape.gap + 8 };
+    hit = { x: x - 8, y: 0, width: shape.width + 16, height: shape.height + shape.gap + 8 };
   } else {
-    // Expanded: the whole stage. Clicks beside the shape fold it to the pill.
-    hit = { x: 0, y: 0, width: stage.width, height: stage.height };
+    // Expanded: the whole stage but the caption strip. Clicks beside the shape fold it to the pill.
+    hit = { x: 0, y: 0, width: stage.width - clear, height: stage.height };
   }
-  return { stage, rect, hit, edge: bottom ? 'bottom' : 'top', align: right ? 'right' : 'center' };
+  return { stage, rect, hit, edge: 'top', align: right ? 'right' : 'center' };
 }
 
 function linkTitle(state, link) {

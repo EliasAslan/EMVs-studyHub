@@ -101,11 +101,7 @@
         {#each POSITIONS as p (p.id)}<option value={p.id}>{p.label}</option>{/each}
       </select>
     </label>
-    <label class="row switch">
-      <span>Immer im Vordergrund</span>
-      <input type="checkbox" checked={prefs.onTop} on:change={(e) => updatePrefs({ onTop: e.currentTarget.checked })} />
-    </label>
-    <p class="note">Im Ruhezustand bleibt nur eine schmale Leiste am Bildschirmrand. Mit der Maus darüber erscheint die Kurzansicht, ein Klick öffnet sie.</p>
+    <p class="note">Im Ruhezustand bleibt nur eine schmale Leiste am oberen Bildschirmrand. Oben rechts hält sie Abstand zu den Fensterknöpfen. Mit der Maus darüber erscheint die Kurzansicht, ein Klick öffnet sie.</p>
   </section>
 
   <section>
