@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="public/icons/icon-192.png" width="72" height="72" alt="">
+<img src="docs/images/logo.png" width="72" height="72" alt="">
 
 # Study Hub
 
