@@ -204,9 +204,6 @@
   }
   h1 {
     font-family: var(--font-display);
-    font-size: 2rem;
-    font-weight: 700;
-    letter-spacing: -0.01em;
   }
   .date {
     margin-top: 6px;
@@ -424,9 +421,6 @@
     .today {
       gap: 28px;
       margin-top: 0;
-    }
-    h1 {
-      font-size: 1.75rem;
     }
     .quick-add {
       display: none;

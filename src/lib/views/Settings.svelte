@@ -341,30 +341,6 @@
     }
   }
 
-  /* ---------- Darstellung: presets ---------- */
-  const DESIGN_PRESETS = [
-    { id: 'standard', label: 'Standard', text: 'Hell, Blau, Zen', theme: 'light', accent: 'blue', layout: 'zen' },
-    { id: 'night', label: 'Nacht', text: 'Dunkel, Indigo, Zen', theme: 'dark', accent: 'indigo', layout: 'zen' },
-    { id: 'graphite', label: 'Graphit', text: 'System, Graphit, Klassisch', theme: 'system', accent: 'ink', layout: 'classic' },
-    { id: 'warm', label: 'Warm', text: 'Hell, Ocker, Klassisch', theme: 'light', accent: 'ochre', layout: 'classic' },
-  ];
-  $: activePreset = DESIGN_PRESETS.find((p) => p.theme === settings.theme && p.accent === (settings.accent || 'ink') && p.layout === $layoutPref.mode)?.id || null;
-
-  function applyPreset(preset) {
-    const before = { settings: { theme: settings.theme, accent: settings.accent }, layout: $layoutPref };
-    updateSettings({ theme: preset.theme, accent: preset.accent });
-    layoutPref.set({ mode: preset.layout });
-    toast(`Voreinstellung «${preset.label}»`, {
-      action: {
-        label: 'Rückgängig',
-        fn: () => {
-          updateSettings(before.settings);
-          layoutPref.set(before.layout);
-        },
-      },
-    });
-  }
-
   /* ---------- Übersicht ---------- */
   const THEME_LABELS = { light: 'Hell', dark: 'Dunkel', system: 'System' };
   $: backupDue = settings.changeCount >= 25;
@@ -804,15 +780,6 @@
       <h2 id="theme-title">Thema und Farbe</h2>
       <span class="hint">Hell, dunkel oder automatisch</span>
     </div>
-    <div class="preset-row" role="group" aria-label="Voreinstellungen">
-      {#each DESIGN_PRESETS as preset (preset.id)}
-        <button class="preset" class:active={activePreset === preset.id} type="button" aria-pressed={activePreset === preset.id} on:click={() => applyPreset(preset)}>
-          <span class="preset-swatch {preset.theme}" style:--swatch={accentOptions.find((a) => a.value === preset.accent)?.swatch} aria-hidden="true"><i></i></span>
-          <span class="preset-text"><strong>{preset.label}</strong><span>{preset.text}</span></span>
-        </button>
-      {/each}
-    </div>
-
     <figure class="live-preview {$layoutPref.mode}" aria-label="Vorschau mit der aktuellen Darstellung">
       <span class="lp2-side">
         <i class="lp2-brand"></i>
@@ -3199,73 +3166,8 @@
     color: var(--ink);
   }
 
-  /* Darstellung: presets and the live preview */
-  .preset-row {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-    gap: 8px;
-  }
-  .preset {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    min-width: 0;
-    padding: 8px 10px;
-    border: 1px solid var(--rule);
-    border-radius: 12px;
-    background: var(--surface);
-    color: inherit;
-    text-align: left;
-    cursor: pointer;
-    transition: border-color var(--motion-quick), background var(--motion-quick);
-  }
-  .preset:hover {
-    border-color: var(--rule-strong);
-  }
-  .preset.active {
-    border-color: var(--accent);
-    background: var(--accent-soft);
-  }
-  .preset-swatch {
-    position: relative;
-    width: 30px;
-    height: 30px;
-    flex: none;
-    overflow: hidden;
-    border-radius: 8px;
-    background: #f5f5f7;
-    box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.08);
-  }
-  .preset-swatch.dark {
-    background: #1c1c1e;
-  }
-  .preset-swatch.system {
-    background: linear-gradient(135deg, #f5f5f7 50%, #1c1c1e 50%);
-  }
-  .preset-swatch i {
-    position: absolute;
-    right: 5px;
-    bottom: 5px;
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
-    background: var(--swatch);
-  }
-  .preset-text {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-  }
-  .preset-text strong {
-    font-size: var(--text-sm);
-  }
-  .preset-text span {
-    overflow: hidden;
-    color: var(--ink-3);
-    font-size: var(--text-xs);
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
+  /* Darstellung: the live preview */
+
   .live-preview {
     position: relative;
     display: grid;

@@ -302,7 +302,7 @@
   .sheet-line b {
     flex: 1;
     padding: 4px 8px;
-    border-left: 3px solid var(--sys-orange);
+    border-left: 3px solid var(--ev-homework);
     border-radius: 4px;
     font-weight: 550;
   }

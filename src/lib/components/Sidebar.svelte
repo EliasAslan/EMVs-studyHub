@@ -87,12 +87,13 @@
   $: examCount = ($appState.exams || []).filter((e) => e.date && e.date >= today).length;
   $: noteCount = ($appState.notes || []).length;
 
-  // The four places used every day, as Reminders-style tiles.
+  // The four places used every day. Each glyph wears its kind's colour, the
+  // same one it has in the calendar and on Today (see --ev-* in app.css).
   $: places = [
-    { key: 'today', href: '#/', label: 'Heute', icon: 'today', color: 'var(--sys-blue)', count: dueNow, countLabel: 'fällig', active: name === 'today' },
-    { key: 'homework', href: '#/homework', label: 'Hausaufgaben', icon: 'homework', color: 'var(--sys-orange)', count: openCount, countLabel: 'offen', active: name === 'homework' },
-    { key: 'exams', href: '#/exams', label: 'Prüfungen', icon: 'exams', color: 'var(--sys-red)', count: examCount, countLabel: 'geplant', active: name === 'exams' },
-    { key: 'notes', href: '#/notes', label: 'Notizen', icon: 'notes', color: 'var(--sys-gray)', count: noteCount, countLabel: 'Notizen', active: name === 'notes' || name === 'note' },
+    { key: 'today', href: '#/', label: 'Heute', icon: 'today', color: 'var(--accent)', count: dueNow, countLabel: 'fällig', active: name === 'today' },
+    { key: 'homework', href: '#/homework', label: 'Hausaufgaben', icon: 'homework', color: 'var(--ev-homework)', count: openCount, countLabel: 'offen', active: name === 'homework' },
+    { key: 'exams', href: '#/exams', label: 'Prüfungen', icon: 'exams', color: 'var(--ev-exam)', count: examCount, countLabel: 'geplant', active: name === 'exams' },
+    { key: 'notes', href: '#/notes', label: 'Notizen', icon: 'notes', color: 'var(--ink-3)', count: noteCount, countLabel: 'Notizen', active: name === 'notes' || name === 'note' },
   ];
 
   // Opening a module from search/Today should bring its program into view.
@@ -706,9 +707,9 @@
     place-items: center;
     width: 22px;
     height: 22px;
-    border-radius: 50%;
-    background: var(--tile);
-    color: #fff;
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--tile) 13%, transparent);
+    color: var(--tile);
   }
   .tile-count {
     justify-self: end;
