@@ -190,6 +190,13 @@
     max-width: 1000px;
     margin: 8px auto 0;
   }
+  /* Large monitors: a little more room, so the page does not sit as a narrow
+     strip in the middle (lines stay short enough to read). */
+  @media (min-width: 1800px) {
+    .today {
+      max-width: 1180px;
+    }
+  }
 
   /* ---------- header ---------- */
   .page-head {
@@ -204,9 +211,6 @@
   }
   h1 {
     font-family: var(--font-display);
-    font-size: 2rem;
-    font-weight: 700;
-    letter-spacing: -0.01em;
   }
   .date {
     margin-top: 6px;
@@ -424,9 +428,6 @@
     .today {
       gap: 28px;
       margin-top: 0;
-    }
-    h1 {
-      font-size: 1.75rem;
     }
     .quick-add {
       display: none;

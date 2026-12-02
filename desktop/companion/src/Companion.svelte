@@ -13,8 +13,8 @@
    * resizes the window.
    *
    * Leaving: Esc, a click beside the expanded view or anywhere else goes back
-   * to the pill; 3 s without interaction (pointer away, nothing being typed,
-   * no dialog open) folds it into the notch.
+   * to the pill; with the pointer away, nothing typed and no dialog open, the
+   * pill folds into the notch after 3 s and the expanded view after 8 s.
    *
    * Data: Study Hub's own stores on files in the app's data folder, synced
    * with the user's account like any other device. No second source of truth.
@@ -22,7 +22,7 @@
   import { onMount } from 'svelte';
   import { fade } from 'svelte/transition';
   import { invoke, listen, isNative } from './native.js';
-  import { PREFS_KEY, normalizePrefs, windowPlacement, stageLayout, IDLE_MS, HOVER_OPEN_MS, dueReminders } from './logic.js';
+  import { PREFS_KEY, normalizePrefs, windowPlacement, stageLayout, IDLE_MS, EXPANDED_IDLE_MS, HOVER_OPEN_MS, dueReminders } from './logic.js';
   import { appState, getState, applyTheme, applyAccent, flush, logFocusMinutes } from '../../../src/lib/stores/app.js';
   import { initPomodoro, setFocusLogHandler, setNotifier, subscribePomodoro, STATUS } from '../../../src/lib/services/pomodoroEngine.js';
   import { progressPct } from '../../../src/lib/services/pomodoro.js';
@@ -142,7 +142,7 @@
       if ((mode !== 'pill' && mode !== 'expanded') || hover) return;
       if (busy()) armIdle();
       else setMode('notch');
-    }, IDLE_MS);
+    }, mode === 'expanded' ? EXPANDED_IDLE_MS : IDLE_MS);
   }
 
   function onHover(inside) {
@@ -160,7 +160,7 @@
     }
   }
 
-  /** Any interaction with the companion restarts the 3 s. */
+  /** Any interaction with the companion restarts the wait. */
   function activity() {
     if (mode === 'pill' || mode === 'expanded') armIdle();
   }
@@ -462,9 +462,6 @@
     box-shadow:
       inset 0 0 0 1px var(--c-notch-edge),
       0 1px 3px rgb(0 0 0 / 0.3);
-  }
-  .edge-bottom.state-notch .shape {
-    border-radius: 4px 4px 0 0;
   }
   .layer {
     position: absolute;

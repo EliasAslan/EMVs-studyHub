@@ -628,8 +628,6 @@
     gap: var(--space-4);
   }
   h1 {
-    font-size: clamp(1.9rem, 3.4vw, 2.4rem);
-    letter-spacing: -0.01em;
   }
   .sub {
     margin-top: 2px;
@@ -814,32 +812,29 @@
     flex-wrap: wrap;
     gap: var(--space-2);
   }
+  /* One height and one shape for the selects and the chips beside them. */
+  .filters .select,
+  .filters .chip {
+    min-height: 36px;
+    border-radius: var(--radius-pill);
+  }
   .filters .select {
     width: auto;
     min-width: 150px;
+    font-size: var(--text-sm);
   }
-  /* Phones: the filters stay one row that scrolls sideways. */
+  /* Phones: two even rows, everything visible (no hidden sideways scroll). */
   @media (max-width: 560px) {
-    .filters {
-      flex-wrap: nowrap;
-      align-items: center;
-      margin: 0 calc(-1 * var(--space-4));
-      padding: 2px var(--space-4);
-      overflow-x: auto;
-      scrollbar-width: none;
-    }
-    .filters::-webkit-scrollbar {
-      display: none;
-    }
     .filters .select {
-      flex: none;
+      flex: 1 1 40%;
       min-width: 0;
-      min-height: 38px;
-      font-size: var(--text-sm);
     }
     .filters .chip {
-      flex: none;
-      white-space: nowrap;
+      flex: 1 1 auto;
+      justify-content: center;
+    }
+    .filters .select-toggle {
+      flex: 0 0 auto;
     }
   }
   .groups {

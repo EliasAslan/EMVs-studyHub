@@ -569,6 +569,21 @@
     font-size: clamp(4rem, 14vw, 7.5rem);
     letter-spacing: -0.03em;
   }
+  /* Digits had no sense of progress: a hairline under them fills up. */
+  .theme-digits .ring-wrap::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    bottom: -6px;
+    width: min(260px, 70%);
+    height: 3px;
+    border-radius: 2px;
+    background: linear-gradient(to right, var(--accent) var(--fill, 0%), var(--surface-2) var(--fill, 0%));
+    transform: translateX(-50%);
+  }
+  .theme-digits.is-break .ring-wrap::after {
+    background: linear-gradient(to right, var(--ok) var(--fill, 0%), var(--surface-2) var(--fill, 0%));
+  }
   .theme-calm {
     position: relative;
     overflow: hidden;
@@ -580,11 +595,12 @@
     inset: auto 0 0 0;
     height: var(--fill, 0%);
     z-index: -1;
-    background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 8%, transparent), color-mix(in srgb, var(--accent) 20%, transparent));
+    /* A flat tint rising with the time, no gradient. */
+    background: color-mix(in srgb, var(--accent) 11%, transparent);
     transition: height 1s linear;
   }
   .theme-calm.is-break::before {
-    background: linear-gradient(180deg, color-mix(in srgb, var(--ok) 8%, transparent), color-mix(in srgb, var(--ok) 20%, transparent));
+    background: color-mix(in srgb, var(--ok) 11%, transparent);
   }
   .theme-calm .clock {
     font-size: clamp(3.5rem, 12vw, 6.5rem);
@@ -611,6 +627,9 @@
 
   .focus-intro { margin-top:var(--space-2); max-width:52ch; color:var(--ink-2); font-size:var(--text-sm); }
   .focus-toggle { flex:none; }
+  /* Phone: the title and an icon-sized Vollbild button share one line. */
+  :global([data-phone]) .focus-intro { display:none; }
+  :global([data-phone]) .focus-head { flex-direction:row; align-items:center; }
   .focus-mode .focus-head, .focus-mode .prefs, .focus-mode :global(.pomodoro-stats) { display:none; }
   .focus-mode {
     position:fixed; inset:0; z-index:1000; width:100vw; height:100dvh; max-width:none;
@@ -649,9 +668,6 @@
 
   h1 {
     font-family: var(--font-display);
-    font-size: clamp(1.8rem, 4vw, 2.4rem);
-    font-weight: 650;
-    letter-spacing: -0.01em;
   }
   .timer-card {
     position: relative;
@@ -659,7 +675,7 @@
     flex-direction: column;
     align-items: center;
     gap: var(--space-4);
-    padding: clamp(var(--space-5), 6vw, var(--space-7));
+    padding: clamp(var(--space-5), 4vw, var(--space-6));
     border: 1px solid var(--rule);
     border-radius: var(--radius-3);
     background: var(--surface);
@@ -739,9 +755,11 @@
     background: var(--accent-soft);
     color: var(--accent-strong);
   }
+  /* The ring gives way on short screens, so the start button stays in view
+     on a 768 px laptop without scrolling. */
   .ring-wrap {
     position: relative;
-    width: min(320px, 78vw);
+    width: min(78vw, clamp(200px, 100dvh - 480px, 320px));
     aspect-ratio: 1;
   }
   .ring {
@@ -778,8 +796,11 @@
     line-height: 1;
   }
   .clock-label {
-    font-size: 10px;
+    margin-top: 6px;
+    font-size: 11px;
     font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
     color: var(--ink-3);
   }
   .duration {
@@ -859,7 +880,7 @@
   }
   .timer-context { max-width:48ch; text-align:center; }
   .timer-context p { color:var(--ink-2); font-size:var(--text-sm); }
-  .remaining-label { display:inline-block; margin-top:var(--space-1); color:var(--ink-3); font-family:var(--font-mono); font-size:10px; }
+  .remaining-label { display:inline-block; margin-top:var(--space-1); color:var(--ink-3); font-size:var(--text-xs); font-variant-numeric:tabular-nums; }
 
   .prefs {
     padding: var(--space-5);
@@ -951,11 +972,6 @@
     .focus-head { align-items:flex-start; flex-direction:column; }
     .timer-card { padding:var(--space-4); }
     .breaks { flex-wrap:wrap; justify-content:center; }
-  }
-  @media (min-width: 700px) {
-    .ring-wrap {
-      width: 320px;
-    }
   }
   @media (max-height: 620px) {
     .focus-mode {

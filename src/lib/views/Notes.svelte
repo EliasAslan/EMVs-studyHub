@@ -287,8 +287,6 @@
     flex: none;
   }
   h1 {
-    font-size: clamp(1.9rem, 4vw, 2.4rem);
-    letter-spacing: -0.01em;
   }
   .wide h1 {
     font-size: 1.75rem;

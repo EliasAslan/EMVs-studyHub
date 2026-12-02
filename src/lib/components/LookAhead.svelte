@@ -161,10 +161,10 @@
     border-radius: 50%;
   }
   .marks .hw {
-    background: var(--sys-orange);
+    background: var(--ev-homework);
   }
   .marks .exam {
-    background: var(--sys-red);
+    background: var(--ev-exam);
   }
   .free {
     color: var(--ink-3);

@@ -485,8 +485,6 @@
     gap: var(--space-4);
   }
   h1 {
-    font-size: clamp(1.9rem, 4vw, 2.4rem);
-    letter-spacing: -0.01em;
   }
   .head-meta {
     display: flex;
