@@ -569,6 +569,21 @@
     font-size: clamp(4rem, 14vw, 7.5rem);
     letter-spacing: -0.03em;
   }
+  /* Digits had no sense of progress: a hairline under them fills up. */
+  .theme-digits .ring-wrap::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    bottom: -6px;
+    width: min(260px, 70%);
+    height: 3px;
+    border-radius: 2px;
+    background: linear-gradient(to right, var(--accent) var(--fill, 0%), var(--surface-2) var(--fill, 0%));
+    transform: translateX(-50%);
+  }
+  .theme-digits.is-break .ring-wrap::after {
+    background: linear-gradient(to right, var(--ok) var(--fill, 0%), var(--surface-2) var(--fill, 0%));
+  }
   .theme-calm {
     position: relative;
     overflow: hidden;
@@ -580,11 +595,12 @@
     inset: auto 0 0 0;
     height: var(--fill, 0%);
     z-index: -1;
-    background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 8%, transparent), color-mix(in srgb, var(--accent) 20%, transparent));
+    /* A flat tint rising with the time, no gradient. */
+    background: color-mix(in srgb, var(--accent) 11%, transparent);
     transition: height 1s linear;
   }
   .theme-calm.is-break::before {
-    background: linear-gradient(180deg, color-mix(in srgb, var(--ok) 8%, transparent), color-mix(in srgb, var(--ok) 20%, transparent));
+    background: color-mix(in srgb, var(--ok) 11%, transparent);
   }
   .theme-calm .clock {
     font-size: clamp(3.5rem, 12vw, 6.5rem);
@@ -864,7 +880,7 @@
   }
   .timer-context { max-width:48ch; text-align:center; }
   .timer-context p { color:var(--ink-2); font-size:var(--text-sm); }
-  .remaining-label { display:inline-block; margin-top:var(--space-1); color:var(--ink-3); font-family:var(--font-mono); font-size:10px; }
+  .remaining-label { display:inline-block; margin-top:var(--space-1); color:var(--ink-3); font-size:var(--text-xs); font-variant-numeric:tabular-nums; }
 
   .prefs {
     padding: var(--space-5);

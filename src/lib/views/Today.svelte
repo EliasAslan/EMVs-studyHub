@@ -190,6 +190,13 @@
     max-width: 1000px;
     margin: 8px auto 0;
   }
+  /* Large monitors: a little more room, so the page does not sit as a narrow
+     strip in the middle (lines stay short enough to read). */
+  @media (min-width: 1800px) {
+    .today {
+      max-width: 1180px;
+    }
+  }
 
   /* ---------- header ---------- */
   .page-head {
