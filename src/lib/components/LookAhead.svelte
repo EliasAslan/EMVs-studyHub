@@ -70,9 +70,10 @@
   <nav class="days" aria-label="Die nächsten sieben Tage">
     {#each ahead.week as day (day.key)}
       {@const tight = day.neededMinutes > day.freeMinutes + day.plannedMinutes && !day.freeDay}
-      <a class="day" class:tight class:off={!!day.freeDay} href={'#/calendar?date=' + day.key} title={dayLabel(day)} aria-label={dayLabel(day)}>
+      <a class="day" class:tight class:off={!!day.freeDay} href={'#/calendar?date=' + day.key} title={dayLabel(day)}>
         <span class="wd">{day.weekday}</span>
         <span class="dn">{day.day}</span>
+        <span class="sr-only">, {dayLabel(day).split(': ')[1]}</span>
         <span class="marks" aria-hidden="true">
           {#if day.exams}<i class="exam"></i>{/if}
           {#each Array(Math.min(day.due, 3)) as _}<i class="hw"></i>{/each}

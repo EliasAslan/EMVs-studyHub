@@ -1,0 +1,68 @@
+# Study Hub — desktop app (Windows)
+
+A small always-on-top window around Study Hub's own code, built with [Tauri 2](https://tauri.app).
+It replaces the Seelen UI widget and needs nothing besides Windows 10/11.
+
+- **Island** — one line about now: the running round (with a ring and pause), a session now or in
+  the next 15 minutes, the lesson now, or the next action. Drag it by the dots on the right.
+- **Overview** — the day: *Jetzt* with its reasons, Tagesablauf, what is due in three days,
+  one-line capture. A click elsewhere folds it back.
+- **Panel** — timer with task picker and checklist, the day and the days ahead, all open
+  homework, settings.
+
+It is **one more device of your Study Hub account**, not a separate app with its own data: it
+signs in once, keeps a local copy as files, and syncs with the same merge rules as the website.
+
+## How it is built
+
+| Part | Where | What |
+| --- | --- | --- |
+| Page | `src/` | Svelte. Imports `../../../src/lib/**` (stores, planning, timer engine, Heute rules, components). |
+| Storage | `src/fileStorage.js` | Study Hub's storage adapter on JSON files via the shell; read once at start, written shortly after each change. |
+| Shell bridge | `src/native.js` | `invoke` / `listen`; a stand-in in a normal browser for development and tests. |
+| Rules | `src/logic.js` | Window sizes and placement, island content, reminders, version compare. Tested in `tests/companion.test.js`. |
+| Shell | `src-tauri/src/lib.rs` | Files (atomic write + `.bak`), window size/position/layer, tray, autostart, notifications, opening links, updates. |
+
+The page is built with the root project's Vite (`npm run companion:build` in the repo root,
+output in `dist/`); `tauri.conf.json` runs that before bundling.
+
+## Develop
+
+```bash
+# repo root: the page in a browser, with a stand-in shell (port 5174)
+npm run companion:dev
+
+# the real app (needs Rust stable and the MSVC build tools)
+cd desktop/companion
+npm install
+npx tauri dev
+```
+
+In the browser stand-in, data lives in `localStorage` under `companion-preview:` (never the
+website's keys), and window geometry, notifications and opened links are recorded on
+`window.__companionPreview` for tests (`e2e/v2-4-features.test.ts`).
+
+## Release
+
+1. Raise the version in `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml` and `package.json`.
+2. Tag `companion-vX.Y.Z` and push the tag. The workflow `.github/workflows/companion.yml` builds
+   the NSIS installer and publishes a GitHub release; the website's `#/desktop` page offers it.
+
+Optional in-app updates: generate a key with `npx tauri signer generate`, add the private key and
+its password as repository secrets `TAURI_SIGNING_PRIVATE_KEY` and
+`TAURI_SIGNING_PRIVATE_KEY_PASSWORD`, and the public key as repository variable
+`TAURI_UPDATER_PUBKEY`. Without them the app checks GitHub and links to the new installer.
+
+## One server setting
+
+Neon Auth accepts sign-ins only from known origins. The app's page runs on
+`https://tauri.localhost`; add it to the allowed domains of the Neon Auth project. Until then the
+app shows that sign-in from the desktop app is not enabled.
+
+## Data and recovery
+
+- Files: `%APPDATA%\app.studyhub.companion\data\*.json` (*Einstellungen → Daten → Ordner öffnen*).
+- Each write goes to a temporary file first, the previous version is kept as `.bak`; an unreadable
+  file is replaced by its backup at start (the app says so).
+- Before a sync changes local content, a restore point is saved (as in the browser).
+- Uninstalling keeps the data folder.

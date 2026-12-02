@@ -25,17 +25,44 @@
 
   $: active = moreOpen ? 'more' : PLACES.find((p) => p.routes.includes($route.name))?.id || 'more';
 
+  /** Text fields bring up the on-screen keyboard; checkboxes and buttons do not. */
+  function isTyping(el) {
+    if (!(el instanceof HTMLElement)) return false;
+    if (el.isContentEditable || el.tagName === 'TEXTAREA') return true;
+    return el.tagName === 'INPUT' && !['checkbox', 'radio', 'button', 'submit', 'range', 'color', 'file'].includes(el.type);
+  }
+
   onMount(() => {
     const vv = window.visualViewport;
+    let typing = false;
+    let squeezed = false;
+    const update = () => (keyboard = typing || squeezed);
+    // iOS shrinks only the visual viewport; Android shrinks the window too,
+    // so a focused text field is the reliable sign on both.
     const check = () => {
-      // A much shorter visual viewport means the keyboard is up.
-      keyboard = !!vv && window.innerHeight - vv.height > 150;
+      squeezed = !!vv && window.innerHeight - vv.height > 150;
+      update();
     };
+    const onFocus = (event) => {
+      typing = isTyping(event.target);
+      update();
+    };
+    const onBlur = () => {
+      typing = false;
+      setTimeout(() => {
+        typing = isTyping(document.activeElement);
+        update();
+      }, 0);
+    };
+    document.addEventListener('focusin', onFocus);
+    document.addEventListener('focusout', onBlur);
     vv?.addEventListener('resize', check);
     const stop = subscribePomodoro(({ state }) => {
       timerRunning = !!state && state.status === STATUS.running;
     });
     return () => {
+      document.removeEventListener('focusin', onFocus);
+      document.removeEventListener('focusout', onBlur);
       vv?.removeEventListener('resize', check);
       stop();
     };

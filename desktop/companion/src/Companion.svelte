@@ -183,7 +183,7 @@
 
 <svelte:window on:keydown={onKey} on:blur={onBlur} />
 
-<div class="window {mode}">
+<div class="window mode-{mode}">
   {#if mode === 'island'}
     <Island {linked} onExpand={() => setMode('overview')} />
   {:else if mode === 'overview'}

@@ -55,8 +55,12 @@
       }, 0);
     }
     pushed = false;
-    opener?.focus?.();
+    // Back to the opener, unless an action of the sheet opened a dialog that took focus.
+    const back = opener;
     opener = null;
+    setTimeout(() => {
+      if (!document.activeElement || document.activeElement === document.body) back?.focus?.();
+    }, 0);
   }
 
   function onPop() {

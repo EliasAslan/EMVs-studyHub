@@ -25,7 +25,7 @@ test.describe('Study Hub v2 — Core Flows', () => {
     });
     await page.goto(BASE_URL);
     await expect(page).toHaveTitle(/Study Hub/);
-    await expect(page.locator('#hero-title')).toBeVisible();
+    await expect(page.locator('#now-title')).toBeVisible();
     await expect(page.locator('#checklist-title')).toBeVisible();
   });
 
@@ -61,7 +61,9 @@ test.describe('Study Hub v2 — Core Flows', () => {
     await page.getByPlaceholder('Kurz und klar').fill('SQL Joins');
     await page.getByPlaceholder('Was möchtest du festhalten?').fill('INNER JOIN verbindet Tabellen.');
     await page.getByRole('button', { name: 'Speichern' }).click();
-    await expect(page.locator('text=SQL Joins')).toBeVisible();
+    // Heute no longer repeats recent notes; the note is in Notizen.
+    await page.goto(`${BASE_URL}/#/notes`);
+    await expect(page.locator('text=SQL Joins').first()).toBeVisible();
   });
 
   test('Create homework from the homework view', async ({ page }) => {
