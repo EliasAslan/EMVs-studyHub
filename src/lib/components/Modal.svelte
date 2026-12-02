@@ -1,6 +1,7 @@
 <script>
-  import { createEventDispatcher } from 'svelte';
+  import { createEventDispatcher, onDestroy } from 'svelte';
   import Icon from './Icon.svelte';
+  import { openBackLayer } from '../actions/backLayer.js';
   export let open = false;
   export let title = '';
   export let wide = false;
@@ -9,6 +10,14 @@
   let dialog;
   let previousFocus = null;
   let previousOverflow = null;
+  /** The system back button closes the dialog instead of leaving the page. */
+  let releaseBack = null;
+
+  onDestroy(() => {
+    releaseBack?.();
+    releaseBack = null;
+    if (previousOverflow !== null && typeof document !== 'undefined') document.body.style.overflow = previousOverflow;
+  });
 
   function onKeydown(event) {
     if (event.key === 'Escape') {
@@ -38,18 +47,6 @@
     }
   }
 
-  function onOpen() {
-    previousFocus = document.activeElement;
-    previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-  }
-
-  function onClose() {
-    if (previousFocus) previousFocus.focus?.();
-    if (previousOverflow !== null) document.body.style.overflow = previousOverflow;
-    previousFocus = null;
-    previousOverflow = null;
-  }
 
   export function close() {
     dispatch('close');
@@ -59,6 +56,10 @@
     previousFocus = document.activeElement;
     previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
+    releaseBack = openBackLayer(() => {
+      releaseBack = null;
+      close();
+    });
     queueMicrotask(() => {
       const target = dialog.querySelector('[data-autofocus]') || dialog.querySelector('button, input, textarea, select, a[href]');
       target?.focus?.();
@@ -74,6 +75,8 @@
   }
 
   $: if (!open && previousFocus) {
+    releaseBack?.();
+    releaseBack = null;
     restoreFocus(previousFocus);
     if (previousOverflow !== null) document.body.style.overflow = previousOverflow;
     previousFocus = null;

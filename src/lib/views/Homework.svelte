@@ -82,6 +82,7 @@
   const GROUP_ORDER = [
     { key: 'overdue', label: 'Überfällig' },
     { key: 'today', label: 'Heute' },
+    { key: 'tomorrow', label: 'Morgen' },
     { key: 'week', label: 'Diese Woche' },
     { key: 'later', label: 'Später' },
     { key: 'none', label: 'Ohne Datum' },
@@ -93,15 +94,91 @@
     if (days === null) return 'none';
     if (days < 0) return 'overdue';
     if (days === 0) return 'today';
+    if (days === 1) return 'tomorrow';
     if (days <= 7) return 'week';
     return 'later';
   }
 
   function groupOpen(items, now) {
-    return GROUP_ORDER.map((group) => ({
-      ...group,
-      items: items.filter((hw) => groupKey(hw, now) === group.key),
-    })).filter((group) => group.items.length);
+    return GROUP_ORDER.map((group) => {
+      const list = items.filter((hw) => groupKey(hw, now) === group.key);
+      return { ...group, items: list, minutes: list.reduce((sum, hw) => sum + (Number(hw.estimateMinutes) || 0), 0) };
+    }).filter((group) => group.items.length);
+  }
+
+  /* ---------- selection (bulk actions) ---------- */
+  let selecting = false;
+  let selectedIds = new Set();
+  $: selectedItems = open.filter((hw) => selectedIds.has(hw.id));
+
+  function startSelecting() {
+    selecting = true;
+    selectedIds = new Set();
+  }
+
+  function stopSelecting() {
+    selecting = false;
+    selectedIds = new Set();
+  }
+
+  function toggleSelected(hw) {
+    const next = new Set(selectedIds);
+    if (next.has(hw.id)) next.delete(hw.id);
+    else next.add(hw.id);
+    selectedIds = next;
+  }
+
+  function selectGroup(group) {
+    const all = group.items.every((hw) => selectedIds.has(hw.id));
+    const next = new Set(selectedIds);
+    for (const hw of group.items) {
+      if (all) next.delete(hw.id);
+      else next.add(hw.id);
+    }
+    selectedIds = next;
+  }
+
+  function plural(n) {
+    return n === 1 ? '1 Hausaufgabe' : `${n} Hausaufgaben`;
+  }
+
+  function bulkDone() {
+    const ids = selectedItems.map((hw) => hw.id);
+    if (!ids.length) return;
+    ids.forEach((id) => toggleHomework(id));
+    stopSelecting();
+    toast(`${plural(ids.length)} erledigt`, { action: { label: 'Rückgängig', fn: () => ids.forEach((id) => toggleHomework(id)) } });
+  }
+
+  function bulkMove(days) {
+    const before = selectedItems.map((hw) => ({ id: hw.id, dueDate: hw.dueDate }));
+    if (!before.length) return;
+    const target = addDays(todayKey(), days);
+    before.forEach(({ id }) => updateHomework(id, { dueDate: target }));
+    stopSelecting();
+    toast(`${plural(before.length)} auf ${days === 0 ? 'heute' : 'morgen'} gelegt`, {
+      action: { label: 'Rückgängig', fn: () => before.forEach(({ id, dueDate: d }) => updateHomework(id, { dueDate: d })) },
+    });
+  }
+
+  function bulkDelete() {
+    const snapshots = selectedItems.map((hw) => ({ ...hw }));
+    if (!snapshots.length) return;
+    snapshots.forEach((hw) => deleteHomework(hw.id));
+    stopSelecting();
+    toast(`${plural(snapshots.length)} gelöscht`, {
+      action: { label: 'Rückgängig', fn: () => snapshots.forEach((hw) => restoreEntity('homework', hw)) },
+    });
+  }
+
+  /** Overdue work, moved to today in one go (the most common clean-up). */
+  function overdueToToday(group) {
+    const before = group.items.map((hw) => ({ id: hw.id, dueDate: hw.dueDate }));
+    const today = todayKey();
+    before.forEach(({ id }) => updateHomework(id, { dueDate: today }));
+    toast(`${plural(before.length)} auf heute gelegt`, {
+      action: { label: 'Rückgängig', fn: () => before.forEach(({ id, dueDate: d }) => updateHomework(id, { dueDate: d })) },
+    });
   }
 
   /** Tomorrow, or the next weekday when tomorrow is a weekend. */
@@ -325,6 +402,11 @@
         Filter zurücksetzen ({activeFilterCount})
       </button>
     {/if}
+    {#if open.length > 1}
+      <button class="chip select-toggle" type="button" aria-pressed={selecting} on:click={() => (selecting ? stopSelecting() : startSelecting())}>
+        {selecting ? 'Fertig' : 'Auswählen'}
+      </button>
+    {/if}
   </div>
 
   {#if open.length}
@@ -339,11 +421,29 @@
             >
               {group.label}
             </h2>
-            <span class="group-count mono">{group.items.length}</span>
+            <span class="group-count mono">
+              {group.items.length}{#if group.minutes}<span class="group-time">{` · ≈ ${formatMinutes(group.minutes)}`}</span>{/if}
+            </span>
+            {#if selecting}
+              <button class="group-act" type="button" on:click={() => selectGroup(group)}>
+                {group.items.every((hw) => selectedIds.has(hw.id)) ? 'Keine' : 'Alle'}
+              </button>
+            {:else if group.key === 'overdue'}
+              <button class="group-act" type="button" on:click={() => overdueToToday(group)}>Auf heute legen</button>
+            {/if}
           </div>
           <div class="list card">
             {#each group.items as hw (hw.id)}
-              <HomeworkRow {hw} now={dayNow} on:toggle={(e) => toggle(e.detail)} on:edit={(e) => startEdit(e.detail)} on:delete={(e) => remove(e.detail)} />
+              <HomeworkRow
+                {hw}
+                now={dayNow}
+                {selecting}
+                selected={selectedIds.has(hw.id)}
+                on:select={(e) => toggleSelected(e.detail)}
+                on:toggle={(e) => toggle(e.detail)}
+                on:edit={(e) => startEdit(e.detail)}
+                on:delete={(e) => remove(e.detail)}
+              />
             {/each}
           </div>
         </section>
@@ -363,6 +463,19 @@
       actionLabel="Hausaufgabe erfassen"
       action={() => document.querySelector('.title-input')?.focus()}
     />
+  {/if}
+
+  {#if selecting}
+    <div class="bulk-bar" role="toolbar" aria-label="Auswahl">
+      <span class="bulk-count" aria-live="polite">{selectedItems.length ? `${selectedItems.length} ausgewählt` : 'Nichts ausgewählt'}</span>
+      <div class="bulk-actions">
+        <button class="btn btn-sm btn-primary" type="button" disabled={!selectedItems.length} on:click={bulkDone}><Icon name="check" size={15} />Erledigt</button>
+        <button class="btn btn-sm" type="button" disabled={!selectedItems.length} on:click={() => bulkMove(0)}>Heute</button>
+        <button class="btn btn-sm" type="button" disabled={!selectedItems.length} on:click={() => bulkMove(1)}>Morgen</button>
+        <button class="btn btn-sm bulk-delete" type="button" disabled={!selectedItems.length} on:click={bulkDelete} aria-label="Ausgewählte löschen" title="Löschen"><Icon name="trash" size={15} /></button>
+      </div>
+      <button class="bulk-close" type="button" on:click={stopSelecting} aria-label="Auswahl beenden" title="Auswahl beenden"><Icon name="x" size={16} /></button>
+    </div>
   {/if}
 
   {#if $filters.showDone}
@@ -705,6 +818,30 @@
     width: auto;
     min-width: 150px;
   }
+  /* Phones: the filters stay one row that scrolls sideways. */
+  @media (max-width: 560px) {
+    .filters {
+      flex-wrap: nowrap;
+      align-items: center;
+      margin: 0 calc(-1 * var(--space-4));
+      padding: 2px var(--space-4);
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .filters::-webkit-scrollbar {
+      display: none;
+    }
+    .filters .select {
+      flex: none;
+      min-width: 0;
+      min-height: 38px;
+      font-size: var(--text-sm);
+    }
+    .filters .chip {
+      flex: none;
+      white-space: nowrap;
+    }
+  }
   .groups {
     display: flex;
     flex-direction: column;
@@ -712,23 +849,117 @@
   }
   .group-head {
     display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: var(--space-3);
-    margin-bottom: var(--space-2);
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 28px;
+    margin-bottom: var(--space-1);
     padding: 0 var(--space-1);
   }
   .group-label {
-    font-size: var(--text-xs);
+    font-size: var(--text-sm);
     font-weight: 650;
-    color: var(--ink-2);
+    color: var(--ink);
   }
   .group-label.urgent {
     color: var(--warn);
   }
   .group-count {
     color: var(--ink-3);
-    font-size: 10px;
+    font-size: var(--text-xs);
+  }
+  .group-act {
+    margin-left: auto;
+    padding: 4px 8px;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: var(--accent-strong);
+    font: inherit;
+    font-size: var(--text-xs);
+    font-weight: 600;
+  }
+  .group-act:hover {
+    background: var(--surface-2);
+  }
+  .select-toggle {
+    margin-left: auto;
+  }
+  /* Bulk actions: a bar that stays at the bottom while selecting. */
+  .bulk-bar {
+    position: sticky;
+    bottom: calc(var(--tabbar-h, 0px) + 16px + env(safe-area-inset-bottom, 0px));
+    z-index: 20;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px 12px;
+    padding: 8px 8px 8px 16px;
+    border: 1px solid var(--rule);
+    border-radius: 16px;
+    background: var(--surface);
+    box-shadow: var(--shadow-3);
+    animation: bulk-in 180ms var(--ease-out);
+  }
+  :global(:root[data-phone]) .bulk-bar {
+    bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+  }
+  .bulk-count {
+    font-size: var(--text-sm);
+    font-weight: 600;
+  }
+  .bulk-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 6px;
+  }
+  .bulk-close {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border: 0;
+    border-radius: 10px;
+    background: none;
+    color: var(--ink-3);
+  }
+  .bulk-close:hover {
+    background: var(--surface-2);
+    color: var(--ink);
+  }
+  @media (max-width: 560px) {
+    .bulk-bar {
+      grid-template-columns: minmax(0, 1fr) auto;
+      padding: 8px 6px 8px 14px;
+    }
+    .bulk-actions {
+      grid-column: 1 / -1;
+      grid-row: 2;
+    }
+    .bulk-actions .btn {
+      flex: 1;
+      justify-content: center;
+    }
+    .bulk-actions .bulk-delete {
+      flex: none;
+    }
+  }
+  .bulk-actions .btn {
+    gap: 6px;
+  }
+  .bulk-delete:not(:disabled):hover {
+    border-color: var(--danger);
+    color: var(--danger);
+  }
+  @keyframes bulk-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .bulk-bar {
+      animation: none;
+    }
   }
   .list {
     overflow: hidden;

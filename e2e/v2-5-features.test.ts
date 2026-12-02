@@ -1,0 +1,175 @@
+/**
+ * Study Hub 2.5: phone mode fixes (settings, search, back button), the
+ * calendar's day view and one look per kind of entry, homework rows with one
+ * visible action, groups and bulk actions.
+ */
+import { test, expect, type Page } from '@playwright/test';
+
+const BASE_URL = 'http://127.0.0.1:5173';
+
+async function seed(page: Page) {
+  await page.addInitScript(() => {
+    if (sessionStorage.getItem('seeded')) return;
+    sessionStorage.setItem('seeded', '1');
+    const day = (offset: number) => {
+      const d = new Date();
+      d.setDate(d.getDate() + offset);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    };
+    const hw = (id: string, title: string, due: string, more = {}) => ({ id, title, moduleId: 'm-math', topicId: null, dueDate: due, done: false, recurrence: null, createdAt: 1, ...more });
+    localStorage.setItem(
+      'studyhub_v1',
+      JSON.stringify({
+        schemaVersion: 1,
+        modules: [{ id: 'm-math', code: 'MAT', title: 'Mathematik', programId: 'program-emvs', accent: '#2563eb' }],
+        homework: [
+          hw('hw-late', 'Erörterung Entwurf', day(-1), { estimateMinutes: 60 }),
+          hw('hw-soon', 'Aufgaben S. 84', day(1), { estimateMinutes: 45 }),
+          hw('hw-big', 'Formular bauen', day(4), { estimateMinutes: 90 }),
+        ],
+        exams: [{ id: 'ex-1', moduleId: 'm-math', title: 'Funktionen', date: day(1) }],
+        lessons: [],
+        sessions: [],
+      }),
+    );
+  });
+}
+
+const stored = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('studyhub_v1') || '{}'));
+
+test.describe('Phone mode', () => {
+  test.use({ viewport: { width: 360, height: 760 }, hasTouch: true, isMobile: true });
+
+  test('settings: the overview is the menu, every area a page with a way back', async ({ page }) => {
+    await seed(page);
+    await page.goto(`${BASE_URL}/#/settings`);
+    await expect(page.getByRole('heading', { level: 1, name: 'Einstellungen' })).toBeVisible();
+    // No clipped row of category chips on the phone.
+    await expect(page.getByRole('navigation', { name: 'Einstellungsbereiche' })).toHaveCount(0);
+    await page.locator('.status-text', { hasText: 'Darstellung' }).click();
+    await expect(page).toHaveURL(/#\/settings\/appearance/);
+    await expect(page.getByRole('heading', { level: 1, name: 'Darstellung' })).toBeVisible();
+    await page.getByRole('link', { name: 'Einstellungen' }).click();
+    await expect(page).toHaveURL(/#\/settings$/);
+    // The old widget entry points to the desktop app now.
+    await expect(page.locator('.status-text', { hasText: 'Desktop-App' })).toBeVisible();
+    await expect(page.getByText('Seelen-Widget')).toHaveCount(0);
+  });
+
+  test('search: one tap from every page, at the top, back closes it', async ({ page }) => {
+    await seed(page);
+    await page.goto(`${BASE_URL}/#/settings`);
+    await page.getByRole('button', { name: 'Suchen' }).click();
+    const search = page.getByRole('dialog', { name: 'Befehlspalette' });
+    await expect(search).toBeVisible();
+    const box = (await search.boundingBox())!;
+    expect(box.y).toBeLessThan(40);
+    await page.keyboard.type('Mathe');
+    await expect(search.getByRole('option', { name: /Mathematik/ }).first()).toBeVisible();
+    await page.goBack();
+    await expect(search).toHaveCount(0);
+    await expect(page).toHaveURL(/#\/settings$/);
+    // "Abbrechen" closes it too.
+    await page.getByRole('button', { name: 'Suchen' }).click();
+    await page.getByRole('button', { name: 'Abbrechen' }).click();
+    await expect(page.getByRole('dialog', { name: 'Befehlspalette' })).toHaveCount(0);
+  });
+
+  test('calendar opens on the day, with the week as a strip', async ({ page }) => {
+    await seed(page);
+    await page.goto(`${BASE_URL}/#/calendar`);
+    await expect(page.getByRole('button', { name: 'Tag', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    const strip = page.getByRole('group', { name: 'Tag der Woche wählen' });
+    await expect(strip.getByRole('button')).toHaveCount(7);
+    const title = page.locator('.cal-nav h2');
+    const before = await title.textContent();
+    await page.getByRole('button', { name: 'Nächster Tag' }).click();
+    await expect(title).not.toHaveText(before || '');
+    await page.getByRole('button', { name: 'Heute', exact: true }).click();
+    await expect(title).toContainText('heute');
+  });
+});
+
+test.describe('Dialogs', () => {
+  test('the browser back button closes a dialog instead of leaving the page', async ({ page }) => {
+    await seed(page);
+    await page.goto(`${BASE_URL}/#/calendar?view=week`);
+    await page.getByRole('button', { name: 'Eintrag erfassen' }).click();
+    await page.getByRole('menuitem', { name: 'Hausaufgabe' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Neue Hausaufgabe' });
+    await expect(dialog).toBeVisible();
+    await page.goBack();
+    await expect(dialog).toHaveCount(0);
+    await expect(page).toHaveURL(/#\/calendar/);
+  });
+});
+
+test.describe('Calendar', () => {
+  test('day view, and every kind of entry has its own look and label', async ({ page }) => {
+    await seed(page);
+    await page.goto(`${BASE_URL}/#/calendar?view=week`);
+    const legend = page.getByRole('list', { name: 'Legende' });
+    for (const label of ['Lektion', 'Prüfung', 'Hausaufgabe fällig', 'Lernzeit']) await expect(legend).toContainText(label);
+    await page.getByRole('button', { name: 'Tag', exact: true }).click();
+    await expect(page.getByRole('group', { name: 'Tag der Woche wählen' })).toBeVisible();
+    await page.getByRole('button', { name: 'Nächster Tag' }).click();
+    // Tomorrow: the homework due and the exam, each marked as what it is.
+    await expect(page.locator('.tag.due')).toContainText('Aufgaben S. 84');
+    await expect(page.locator('.tag.due')).toContainText('fällig');
+    await expect(page.locator('.tag.exam')).toContainText('Funktionen');
+  });
+
+  test('month: a day opens in the day view', async ({ page }) => {
+    await seed(page);
+    await page.goto(`${BASE_URL}/#/calendar?view=month`);
+    await page.getByRole('button', { name: 'Tag öffnen' }).click();
+    await expect(page.getByRole('button', { name: 'Tag', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  });
+});
+
+test.describe('Homework', () => {
+  test('one visible action per row, the rest in the ⋯ menu', async ({ page }) => {
+    await seed(page);
+    await page.goto(`${BASE_URL}/#/homework`);
+    const row = page.locator('[data-item-id="hw-soon"]');
+    await expect(row.getByRole('link', { name: 'Fokus starten: Aufgaben S. 84' })).toBeVisible();
+    await expect(row.getByRole('button')).toHaveCount(3); // box, title, ⋯
+    await row.getByRole('button', { name: 'Aktionen für Aufgaben S. 84' }).click();
+    const menu = page.getByRole('menu', { name: 'Aktionen für Aufgaben S. 84' });
+    for (const item of ['Lernzeit einplanen', 'Auf morgen', 'Verschieben…', 'Als wichtig markieren', 'Bearbeiten', 'Löschen']) {
+      await expect(menu.getByRole('menuitem', { name: item })).toBeVisible();
+    }
+    await page.keyboard.press('Escape');
+    await expect(menu).toHaveCount(0);
+    await row.getByRole('button', { name: 'Aktionen für Aufgaben S. 84' }).click();
+    await page.getByRole('menuitem', { name: 'Als wichtig markieren' }).click();
+    await expect.poll(async () => (await stored(page)).homework.find((h: { id: string }) => h.id === 'hw-soon').important).toBe(true);
+  });
+
+  test('groups by day with the time they need, and moves overdue work to today', async ({ page }) => {
+    await seed(page);
+    await page.goto(`${BASE_URL}/#/homework`);
+    await expect(page.getByRole('heading', { name: 'Morgen' })).toBeVisible();
+    await expect(page.locator('.group', { hasText: 'Überfällig' })).toContainText('≈ 1 h');
+    await page.getByRole('button', { name: 'Auf heute legen' }).click();
+    await expect(page.getByRole('heading', { name: 'Heute', exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Rückgängig' }).click();
+    await expect(page.getByRole('heading', { name: 'Überfällig' })).toBeVisible();
+  });
+
+  test('select several, tick them off together, undo', async ({ page }) => {
+    await seed(page);
+    await page.goto(`${BASE_URL}/#/homework`);
+    await page.getByRole('button', { name: 'Auswählen' }).click();
+    const bar = page.getByRole('toolbar', { name: 'Auswahl' });
+    await expect(bar).toContainText('Nichts ausgewählt');
+    await page.getByRole('button', { name: 'Auswählen: Erörterung Entwurf' }).click();
+    await page.getByRole('button', { name: 'Auswählen: Formular bauen' }).click();
+    await expect(bar).toContainText('2 ausgewählt');
+    await bar.getByRole('button', { name: 'Erledigt' }).click();
+    await expect(bar).toHaveCount(0);
+    await expect.poll(async () => (await stored(page)).homework.filter((h: { done: boolean }) => h.done).length).toBe(2);
+    await page.getByRole('button', { name: 'Rückgängig' }).click();
+    await expect.poll(async () => (await stored(page)).homework.filter((h: { done: boolean }) => h.done).length).toBe(0);
+  });
+});

@@ -6,6 +6,7 @@
    */
   import Icon from './Icon.svelte';
   import { SETTINGS_CATEGORIES, categoryHref } from '../data/settingsNav.js';
+  import { mobileMode } from '../stores/mobile.js';
 
   export let active = 'overview';
   export let status = {};
@@ -14,11 +15,34 @@
 
   $: current = SETTINGS_CATEGORIES.find((c) => c.id === active) || SETTINGS_CATEGORIES[0];
 
+
   function openShortcuts() {
     window.dispatchEvent(new CustomEvent('studyhub:shortcuts'));
   }
 </script>
 
+{#if $mobileMode}
+<!-- Phone mode: the overview (one row per area, each linking to its page) is
+     the menu, and every category is a page of its own with a way back. -->
+<div class="settings-phone">
+  {#if active === 'overview'}
+    <header class="phone-head">
+      <h1>Einstellungen</h1>
+    </header>
+  {:else}
+    <header class="phone-head">
+      <a class="phone-back" href="#/settings"><Icon name="chevronLeft" size={18} />Einstellungen</a>
+      {#if heading}
+        <h1>{current.label}</h1>
+        <p>{current.hint}</p>
+      {/if}
+    </header>
+  {/if}
+  <div class="settings-main" class:wide>
+    <slot />
+  </div>
+</div>
+{:else}
 <div class="settings-shell">
   <nav class="settings-nav" aria-label="Einstellungsbereiche">
     <p class="nav-title">Einstellungen</p>
@@ -51,6 +75,7 @@
     <slot />
   </div>
 </div>
+{/if}
 
 <style>
   .settings-shell {
@@ -172,6 +197,38 @@
     font-size: var(--text-sm);
   }
 
+  /* ---- phone mode ---- */
+  .settings-phone {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    width: 100%;
+  }
+  .phone-head h1 {
+    font-size: 1.75rem;
+    letter-spacing: -0.015em;
+  }
+  .phone-head p {
+    margin-top: 2px;
+    color: var(--ink-3);
+    font-size: var(--text-sm);
+  }
+  a.phone-back {
+    display: inline-flex;
+    gap: 2px;
+    width: auto;
+    min-height: 40px;
+    margin: -8px 0 2px -8px;
+    padding: 0 10px 0 4px;
+    color: var(--accent-strong);
+    font-weight: 600;
+  }
+  a.phone-back :global(svg),
+  a.phone-back:hover {
+    background: transparent;
+    color: var(--accent-strong);
+  }
+
   /* Small screens: the categories become one scrolling row above the page. */
   @media (max-width: 899px) {
     .settings-shell {
@@ -193,18 +250,18 @@
     .nav-title {
       display: none;
     }
-    ul {
+    .settings-nav ul {
       flex-direction: row;
       gap: 4px;
     }
-    a {
+    .settings-nav a {
       min-height: 34px;
       padding: 6px 12px;
       border: 1px solid var(--rule);
       border-radius: 99px;
       white-space: nowrap;
     }
-    a.active {
+    .settings-nav a.active {
       border-color: transparent;
     }
     .nav-label {

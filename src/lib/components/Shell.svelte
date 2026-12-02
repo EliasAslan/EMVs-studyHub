@@ -456,11 +456,20 @@
       </button>
     </header>
     {:else}
-      {#if $syncProblem}
-        <a class="phone-sync" href="#/settings/data" title={$syncProblem.title}>
-          <span class="sync-dot" aria-hidden="true"></span>Sync-Fehler
+      <header class="phone-bar">
+        <a class="phone-brand" href="#/" aria-label="Study Hub, Heute">
+          <span class="brand-mark" aria-hidden="true">S</span>
         </a>
-      {/if}
+        {#if $syncProblem}
+          <a class="phone-sync" href="#/settings/data" title={$syncProblem.title}>
+            <span class="sync-dot" aria-hidden="true"></span>Sync-Fehler
+          </a>
+        {/if}
+        <button class="phone-search" type="button" on:click={openPalette} aria-label="Suchen">
+          <Icon name="search" size={18} />
+          <span>Suchen</span>
+        </button>
+      </header>
       {#if $route.name === 'homework' || $route.name === 'exams'}
         <nav class="task-switch" aria-label="Aufgaben">
           <a href="#/homework" class:active={$route.name === 'homework'} aria-current={$route.name === 'homework' ? 'page' : undefined}>Hausaufgaben</a>
@@ -600,13 +609,52 @@
     padding-bottom: calc(64px + 40px + env(safe-area-inset-bottom, 0px));
   }
   :global(:root[data-phone]) main {
-    padding: calc(var(--space-4) + env(safe-area-inset-top, 0px)) var(--space-4) var(--space-4);
+    padding: var(--space-2) var(--space-4) var(--space-4);
+  }
+  /* One quiet row on top of every page: home, sync trouble, search. */
+  .phone-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: min(1120px, 100%);
+    margin: 0 auto;
+    padding: calc(10px + env(safe-area-inset-top, 0px)) var(--space-4) 0;
+  }
+  .phone-brand {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    margin-left: -4px;
+    border-radius: 12px;
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .phone-search {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 40px;
+    margin-left: auto;
+    padding: 0 14px 0 12px;
+    border: 1px solid var(--rule);
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--ink-2);
+    font: inherit;
+    font-size: var(--text-sm);
+    font-weight: 500;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .phone-search:active {
+    background: var(--surface-2);
+  }
+  .phone-search:focus-visible,
+  .phone-brand:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
   }
   .phone-sync {
-    position: fixed;
-    top: calc(8px + env(safe-area-inset-top, 0px));
-    right: 12px;
-    z-index: 40;
     display: inline-flex;
     align-items: center;
     gap: 6px;
@@ -624,7 +672,7 @@
     grid-template-columns: 1fr 1fr;
     gap: 4px;
     width: min(1120px, calc(100% - 2 * var(--space-4)));
-    margin: calc(var(--space-3) + env(safe-area-inset-top, 0px)) auto 0;
+    margin: var(--space-3) auto 0;
     padding: 4px;
     border-radius: 14px;
     background: var(--surface-2);

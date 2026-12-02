@@ -35,9 +35,12 @@
   function accent(item) {
     if (item.kind === 'free') return 'transparent';
     if (item.kind === 'external') return 'var(--ink-3)';
-    if (item.kind === 'exam') return 'var(--sys-red)';
+    // Same language as the calendar: exam red, study time accent, lessons in
+    // their module colour.
+    if (item.kind === 'exam') return 'var(--ev-exam)';
+    if (item.kind === 'session') return 'var(--ev-session)';
     const m = item.moduleId ? ($appState.modules || []).find((x) => x.id === item.moduleId) : null;
-    return m?.accent || (item.kind === 'session' ? 'var(--accent)' : 'var(--ink-3)');
+    return m?.accent || 'var(--ink-3)';
   }
 
   function kindLabel(item) {
@@ -210,10 +213,14 @@
     font-weight: 650;
   }
   .session .body {
-    background: color-mix(in srgb, var(--bar) 7%, transparent);
+    background: var(--ev-session-bg);
   }
-  .session button.body:hover {
-    background: color-mix(in srgb, var(--bar) 12%, transparent);
+  .exam .body {
+    background: var(--ev-exam-bg);
+  }
+  .session button.body:hover,
+  .exam button.body:hover {
+    filter: brightness(0.97);
   }
   .current .body:not(.free-body) {
     background: var(--surface-2);
@@ -247,6 +254,12 @@
   }
   .free .detail {
     color: var(--ink-3);
+  }
+  /* Narrow: free time may wrap instead of hiding how long it lasts. */
+  @media (max-width: 420px) {
+    .free .title {
+      white-space: normal;
+    }
   }
   .item.free {
     grid-template-columns: 52px minmax(0, 1fr);

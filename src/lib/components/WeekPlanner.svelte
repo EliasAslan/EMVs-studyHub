@@ -1,9 +1,13 @@
 <script>
   /**
-   * Week planner: the timetable as background, exams and sessions as blocks,
-   * due homework on top of each day. Sessions move by drag (15-minute snap)
-   * or with Alt+arrow keys; a click opens them. Narrow screens get the same
-   * week as a list.
+   * Week or day planner: the timetable as background, exams and sessions as
+   * blocks, due homework on top of each day. Sessions move by drag (15-minute
+   * snap) or with Alt+arrow keys; a click opens them. Narrow screens get the
+   * week as a list; the day view works at every width.
+   *
+   * Every kind has one look (tokens --ev-* in app.css): lessons flat with
+   * their module colour, exams red, homework amber, study time raised in
+   * the accent colour.
    */
   import { createEventDispatcher, onDestroy } from 'svelte';
   import { appState, updateSession } from '../stores/app.js';
@@ -17,6 +21,8 @@
   import { planningState } from '../stores/planning.js';
 
   export let anchor;
+  /** 'week' or 'day' (only the anchor day, full width). */
+  export let mode = 'week';
 
   const dispatch = createEventDispatcher();
   const PX = 0.9; // pixels per minute
@@ -30,7 +36,8 @@
   $: week = weekModel($planningState, anchor, nowDate);
   $: weekendHasContent = week.slice(5).some((d) => d.sessions.length || d.exams.length || d.due.length);
   $: showWeekend = $calendarPrefs.weekend === true || weekendHasContent;
-  $: days = showWeekend ? week : week.slice(0, 5);
+  $: single = mode === 'day';
+  $: days = single ? week.filter((d) => d.key === anchor) : showWeekend ? week : week.slice(0, 5);
   $: range = hourRange($planningState, week);
   $: height = (range.end - range.start) * PX + PAD * 2;
   $: hours = Array.from({ length: (range.end - range.start) / 60 + 1 }, (_, i) => range.start + i * 60);
@@ -90,6 +97,16 @@
     return [...out.filter((x) => x.kind === 'lesson' || x.kind === 'external'), ...out.filter((x) => x.kind === 'exam'), ...sessions].map((b) => ({ ...b, lanes: laneCount }));
   }
 
+  /** One day as a list: due homework first, then everything with a time in order. */
+  function listItems(day) {
+    const timed = [
+      ...day.lessons.map((l) => ({ kind: 'lesson', key: `l-${l.id}`, at: toMinutes(l.start) ?? 0, item: l })),
+      ...day.exams.map((e) => ({ kind: 'exam', key: `e-${e.id}`, at: toMinutes(e.time) ?? -1, item: e })),
+      ...day.sessions.map((s) => ({ kind: 'session', key: `s-${s.id}`, at: toMinutes(s.start) ?? 24 * 60, item: s })),
+    ].sort((a, b) => a.at - b.at);
+    return [...day.due.map((h) => ({ kind: 'due', key: `h-${h.id}`, item: h })), ...timed];
+  }
+
   function moduleColor(id) {
     return modules.get(id)?.accent || 'var(--accent)';
   }
@@ -97,7 +114,8 @@
   function blockStyle(b) {
     const top = (Math.max(b.start, range.start) - range.start) * PX + PAD;
     const h = Math.max(20, (Math.min(b.end, range.end) - Math.max(b.start, range.start)) * PX - 2);
-    if (b.kind === 'lesson' || b.kind === 'external') return `top:${top}px;height:${h}px;`;
+    if (b.kind === 'lesson') return `top:${top}px;height:${h}px;--c:${modules.get(b.item.moduleId)?.accent || 'var(--rule-strong)'};`;
+    if (b.kind === 'external') return `top:${top}px;height:${h}px;`;
     const w = 100 / b.lanes;
     return `top:${top}px;height:${h}px;left:calc(${b.lane * w}% + 2px);width:calc(${w}% - 4px);--c:${moduleColor(b.item.moduleId)};`;
   }
@@ -211,16 +229,18 @@
 
 <svelte:window on:keydown={(e) => e.key === 'Escape' && drag && cancelDrag()} />
 
-<div class="planner" class:weekend={showWeekend} style={`--cols:${days.length};`}>
+<div class="planner" class:weekend={showWeekend} class:single style={`--cols:${days.length};`}>
   <!-- Day heads + all-day strip -->
   <div class="heads">
     <div class="gutter" aria-hidden="true"></div>
     {#each days as day (day.key)}
       <div class="head" class:today={day.isToday} class:past={day.isPast}>
-        <div class="date">
-          <span class="wd">{weekdayShort(parseDateKey(day.key))}</span>
-          <span class="num mono">{Number(day.key.slice(8))}</span>
-        </div>
+        {#if !single}
+          <div class="date">
+            <span class="wd">{weekdayShort(parseDateKey(day.key))}</span>
+            <span class="num mono">{Number(day.key.slice(8))}</span>
+          </div>
+        {/if}
         {#if day.freeDay}
           <span class="free-label">{day.freeDay.label || 'Frei'}</span>
         {:else if !day.isPast}
@@ -230,10 +250,10 @@
         {/if}
         <div class="allday">
           {#each day.exams.filter((e) => !e.time) as ex (ex.id)}
-            <a class="tag exam" href={`#/exams?id=${ex.id}`} title={`Prüfung: ${ex.title}`}><Icon name="exams" size={12} />{ex.title}</a>
+            <a class="tag exam" href={`#/exams?id=${ex.id}`} title={`Prüfung: ${ex.title}`}><Icon name="exams" size={12} /><span class="t">{ex.title}</span></a>
           {/each}
           {#each day.due as hw (hw.id)}
-            <a class="tag due" class:imp={hw.important} href={`#/homework?id=${hw.id}`} title={`Fällig: ${hw.title}`}><Icon name="homework" size={12} />{hw.title}</a>
+            <a class="tag due" class:imp={hw.important} href={`#/homework?id=${hw.id}`} title={`Fällig: ${hw.title}`}><Icon name="check" size={12} /><span class="t">{hw.title}</span>{#if single}<span class="tag-note">fällig</span>{/if}</a>
           {/each}
           {#each day.sessions.filter((s) => !s.start) as se (se.id)}
             <button
@@ -247,7 +267,7 @@
               on:pointercancel={cancelDrag}
               on:keydown={(e) => keyMove(e, se)}
             >
-              <Icon name="plan" size={12} />{se.title || 'Lernzeit'}
+              <Icon name="plan" size={12} /><span class="t">{se.title || 'Lernzeit'}</span>
             </button>
           {/each}
         </div>
@@ -279,9 +299,9 @@
         {/each}
         {#each blocksFor(day, $planningState, drag) as b (b.kind + b.id)}
           {#if b.kind === 'lesson'}
-            <div class="block lesson" style={blockStyle(b)} title={`${b.title} ${timeRange(b)}${b.sub ? ` · ${b.sub}` : ''}`}>
+            <div class="block lesson" style={blockStyle(b)} title={`Lektion: ${b.title} ${timeRange(b)}${b.sub ? ` · ${b.sub}` : ''}`}>
               <span class="b-title">{b.title}</span>
-              <span class="b-time mono">{timeRange(b)}</span>
+              <span class="b-time mono">{timeRange(b)}{#if single && b.sub}{` · ${b.sub}`}{/if}</span>
             </div>
           {:else if b.kind === 'external'}
             <div class="block external" style={blockStyle(b)} title={`${b.title} ${timeRange(b)}`}>
@@ -289,8 +309,8 @@
             </div>
           {:else if b.kind === 'exam'}
             <a class="block exam" href={`#/exams?id=${b.id}`} style={blockStyle(b)} title={`Prüfung: ${b.title} ${timeRange(b)}`}>
-              <span class="b-title">{b.title}</span>
-              <span class="b-time mono">{timeRange(b)}</span>
+              <span class="b-title"><Icon name="exams" size={12} /><span class="bt">{b.title}</span></span>
+              <span class="b-time mono">Prüfung · {timeRange(b)}</span>
             </a>
           {:else}
             <button
@@ -308,7 +328,7 @@
               on:pointercancel={cancelDrag}
               on:keydown={(e) => keyMove(e, b.item)}
             >
-              <span class="b-title">{b.title}</span>
+              <span class="b-title"><Icon name="plan" size={12} /><span class="bt">{b.title}</span></span>
               <span class="b-time mono">{timeRange(b)}</span>
             </button>
           {/if}
@@ -319,42 +339,65 @@
       </div>
     {/each}
   </div>
+  <div class="foot">
+    <ul class="legend" aria-label="Legende">
+      <li><span class="sw lesson" aria-hidden="true"></span>Lektion</li>
+      <li><span class="sw exam" aria-hidden="true"></span>Prüfung</li>
+      <li><span class="sw due" aria-hidden="true"></span>Hausaufgabe fällig</li>
+      <li><span class="sw session" aria-hidden="true"></span>Lernzeit</li>
+    </ul>
   <p class="keys muted small" id="planner-keys">
-    Ziehen zum Verschieben (15-Minuten-Raster) · Alt + Pfeiltasten verschiebt die markierte Session · Klick in eine freie Stelle plant neue Lernzeit.
-    {#if !weekendHasContent}
+    <span class="hint-text">Ziehen verschiebt eine Lernzeit · Alt + Pfeile per Tastatur · Klick auf eine freie Stelle plant neue Lernzeit.</span>
+    {#if !weekendHasContent && !single}
       <button class="link-btn" type="button" on:click={() => calendarPrefs.update((p) => ({ ...p, weekend: !p.weekend }))}>
         {$calendarPrefs.weekend ? 'Wochenende ausblenden' : 'Wochenende zeigen'}
       </button>
     {/if}
   </p>
+  </div>
 </div>
 
 <!-- Narrow screens: the same week as a list -->
+{#if !single}
 <ol class="week-list">
   {#each week as day (day.key)}
     <li class="wl-day" class:today={day.isToday}>
       <div class="wl-head">
-        <strong>{formatDate(day.key, 'short')}</strong>
+        <button class="wl-date" type="button" on:click={() => dispatch('day', day.key)} title="Tag öffnen">
+          <span class="wl-wd">{weekdayShort(parseDateKey(day.key))}</span>
+          <span class="wl-num mono">{Number(day.key.slice(8))}</span>
+        </button>
         {#if day.freeDay}<span class="free-label">{day.freeDay.label || 'Frei'}</span>
         {:else if !day.isPast}<span class="muted small">{formatMinutes(day.load.freeMinutes)} frei</span>{/if}
+        {#if !day.isPast && !day.freeDay}
+          <button class="wl-add" type="button" on:click={() => dispatch('new', { date: day.key, start: '' })} aria-label={`Lernzeit am ${formatDate(day.key, 'short')} planen`}><Icon name="plus" size={15} /></button>
+        {/if}
       </div>
-      <ul>
-        {#each day.lessons as l (l.id)}<li class="wl-item lesson"><span class="mono">{l.start}</span>{lessonLabelFor($appState, l)}</li>{/each}
-        {#each day.exams as ex (ex.id)}<li class="wl-item exam"><span class="mono">{ex.time || '—'}</span><a href={`#/exams?id=${ex.id}`}>{ex.title}</a></li>{/each}
-        {#each day.due as hw (hw.id)}<li class="wl-item due"><span class="mono">fällig</span><a href={`#/homework?id=${hw.id}`}>{hw.title}</a></li>{/each}
-        {#each day.sessions as se (se.id)}
-          <li class="wl-item session" class:done={se.status !== 'planned'}>
-            <span class="mono">{se.start || '—'}</span>
-            <button class="link-like" type="button" on:click={() => dispatch('open', se)}>{se.title || 'Lernzeit'} · {formatMinutes(se.minutes)}</button>
-          </li>
-        {/each}
-      </ul>
-      {#if !day.isPast && !day.freeDay}
-        <button class="btn btn-sm btn-ghost" type="button" on:click={() => dispatch('new', { date: day.key, start: '' })}><Icon name="plus" size={14} /> Lernzeit</button>
+      {#if day.lessons.length || day.exams.length || day.due.length || day.sessions.length}
+        <ul>
+          {#each listItems(day) as it (it.key)}
+            <li>
+              {#if it.kind === 'exam'}
+                <a class="wl-item exam" href={`#/exams?id=${it.item.id}`}><span class="mono">{it.item.time || 'ganztags'}</span><span class="wl-t">{it.item.title}</span><span class="wl-k">Prüfung</span></a>
+              {:else if it.kind === 'due'}
+                <a class="wl-item due" href={`#/homework?id=${it.item.id}`}><span class="mono">fällig</span><span class="wl-t">{it.item.title}</span><span class="wl-k">Hausaufgabe</span></a>
+              {:else if it.kind === 'session'}
+                <button class="wl-item session" class:done={it.item.status !== 'planned'} type="button" on:click={() => dispatch('open', it.item)}>
+                  <span class="mono">{it.item.start || 'offen'}</span><span class="wl-t">{it.item.title || 'Lernzeit'}</span><span class="wl-k">{formatMinutes(it.item.minutes)}</span>
+                </button>
+              {:else}
+                <span class="wl-item lesson" style={`--c:${modules.get(it.item.moduleId)?.accent || 'var(--rule-strong)'}`}><span class="mono">{it.item.start}</span><span class="wl-t">{lessonLabelFor($appState, it.item)}</span></span>
+              {/if}
+            </li>
+          {/each}
+        </ul>
+      {:else}
+        <p class="wl-empty muted small">Nichts geplant</p>
       {/if}
     </li>
   {/each}
 </ol>
+{/if}
 
 <style>
   .planner {
@@ -448,18 +491,41 @@
   .tag :global(svg) {
     flex: none;
   }
+  .tag .t {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .tag-note {
+    margin-left: auto;
+    padding-left: 6px;
+    color: var(--ev-homework);
+    font-size: 0.68rem;
+    font-weight: 600;
+  }
   .tag.exam {
-    background: var(--danger-soft);
+    background: var(--ev-exam-bg);
+    font-weight: 600;
+  }
+  .tag.exam :global(svg) {
+    color: var(--ev-exam);
   }
   .tag.due {
-    background: var(--surface-2);
+    background: var(--ev-homework-bg);
+  }
+  .tag.due :global(svg) {
+    color: var(--ev-homework);
   }
   .tag.due.imp {
-    box-shadow: inset 2px 0 0 var(--warn);
+    font-weight: 600;
+    box-shadow: inset 2px 0 0 var(--ev-homework);
   }
   .tag.session {
-    background: var(--accent-soft);
+    background: var(--ev-session-bg);
     touch-action: none;
+  }
+  .tag:hover {
+    filter: brightness(0.97);
   }
   .tag.done,
   .block.done {
@@ -518,10 +584,14 @@
   .block.lesson {
     left: 0;
     right: 0;
-    background: var(--surface-2);
+    background: var(--ev-lesson-bg);
+    box-shadow: inset 2px 0 0 var(--c);
     color: var(--ink-2);
     border-radius: 0;
     pointer-events: none;
+  }
+  .block.lesson .b-title {
+    font-weight: 500;
   }
   .block.external {
     left: 0;
@@ -532,16 +602,33 @@
   }
   .block.exam {
     z-index: 1;
-    background: var(--danger-soft);
-    box-shadow: inset 3px 0 0 var(--danger);
+    background: var(--ev-exam-bg);
+    box-shadow: inset 3px 0 0 var(--ev-exam);
+  }
+  .block.exam .b-title :global(svg) {
+    color: var(--ev-exam);
   }
   .block.session {
     z-index: 2;
-    border: 0;
-    background: color-mix(in srgb, var(--c) 16%, var(--surface));
-    box-shadow: inset 3px 0 0 var(--c), var(--shadow-1);
+    border: 1px solid color-mix(in srgb, var(--ev-session) 30%, transparent);
+    background: var(--ev-session-bg);
+    box-shadow: inset 3px 0 0 var(--ev-session), var(--shadow-1);
     cursor: grab;
     touch-action: none;
+  }
+  .b-title :global(svg) {
+    flex: none;
+  }
+  .b-title:has(.bt) {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+  }
+  .bt {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .block.session:focus-visible {
     outline: 2px solid var(--accent);
@@ -550,7 +637,7 @@
   .block.session.dragging {
     cursor: grabbing;
     opacity: 0.9;
-    box-shadow: inset 3px 0 0 var(--c), var(--shadow-3);
+    box-shadow: inset 3px 0 0 var(--ev-session), var(--shadow-3);
   }
   .block.session.conflict {
     box-shadow: inset 3px 0 0 var(--warn), 0 0 0 1px var(--warn);
@@ -584,13 +671,79 @@
     border-radius: 50%;
     background: var(--danger);
   }
-  .keys {
-    margin: 0;
+  .foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 16px;
     padding: 8px 12px;
     border-top: 1px solid var(--rule);
+  }
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 14px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    color: var(--ink-2);
+    font-size: var(--text-xs);
+  }
+  .legend li {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .sw {
+    width: 12px;
+    height: 10px;
+    border-radius: 3px;
+  }
+  .sw.lesson {
+    background: var(--ev-lesson-bg);
+    box-shadow: inset 2px 0 0 var(--rule-strong), 0 0 0 1px var(--rule);
+  }
+  .sw.exam {
+    background: var(--ev-exam-bg);
+    box-shadow: inset 2px 0 0 var(--ev-exam);
+  }
+  .sw.due {
+    background: var(--ev-homework-bg);
+    box-shadow: inset 2px 0 0 var(--ev-homework);
+  }
+  .sw.session {
+    background: var(--ev-session-bg);
+    box-shadow: inset 2px 0 0 var(--ev-session), 0 0 0 1px color-mix(in srgb, var(--ev-session) 30%, transparent);
+  }
+  .keys {
+    margin: 0;
     display: flex;
     flex-wrap: wrap;
     gap: 6px 12px;
+  }
+  /* Day view: one wide column, more room for each entry. */
+  .single .head {
+    padding: 8px 10px;
+  }
+  .single .block {
+    padding: 5px 10px;
+    font-size: var(--text-sm);
+  }
+  .single .b-time {
+    font-size: 0.72rem;
+  }
+  .single .tag {
+    padding: 5px 8px;
+    font-size: var(--text-sm);
+  }
+  .single .body {
+    max-height: none;
+  }
+  @media (max-width: 760px) {
+    .hint-text {
+      display: none;
+    }
   }
   .link-btn,
   .link-like {
@@ -609,47 +762,140 @@
     padding: 0;
   }
   .wl-day {
-    padding: 10px 12px;
+    padding: 10px 12px 12px;
     border-bottom: 1px solid var(--rule);
   }
-  .wl-day.today {
-    background: color-mix(in srgb, var(--accent) 5%, transparent);
+  .wl-day:last-child {
+    border-bottom: 0;
   }
   .wl-head {
     display: flex;
-    justify-content: space-between;
-    gap: 8px;
-    margin-bottom: 4px;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 6px;
+  }
+  .wl-date {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 6px;
+    padding: 2px 0;
+    border: 0;
+    background: none;
+    color: var(--ink);
+    font: inherit;
+  }
+  .wl-wd {
+    color: var(--ink-3);
+    font-size: var(--text-xs);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .wl-num {
+    font-size: var(--text-lg);
+    font-weight: 650;
+  }
+  .wl-day.today .wl-num {
+    display: inline-grid;
+    place-items: center;
+    min-width: 28px;
+    height: 28px;
+    border-radius: 999px;
+    background: var(--accent);
+    color: var(--accent-ink);
+    font-size: var(--text-base);
+  }
+  .wl-add {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    margin-left: auto;
+    border: 1px solid var(--rule);
+    border-radius: 10px;
+    background: var(--surface);
+    color: var(--ink-2);
   }
   .wl-day ul {
-    list-style: none;
-    margin: 0 0 4px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin: 0;
     padding: 0;
+    list-style: none;
   }
   .wl-item {
     display: flex;
+    align-items: center;
     gap: 10px;
-    padding: 3px 0;
+    width: 100%;
+    min-height: 36px;
+    padding: 6px 10px;
+    border: 0;
+    border-radius: 8px;
+    color: var(--ink);
+    font: inherit;
     font-size: var(--text-sm);
+    text-align: left;
+    text-decoration: none;
   }
   .wl-item .mono {
-    width: 46px;
+    width: 52px;
+    flex: none;
+    color: var(--ink-3);
+    font-size: var(--text-xs);
+  }
+  .wl-t {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .wl-k {
     flex: none;
     color: var(--ink-3);
     font-size: var(--text-xs);
   }
   .wl-item.lesson {
+    min-height: 30px;
+    padding: 3px 10px;
+    background: var(--ev-lesson-bg);
+    box-shadow: inset 2px 0 0 var(--c);
     color: var(--ink-2);
   }
-  .wl-item a {
-    color: var(--ink);
+  .wl-item.exam {
+    background: var(--ev-exam-bg);
+    box-shadow: inset 3px 0 0 var(--ev-exam);
+    font-weight: 600;
+  }
+  .wl-item.exam .wl-k {
+    color: var(--ev-exam);
+  }
+  .wl-item.due {
+    background: var(--ev-homework-bg);
+    box-shadow: inset 3px 0 0 var(--ev-homework);
+  }
+  .wl-item.due .mono,
+  .wl-item.due .wl-k {
+    color: var(--ev-homework);
+  }
+  .wl-item.session {
+    background: var(--ev-session-bg);
+    box-shadow: inset 3px 0 0 var(--ev-session);
+    font-weight: 600;
+    cursor: pointer;
   }
   .wl-item.done {
     opacity: 0.55;
     text-decoration: line-through;
   }
+  .wl-empty {
+    margin: 0;
+    padding: 2px 0 0;
+  }
   @media (max-width: 760px) {
-    .planner {
+    .planner:not(.single) {
       display: none;
     }
     .week-list {

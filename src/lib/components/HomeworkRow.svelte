@@ -1,5 +1,5 @@
 <script>
-  import { createEventDispatcher } from 'svelte';
+  import { createEventDispatcher, tick } from 'svelte';
   import { appState, moduleTitle, updateHomework, toggleSubtask } from '../stores/app.js';
   import { formatDate, relativeDayLabel, daysUntil, addDays, todayKey } from '../data/dates.js';
   import { swipe } from '../actions/swipe.js';
@@ -18,6 +18,9 @@
   export let hw;
   /** Shared clock value so due labels roll over at midnight. */
   export let now = new Date();
+  /** Selection mode (bulk actions): the box and the row select instead. */
+  export let selecting = false;
+  export let selected = false;
   const dispatch = createEventDispatcher();
 
   $: days = hw.dueDate ? daysUntil(hw.dueDate, now) : null;
@@ -48,7 +51,60 @@
 
   function sheetAction(fn) {
     actionsOpen = false;
+    menuOpen = false;
     fn();
+  }
+
+  /* ---- ⋯ menu: a sheet in phone mode, a small menu next to the button otherwise ---- */
+  let menuOpen = false;
+  let menuBtn;
+  let menuEl;
+  let menuPos = { top: 0, left: 0 };
+
+  async function openMenu() {
+    if ($mobileMode) {
+      actionsOpen = true;
+      return;
+    }
+    const r = menuBtn.getBoundingClientRect();
+    const width = 220;
+    const below = window.innerHeight - r.bottom;
+    menuPos = {
+      left: Math.max(8, Math.min(r.right - width, window.innerWidth - width - 8)),
+      top: below > 300 ? r.bottom + 4 : null,
+      bottom: below > 300 ? null : window.innerHeight - r.top + 4,
+    };
+    menuOpen = true;
+    await tick();
+    menuEl?.querySelector('[role="menuitem"]')?.focus();
+  }
+
+  function closeMenu(restore = true) {
+    if (!menuOpen) return;
+    menuOpen = false;
+    if (restore) menuBtn?.focus();
+  }
+
+  function onWindowPointer(event) {
+    if (menuOpen && !menuEl?.contains(event.target) && !menuBtn?.contains(event.target)) closeMenu(false);
+  }
+
+  function menuKey(event) {
+    const items = [...(menuEl?.querySelectorAll('[role="menuitem"]') || [])];
+    const index = items.indexOf(document.activeElement);
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      closeMenu();
+    } else if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      items[(index + 1) % items.length]?.focus();
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      items[(index - 1 + items.length) % items.length]?.focus();
+    } else if (event.key === 'Tab') {
+      closeMenu(false);
+    }
   }
   /** Keep only the rows' own space: subtasks open below the row. */
   $: stepsId = `hw-steps-${hw.id}`;
@@ -59,26 +115,43 @@
   }
 </script>
 
-<div class="hw-wrap" class:done={hw.done} data-item-id={hw.id} use:swipe={swipeOptions}>
-<div class="hw-row" class:done={hw.done} class:overdue>
-  <button
-    class="check"
-    type="button"
-    aria-pressed={hw.done}
-    aria-label={`${hw.done ? 'Erledigt' : 'Offen'}: ${hw.title}`}
-    on:click={() => dispatch('toggle', hw)}
-    use:hint={{ text: hw.done ? 'Wieder öffnen' : 'Als erledigt markieren' }}
-  >
-    <span class="box" aria-hidden="true">
-      {#if hw.done}<Icon name="check" size={14} />{/if}
-    </span>
-  </button>
+<svelte:window on:pointerdown={onWindowPointer} on:resize={() => closeMenu(false)} />
+
+<div class="hw-wrap" class:done={hw.done} data-item-id={hw.id} use:swipe={selecting ? { enabled: false } : swipeOptions}>
+<div class="hw-row" class:done={hw.done} class:overdue class:selecting class:selected>
+  {#if selecting}
+    <button
+      class="check select"
+      type="button"
+      aria-pressed={selected}
+      aria-label={`Auswählen: ${hw.title}`}
+      on:click={() => dispatch('select', hw)}
+    >
+      <span class="box round" aria-hidden="true">
+        {#if selected}<Icon name="check" size={14} />{/if}
+      </span>
+    </button>
+  {:else}
+    <button
+      class="check"
+      type="button"
+      aria-pressed={hw.done}
+      aria-label={`${hw.done ? 'Erledigt' : 'Offen'}: ${hw.title}`}
+      on:click={() => dispatch('toggle', hw)}
+      use:hint={{ text: hw.done ? 'Wieder öffnen' : 'Als erledigt markieren' }}
+    >
+      <span class="box" aria-hidden="true">
+        {#if hw.done}<Icon name="check" size={14} />{/if}
+      </span>
+    </button>
+  {/if}
 
   <button
     class="body"
     type="button"
-    on:click={() => dispatch('edit', hw)}
-    use:hint={{ text: 'Bearbeiten' }}
+    tabindex={selecting ? -1 : undefined}
+    on:click={() => (selecting ? dispatch('select', hw) : dispatch('edit', hw))}
+    use:hint={{ text: selecting ? '' : 'Bearbeiten' }}
   >
     <span class="title">{#if hw.important}<span class="imp" aria-label="Wichtig" title="Wichtig"><Icon name="star" size={12} /></span>{/if}{hw.title}</span>
     <span class="meta">
@@ -106,75 +179,31 @@
     >{steps.done}/{steps.total}</button>
   {/if}
 
-  {#if !hw.done}
+  {#if !selecting}
+    <!-- One action stays visible: start working on it. Everything else is in ⋯. -->
+    {#if !hw.done}
+      <a
+        class="focus-btn"
+        href={`#${focusPath('homework', hw.id)}`}
+        aria-label={`Fokus starten: ${hw.title}`}
+        use:hint={{ text: 'Fokus starten' }}
+      >
+        <Icon name="play" size={14} />
+        <span class="focus-label">Fokus</span>
+      </a>
+    {/if}
     <button
-      class="icon star"
-      class:on={hw.important}
+      class="more-btn"
       type="button"
-      aria-pressed={!!hw.important}
-      aria-label={hw.important ? `${hw.title}: nicht mehr wichtig` : `${hw.title} als wichtig markieren`}
-      on:click={() => updateHomework(hw.id, { important: !hw.important })}
-      use:hint={{ text: hw.important ? 'Nicht mehr wichtig' : 'Wichtig' }}
+      bind:this={menuBtn}
+      aria-label={`Aktionen für ${hw.title}`}
+      aria-haspopup={$mobileMode ? 'dialog' : 'menu'}
+      aria-expanded={menuOpen || actionsOpen}
+      on:click={() => (menuOpen ? closeMenu() : openMenu())}
     >
-      <Icon name="star" size={15} />
-    </button>
-    <button
-      class="icon plan"
-      type="button"
-      aria-label={`${hw.title} einplanen`}
-      on:click={() => (planOpen = true)}
-      use:hint={{ text: 'Lernzeit einplanen' }}
-    >
-      <Icon name="plan" size={15} />
-    </button>
-    <button
-      class="icon move"
-      type="button"
-      aria-label={`${hw.title} verschieben`}
-      on:click={() => (moveOpen = true)}
-      use:hint={{ text: 'Verschieben' }}
-    >
-      <Icon name="move" size={15} />
+      <Icon name="more" size={18} />
     </button>
   {/if}
-
-  {#if !hw.done}
-    <a
-      class="icon focus"
-      href={`#${focusPath('homework', hw.id)}`}
-      aria-label={`Fokus starten: ${hw.title}`}
-      use:hint={{ text: 'Fokus starten' }}
-    >
-      <Icon name="focus" size={15} />
-    </a>
-  {/if}
-  <button
-    class="icon edit"
-    type="button"
-    aria-label={`${hw.title} bearbeiten`}
-    on:click={() => dispatch('edit', hw)}
-    use:hint={{ text: 'Bearbeiten' }}
-  >
-    <Icon name="edit" size={15} />
-  </button>
-  <button
-    class="icon delete"
-    type="button"
-    aria-label={`${hw.title} löschen`}
-    on:click={() => dispatch('delete', hw)}
-    use:hint={{ text: 'Löschen' }}
-  >
-    <Icon name="trash" size={15} />
-  </button>
-  <button
-    class="more-btn"
-    type="button"
-    aria-label={`Aktionen für ${hw.title}`}
-    aria-haspopup="dialog"
-    on:click={() => (actionsOpen = true)}
-  >
-    <Icon name="more" size={18} />
-  </button>
 </div>
 {#if stepsOpen && steps.total}
   <ul class="step-list" id={stepsId}>
@@ -189,6 +218,29 @@
   </ul>
 {/if}
 </div>
+{#if menuOpen}
+  <!-- svelte-ignore a11y-interactive-supports-focus -->
+  <div
+    class="row-menu"
+    role="menu"
+    aria-label={`Aktionen für ${hw.title}`}
+    bind:this={menuEl}
+    style:left={`${menuPos.left}px`}
+    style:top={menuPos.top != null ? `${menuPos.top}px` : null}
+    style:bottom={menuPos.bottom != null ? `${menuPos.bottom}px` : null}
+    on:keydown={menuKey}
+  >
+    {#if !hw.done}
+      <button role="menuitem" type="button" on:click={() => sheetAction(() => (planOpen = true))}><Icon name="plan" size={16} />Lernzeit einplanen</button>
+      <button role="menuitem" type="button" on:click={() => sheetAction(postpone)}><Icon name="move" size={16} />Auf morgen</button>
+      <button role="menuitem" type="button" on:click={() => sheetAction(() => (moveOpen = true))}><Icon name="calendar" size={16} />Verschieben…</button>
+      <button role="menuitem" type="button" on:click={() => sheetAction(() => updateHomework(hw.id, { important: !hw.important }))}><Icon name="star" size={16} />{hw.important ? 'Nicht mehr wichtig' : 'Als wichtig markieren'}</button>
+      <span class="menu-sep" role="separator"></span>
+    {/if}
+    <button role="menuitem" type="button" on:click={() => sheetAction(() => dispatch('edit', hw))}><Icon name="edit" size={16} />Bearbeiten</button>
+    <button role="menuitem" type="button" class="danger" on:click={() => sheetAction(() => dispatch('delete', hw))}><Icon name="trash" size={16} />Löschen</button>
+  </div>
+{/if}
 {#if planOpen}<PlanSessionDialog open homeworkId={hw.id} on:close={() => (planOpen = false)} />{/if}
 {#if moveOpen}<RescheduleDialog open {hw} on:close={() => (moveOpen = false)} />{/if}
 {#if actionsOpen}
@@ -197,7 +249,8 @@
       {#if !hw.done}
         <button type="button" on:click={() => sheetAction(() => navigate(focusPath('homework', hw.id)))}><Icon name="focus" size={18} />Fokus starten</button>
         <button type="button" on:click={() => sheetAction(() => (planOpen = true))}><Icon name="plan" size={18} />Lernzeit einplanen</button>
-        <button type="button" on:click={() => sheetAction(() => (moveOpen = true))}><Icon name="move" size={18} />Verschieben</button>
+        <button type="button" on:click={() => sheetAction(postpone)}><Icon name="move" size={18} />Auf morgen</button>
+        <button type="button" on:click={() => sheetAction(() => (moveOpen = true))}><Icon name="calendar" size={18} />Verschieben…</button>
         <button type="button" on:click={() => sheetAction(() => updateHomework(hw.id, { important: !hw.important }))}><Icon name="star" size={18} />{hw.important ? 'Nicht mehr wichtig' : 'Als wichtig markieren'}</button>
       {/if}
       <button type="button" on:click={() => sheetAction(() => dispatch('edit', hw))}><Icon name="edit" size={18} />Bearbeiten</button>
@@ -207,24 +260,134 @@
 {/if}
 
 <style>
+  /* Row actions: one visible primary action (Fokus) and ⋯ for the rest. */
+  .focus-btn {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 6px;
+    height: 32px;
+    padding: 0 12px 0 10px;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--ink-3);
+    font-size: var(--text-xs);
+    font-weight: 600;
+    text-decoration: none;
+    transition: border-color var(--motion-quick), background var(--motion-quick), color var(--motion-quick);
+  }
+  .hw-row:hover .focus-btn,
+  .focus-btn:focus-visible {
+    border-color: var(--rule);
+    background: var(--surface);
+    color: var(--ink-2);
+  }
+  .hw-row .focus-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent-strong);
+  }
   .more-btn {
-    display: none;
-  }
-  /* Phone mode: one ⋯ button instead of six small icons; rows can be swiped. */
-  :global(:root[data-phone]) .hw-row .icon {
-    display: none;
-  }
-  :global(:root[data-phone]) .more-btn {
     display: grid;
     place-items: center;
     flex: none;
-    width: 44px;
-    height: 44px;
+    width: 36px;
+    height: 40px;
     padding: 0;
     border: 0;
-    border-radius: 12px;
+    border-radius: 10px;
     background: none;
     color: var(--ink-3);
+  }
+  .more-btn:hover,
+  .more-btn[aria-expanded='true'] {
+    background: var(--surface);
+    color: var(--ink);
+  }
+
+  /* Phone mode: icon-only focus button, a sheet for ⋯; rows can be swiped. */
+  :global(:root[data-phone]) .focus-btn {
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--ink-3);
+    opacity: 1;
+  }
+  :global(:root[data-phone]) .focus-label {
+    display: none;
+  }
+  :global(:root[data-phone]) .more-btn {
+    width: 40px;
+    height: 44px;
+  }
+  .row-menu {
+    position: fixed;
+    z-index: 95;
+    display: flex;
+    flex-direction: column;
+    width: 220px;
+    padding: 4px;
+    border: 1px solid var(--rule);
+    border-radius: 12px;
+    background: var(--surface);
+    box-shadow: var(--shadow-3);
+    animation: menu-in 120ms var(--ease-out);
+  }
+  .row-menu button {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 36px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--ink);
+    font: inherit;
+    font-size: var(--text-sm);
+    text-align: left;
+  }
+  .row-menu button :global(svg) {
+    color: var(--ink-3);
+  }
+  .row-menu button:hover,
+  .row-menu button:focus-visible {
+    outline: none;
+    background: var(--surface-2);
+  }
+  .row-menu .danger,
+  .row-menu .danger :global(svg) {
+    color: var(--danger);
+  }
+  .menu-sep {
+    height: 1px;
+    margin: 4px 6px;
+    background: var(--rule);
+  }
+  @keyframes menu-in {
+    from {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+  }
+  /* Selection mode */
+  .box.round {
+    border-radius: 50%;
+  }
+  .selected .box {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+  .hw-row.selected {
+    background: color-mix(in srgb, var(--accent) 7%, transparent);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .row-menu {
+      animation: none;
+    }
   }
   :global(:root[data-phone]) .hw-wrap {
     position: relative;
@@ -372,27 +535,6 @@
     color: var(--warn);
     font-weight: 600;
   }
-  .icon {
-    display: grid;
-    place-items: center;
-    width: 36px;
-    height: 40px;
-    flex: none;
-    padding: 0;
-    border: 0;
-    border-radius: var(--radius-1);
-    background: transparent;
-    color: var(--ink-3);
-    opacity: 1;
-  }
-  .hw-row:hover .icon,
-  .icon:focus-visible {
-    opacity: 1;
-  }
-  .icon:hover {
-    background: var(--surface);
-    color: var(--ink);
-  }
   .imp {
     display: inline-flex;
     margin-right: 4px;
@@ -400,12 +542,6 @@
     vertical-align: -1px;
   }
   .imp :global(svg) {
-    fill: currentColor;
-  }
-  .star.on {
-    color: var(--warn);
-  }
-  .star.on :global(svg) {
     fill: currentColor;
   }
   .est,
@@ -450,22 +586,5 @@
   .step.done span {
     color: var(--ink-3);
     text-decoration: line-through;
-  }
-  .delete:hover {
-    color: var(--danger);
-    background: var(--danger-soft);
-  }
-  @media (pointer: coarse) {
-    .icon {
-      width: 44px;
-      height: 44px;
-      opacity: 1;
-    }
-  }
-  @media (max-width: 420px) {
-    .edit,
-    .star {
-      display: none;
-    }
   }
 </style>

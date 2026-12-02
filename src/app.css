@@ -33,6 +33,16 @@
 
   --overlay: rgb(16 16 20 / 42%);
 
+  /* Calendar entries: one look per kind everywhere (Heute, Kalender, Monat).
+     Lesson = flat and quiet, exam = red, homework = amber, study time = accent. */
+  --ev-lesson-bg: var(--surface-2);
+  --ev-exam: var(--danger);
+  --ev-exam-bg: var(--danger-soft);
+  --ev-homework: var(--warn);
+  --ev-homework-bg: var(--warn-soft);
+  --ev-session: var(--accent);
+  --ev-session-bg: color-mix(in srgb, var(--accent) 12%, var(--surface));
+
   /* Window chrome (Zen / macOS): the sidebar sits on a tinted canvas and the
      page floats on it as one rounded frame. --space is the current programme
      colour; Shell sets it so every programme gets its own gentle tint. */
