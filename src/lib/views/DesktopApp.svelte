@@ -28,8 +28,8 @@
     <p class="eyebrow">Study Hub für Windows</p>
     <h1>Dein Tag, immer am Bildschirmrand.</h1>
     <p class="lead">
-      Eine kleine Insel zeigt die laufende Fokusrunde, die Lernzeit oder Lektion von jetzt und was als Nächstes dran ist.
-      Ein Klick öffnet den Tag, ein zweiter das ganze Panel mit Timer, Tagesablauf und Aufgaben.
+      Im Ruhezustand nur eine schmale Leiste oben in der Mitte. Mit der Maus darüber zeigt sie die laufende Fokusrunde,
+      die Lernzeit oder Lektion von jetzt oder was als Nächstes dran ist. Ein Klick öffnet den Tag.
     </p>
 
     <div class="download">
@@ -67,19 +67,23 @@
         <span class="sheet-line session"><i>16:00</i><b>Lernzeit</b></span>
       </div>
     </div>
-    <figcaption>Insel oben, Übersicht darunter. Position frei wählbar.</figcaption>
+    <figcaption>Kurzansicht oben, aufgeklappt darunter. Oben Mitte, oben rechts oder unten rechts.</figcaption>
   </figure>
 
   <section class="states" aria-labelledby="states-title">
-    <h2 id="states-title">Drei Grössen, ein Fenster</h2>
+    <h2 id="states-title">Vier Zustände, fliessend</h2>
     <dl>
       <div>
-        <dt>Insel</dt>
-        <dd>Eine Zeile über jetzt: laufende Runde mit Restzeit, Lernzeit in wenigen Minuten, aktuelle Lektion oder die nächste Aufgabe. Pausieren direkt in der Insel.</dd>
+        <dt>Leiste</dt>
+        <dd>Im Ruhezustand eine schmale Leiste am Bildschirmrand, die nichts verdeckt. Läuft eine Runde, zeigt sie den Fortschritt.</dd>
       </div>
       <div>
-        <dt>Übersicht</dt>
-        <dd>Der Vorschlag von Heute mit Begründung, der Tagesablauf mit freier Zeit, was in drei Tagen fällig ist, und eine Zeile zum Erfassen.</dd>
+        <dt>Kurzansicht</dt>
+        <dd>Mit der Maus über der Leiste: eine Zeile über jetzt, mit Restzeit und Pausieren. Nach drei Sekunden ohne Maus wird sie wieder zur Leiste.</dd>
+      </div>
+      <div>
+        <dt>Aufgeklappt</dt>
+        <dd>Ein Klick: der Vorschlag von Heute mit Begründung, der Tagesablauf, was in drei Tagen fällig ist, und eine Zeile zum Erfassen. Ein Klick daneben klappt sie wieder zu.</dd>
       </div>
       <div>
         <dt>Panel</dt>

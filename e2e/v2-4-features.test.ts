@@ -200,19 +200,29 @@ test.describe('Desktop download page', () => {
 });
 
 test.describe('Desktop companion (browser preview)', () => {
-  test('island, overview and panel share the account data', async ({ page }) => {
+  test('notch, pill, expanded and panel share the account data', async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem('studyhub_cloud_uid_v1', 'preview-user'));
     await seed(page, {}, 'companion-preview:studyhub_v1');
     await page.goto(COMPANION_URL);
 
-    const island = page.locator('.island');
-    await expect(island).toBeVisible();
-    await expect(island).toContainText('Erörterung Entwurf');
-    await expect.poll(() => page.evaluate(() => (window as any).__companionPreview.geometry.at(-1)?.width)).toBe(360);
+    // Idle: only the notch; one fixed window for notch, pill and expanded.
+    const notch = page.locator('.notch');
+    await expect(notch).toBeVisible();
+    await expect.poll(() => page.evaluate(() => (window as any).__companionPreview.geometry.at(-1)?.width)).toBe(448);
+    const box = (await page.locator('#app').boundingBox())!;
+    const lastHit = () => page.evaluate(() => (window as any).__companionPreview.hit.at(-1));
+    expect((await lastHit()).height).toBeLessThan(30);
 
-    await island.getByRole('button', { name: /Öffnen/ }).click();
+    // Hover over the notch: the pill.
+    await page.mouse.move(box.x + box.width / 2, box.y + 6);
+    const pill = page.locator('.pill');
+    await expect(pill).toContainText('Erörterung Entwurf');
+
+    // Click: expanded, without resizing the window.
+    await pill.getByRole('button', { name: /Öffnen/ }).click();
     await expect(page.getByText('Fällig in drei Tagen')).toBeVisible();
-    await expect.poll(() => page.evaluate(() => (window as any).__companionPreview.geometry.at(-1)?.height)).toBe(620);
+    expect(await page.evaluate(() => (window as any).__companionPreview.geometry.length)).toBe(1);
+    expect((await lastHit()).height).toBe(box.height);
 
     // Capture with the same words as Study Hub.
     const input = page.getByRole('textbox', { name: 'Hausaufgabe erfassen' });
@@ -225,18 +235,39 @@ test.describe('Desktop companion (browser preview)', () => {
     // The website's own storage on this address stays untouched.
     expect(await page.evaluate(() => localStorage.getItem('studyhub_v1'))).toBeNull();
 
+    // A click beside the expanded view: back to the pill. Buttons inside do not fold it.
+    await page.getByRole('button', { name: 'Andere wählen' }).click();
+    await expect(page.getByText('Fällig in drei Tagen')).toBeVisible();
+    await page.mouse.click(box.x + 6, box.y + 300);
+    await expect(pill).toBeVisible();
+
+    // Three seconds without the pointer: the notch again.
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height - 20);
+    await expect(notch).toBeVisible({ timeout: 5000 });
+
+    // A click outside (here: the stand-in desktop) also folds the expanded view.
+    await page.mouse.move(box.x + box.width / 2, box.y + 6);
+    await pill.getByRole('button', { name: /Öffnen/ }).click();
+    await page.mouse.click(Math.max(2, box.x - 20), box.y + box.height + 20);
+    await expect(pill).toBeVisible();
+
+    // The large view keeps its own button.
+    await pill.getByRole('button', { name: /Öffnen/ }).click();
     await page.getByRole('button', { name: 'Panel öffnen' }).click();
     await expect(page.getByRole('heading', { name: 'Aufgaben' })).toBeVisible();
+    await expect.poll(() => page.evaluate(() => (window as any).__companionPreview.geometry.at(-1)?.width)).toBe(940);
     await page.getByRole('button', { name: 'Einstellungen' }).click();
     await expect(page.getByText('Mit Windows starten')).toBeVisible();
-    await page.getByRole('button', { name: 'Zur Insel verkleinern' }).click();
-    await expect(island).toBeVisible();
+    await page.getByRole('button', { name: 'Verkleinern' }).click();
+    await expect(pill).toBeVisible();
   });
 
   test('asks to sign in when the app is not linked to an account', async ({ page }) => {
     await page.goto(COMPANION_URL);
-    await expect(page.locator('.island')).toContainText('Study Hub verbinden');
-    await page.locator('.island').getByRole('button', { name: /Öffnen/ }).click();
+    const box = (await page.locator('#app').boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + 6);
+    await expect(page.locator('.pill')).toContainText('Study Hub verbinden');
+    await page.locator('.pill').getByRole('button', { name: /Öffnen/ }).click();
     await expect(page.getByRole('heading', { name: 'Mit Study Hub verbinden' })).toBeVisible();
   });
 });

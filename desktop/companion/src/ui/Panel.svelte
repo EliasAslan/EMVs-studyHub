@@ -65,7 +65,7 @@
     </button>
     <button class="tool" type="button" on:click={() => openWeb()}><Icon name="website" size={15} /> Im Browser</button>
     <button class="icon" type="button" on:click={onOverview} aria-label="Übersicht" title="Übersicht"><Icon name="compress" size={16} /></button>
-    <button class="icon" type="button" on:click={onCollapse} aria-label="Zur Insel verkleinern" title="Verkleinern (Esc)"><Icon name="minus" size={16} /></button>
+    <button class="icon" type="button" on:click={onCollapse} aria-label="Verkleinern" title="Verkleinern (Esc)"><Icon name="minus" size={16} /></button>
   </header>
 
   {#if view === 'settings'}
@@ -131,11 +131,9 @@
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    border-radius: 14px;
-    background: var(--frame);
-    box-shadow:
-      0 0 0 1px var(--frame-edge),
-      0 12px 32px rgb(0 0 0 / 0.2);
+    border-radius: 8px;
+    background: var(--c-surface);
+    box-shadow: var(--c-shadow);
   }
   .head {
     display: flex;

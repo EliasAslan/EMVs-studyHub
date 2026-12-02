@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { normalizeState } from '../src/lib/data/entities.js';
-import { MODES, placeWindow, normalizePrefs, islandContent, dueReminders, isNewerVersion } from '../desktop/companion/src/logic.js';
+import { MODES, SHAPES, placeWindow, windowPlacement, stageLayout, normalizePrefs, islandContent, dueReminders, isNewerVersion } from '../desktop/companion/src/logic.js';
 import { createFileAdapter } from '../desktop/companion/src/fileStorage.js';
 import { pickCompanionRelease, formatBytes } from '../src/lib/services/companionRelease.js';
 import { createWorkTimer, pauseTimerState, STATUS } from '../src/lib/services/pomodoro.js';
@@ -9,43 +9,84 @@ const work = { x: 0, y: 0, width: 1920, height: 1040 };
 const at = (h, m = 0) => new Date(2026, 11, 2, h, m);
 
 describe('placeWindow', () => {
-  it('centres the island at the top by default', () => {
-    const p = placeWindow(normalizePrefs({}), 'island', work);
-    expect(p).toEqual({ x: (1920 - MODES.island.width) / 2, y: 8, width: MODES.island.width, height: MODES.island.height });
+  it('puts the stage flush on the top edge, centred, by default', () => {
+    const p = placeWindow(normalizePrefs({}), 'stage', work);
+    expect(p).toEqual({ x: (1920 - MODES.stage.width) / 2, y: 0, width: MODES.stage.width, height: MODES.stage.height });
   });
 
-  it('pins presets to their edge and grows the overview from there', () => {
-    const right = placeWindow(normalizePrefs({ position: 'bottom-right' }), 'overview', work);
-    expect(right.x + right.width).toBe(1920 - 8);
-    expect(right.y + right.height).toBe(1040 - 8);
-  });
-
-  it('keeps a hand-placed island centre and grows away from the nearer edge', () => {
-    const top = normalizePrefs({ position: 'free', anchor: { x: 300, y: 100 } });
-    const o = placeWindow(top, 'overview', work);
-    expect(o.x + o.width / 2).toBe(300 + MODES.island.width / 2);
-    expect(o.y).toBe(100);
-    const low = normalizePrefs({ position: 'free', anchor: { x: 300, y: 900 } });
-    const o2 = placeWindow(low, 'overview', work);
-    expect(o2.y + o2.height).toBe(900 + MODES.island.height);
+  it('pins presets to their edge; the panel keeps a margin', () => {
+    const stage = placeWindow(normalizePrefs({ position: 'bottom-right' }), 'stage', work);
+    expect(stage.x + stage.width).toBe(1920);
+    expect(stage.y + stage.height).toBe(1040);
+    const panel = placeWindow(normalizePrefs({ position: 'bottom-right' }), 'panel', work);
+    expect(panel.x + panel.width).toBe(1920 - 8);
+    expect(panel.y + panel.height).toBe(1040 - 8);
   });
 
   it('never leaves the work area', () => {
-    const p = placeWindow(normalizePrefs({ position: 'free', anchor: { x: 1900, y: -50 } }), 'panel', work);
-    expect(p.x + p.width).toBeLessThanOrEqual(1920 - 8);
-    expect(p.y).toBeGreaterThanOrEqual(8);
+    const p = placeWindow(normalizePrefs({}), 'panel', { x: 0, y: 0, width: 800, height: 500 });
+    expect(p.x).toBeGreaterThanOrEqual(0);
+    expect(p.y).toBeGreaterThanOrEqual(0);
   });
 
   it('works on a second screen with an offset', () => {
-    const p = placeWindow(normalizePrefs({}), 'island', { x: 1920, y: 0, width: 1280, height: 680 });
-    expect(p.x).toBe(1920 + (1280 - MODES.island.width) / 2);
+    const p = placeWindow(normalizePrefs({}), 'stage', { x: 1920, y: 0, width: 1280, height: 680 });
+    expect(p.x).toBe(1920 + (1280 - MODES.stage.width) / 2);
+  });
+
+  it('tells the shell the edge and alignment, not pixels (it scales per monitor)', () => {
+    expect(windowPlacement(normalizePrefs({}), 'notch')).toMatchObject({ edgeBottom: false, alignRight: false, margin: 0 });
+    expect(windowPlacement(normalizePrefs({ position: 'bottom-right' }), 'panel')).toMatchObject({ edgeBottom: true, alignRight: true, margin: 8 });
+  });
+});
+
+describe('stageLayout', () => {
+  const prefs = normalizePrefs({});
+  const inside = (outer, inner) =>
+    inner.x >= outer.x && inner.y >= outer.y && inner.x + inner.width <= outer.x + outer.width && inner.y + inner.height <= outer.y + outer.height;
+
+  it('keeps every shape inside the stage window', () => {
+    for (const position of ['top-center', 'top-right', 'bottom-right']) {
+      for (const state of ['notch', 'pill', 'expanded']) {
+        const { rect, stage } = stageLayout(normalizePrefs({ position }), state);
+        expect(inside({ x: 0, y: 0, width: stage.width, height: stage.height }, rect)).toBe(true);
+      }
+    }
+  });
+
+  it('touches the screen edge with the notch and centres it', () => {
+    const { rect, stage } = stageLayout(prefs, 'notch');
+    expect(rect.y).toBe(0);
+    expect(rect.x + rect.width / 2).toBe(stage.width / 2);
+    expect(rect.height).toBe(SHAPES.notch.height);
+    const bottom = stageLayout(normalizePrefs({ position: 'bottom-right' }), 'notch');
+    expect(bottom.rect.y + bottom.rect.height).toBe(bottom.stage.height);
+  });
+
+  it('gives the notch a larger mouse area than the bar, and the pill covers it', () => {
+    const notch = stageLayout(prefs, 'notch');
+    const pill = stageLayout(prefs, 'pill');
+    expect(notch.hit.height).toBeGreaterThan(notch.rect.height);
+    expect(inside(notch.hit, notch.rect)).toBe(true);
+    // The pointer that opened the pill is still over it, so it does not flicker back.
+    expect(inside(pill.hit, notch.hit)).toBe(true);
+    expect(inside(pill.hit, pill.rect)).toBe(true);
+  });
+
+  it('takes the whole stage when expanded, so clicks beside it fold it back', () => {
+    const { hit, stage } = stageLayout(prefs, 'expanded');
+    expect(hit).toEqual({ x: 0, y: 0, width: stage.width, height: stage.height });
   });
 });
 
 describe('normalizePrefs', () => {
   it('falls back to defaults for junk', () => {
-    expect(normalizePrefs({ position: 'nowhere', anchor: { x: 'a' }, onTop: 'no' })).toMatchObject({ position: 'top-center', anchor: null, onTop: true });
+    expect(normalizePrefs({ position: 'nowhere', anchor: { x: 'a' }, onTop: 'no' })).toMatchObject({ position: 'top-center', onTop: true });
     expect(normalizePrefs(null).reminded).toEqual({ date: null, keys: [] });
+  });
+
+  it('turns a hand-placed island from 1.0 into the notch at the top', () => {
+    expect(normalizePrefs({ position: 'free', anchor: { x: 10, y: 10 } }).position).toBe('top-center');
   });
 });
 

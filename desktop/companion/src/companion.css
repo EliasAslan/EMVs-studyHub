@@ -26,6 +26,32 @@ body.companion textarea {
   inset: 0;
 }
 
+/* Windows 11 surfaces: a flyout-like layer, 8 px corners, a soft two-step
+   shadow, the system font. The notch is dark in both themes so it reads on
+   any window behind it. */
+:root {
+  --c-surface: #f9f9f9;
+  --c-fill: rgb(0 0 0 / 0.05);
+  --c-fill-hover: rgb(0 0 0 / 0.09);
+  --c-track: rgb(0 0 0 / 0.1);
+  --c-notch: #202020;
+  --c-notch-edge: rgb(255 255 255 / 0.1);
+  --c-shadow: 0 0 0 1px rgb(0 0 0 / 0.07), 0 8px 24px rgb(0 0 0 / 0.14), 0 2px 6px rgb(0 0 0 / 0.06);
+  --c-ease: cubic-bezier(0.1, 0.9, 0.2, 1);
+}
+[data-theme='dark'] {
+  --c-surface: #2c2c2c;
+  --c-fill: rgb(255 255 255 / 0.06);
+  --c-fill-hover: rgb(255 255 255 / 0.1);
+  --c-track: rgb(255 255 255 / 0.14);
+  --c-notch: #1b1b1b;
+  --c-notch-edge: rgb(255 255 255 / 0.14);
+  --c-shadow: 0 0 0 1px rgb(255 255 255 / 0.08), 0 8px 24px rgb(0 0 0 / 0.4), 0 2px 6px rgb(0 0 0 / 0.25);
+}
+body.companion {
+  font-family: 'Segoe UI Variable Text', 'Segoe UI', var(--font-ui);
+}
+
 /* Thin, quiet scrollbars: WebView2 draws wide classic ones otherwise. */
 body.companion * {
   scrollbar-width: thin;
@@ -43,7 +69,9 @@ body.companion * {
 :root[data-preview] #app {
   position: relative;
   inset: auto;
-  width: var(--preview-w, 360px);
-  height: var(--preview-h, 76px);
-  margin: 24px auto;
+  width: var(--preview-w, 448px);
+  height: var(--preview-h, 616px);
+  margin: 0 auto;
+  /* The top of the preview is the screen edge. */
+  outline: 1px dashed rgb(0 0 0 / 0.12);
 }
