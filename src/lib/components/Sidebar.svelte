@@ -363,10 +363,10 @@
   <div class="dock" use:closeDrawerOnNavigation>
     <a
       class="dock-btn settings-link"
-      class:active={name === 'settings' || name === 'widget'}
+      class:active={name === 'settings' || name === 'widget' || name === 'desktop'}
       href="#/settings"
       aria-label="Einstellungen"
-      aria-current={name === 'settings' || name === 'widget' ? 'page' : undefined}
+      aria-current={name === 'settings' || name === 'widget' || name === 'desktop' ? 'page' : undefined}
       use:hint={{ text: 'Einstellungen' }}
     >
       <Icon name="settings" size={17} />

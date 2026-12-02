@@ -11,7 +11,7 @@ export const SETTINGS_CATEGORIES = [
   { id: 'study', label: 'Lernen', icon: 'focus', hint: 'Programme, Fokus, Pomodoro', sections: ['settings-programs', 'settings-focus'] },
   { id: 'schedule', label: 'Stundenplan & Kalender', icon: 'calendar', hint: 'Lektionen, Ferien, andere Kalender', sections: ['settings-schedule', 'settings-planning', 'settings-freedays', 'settings-calendars'] },
   { id: 'notifications', label: 'Benachrichtigungen', icon: 'bell', hint: 'Erinnerungen per E-Mail', sections: ['settings-email'] },
-  { id: 'widget', label: 'Desktop-Widget', icon: 'monitor', hint: 'Seelen UI, Rainmeter', sections: ['settings-desktop-widgets'], href: '#/settings/widget' },
+  { id: 'widget', label: 'Desktop-App', icon: 'monitor', hint: 'Download für Windows, Seelen-Widget', sections: ['settings-desktop-widgets'], href: '#/desktop' },
   { id: 'ai', label: 'Lokale KI', icon: 'sparkle', hint: 'Ollama auf diesem Gerät', sections: ['settings-ai'] },
   { id: 'data', label: 'Daten & Konto', icon: 'database', hint: 'Cloud, Backup, Zurücksetzen', sections: ['settings-cloud', 'settings-data', 'settings-safety', 'settings-reset'] },
 ];

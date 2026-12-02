@@ -15,6 +15,11 @@
   import { paletteOpen, openPalette, togglePalette, closePalette, rememberRoute, captureMenuRequest, syncProblem } from '../stores/ui.js';
   import { downloadBackup } from '../services/backup.js';
   import { layoutPref, applyLayout } from '../stores/viewPrefs.js';
+  import { mobileMode } from '../stores/mobile.js';
+  import MobileDock from './MobileDock.svelte';
+  import CommandCenter from './CommandCenter.svelte';
+  import MoreSheet from './MoreSheet.svelte';
+  import PlanSessionDialog from './PlanSessionDialog.svelte';
 
   let captureOpen = false;
   let captureMode = 'note';
@@ -29,8 +34,17 @@
   let pendingTimer = null;
   let mainWrap = null;
   let lastRouteName = null;
+  // Phone mode surfaces.
+  let commandOpen = false;
+  let moreOpen = false;
+  let planOpen = false;
 
   $: applyLayout($layoutPref.mode);
+  $: if (typeof document !== 'undefined') document.documentElement.toggleAttribute('data-phone', $mobileMode);
+  $: if (!$mobileMode) {
+    commandOpen = false;
+    moreOpen = false;
+  }
 
   // Zen: every programme tints the window chrome in its own colour.
   $: spaceColor =
@@ -211,6 +225,8 @@
     const stopRoute = route.subscribe((next) => {
       rememberRoute(next);
       closeDrawer();
+      commandOpen = false;
+      moreOpen = false;
       // A new page starts at the top; note list and note detail keep their place.
       const notesPair = ['notes', 'note'];
       const samePlace =
@@ -310,7 +326,7 @@
       // Focus mode is a full-screen layer; global shortcuts must not open
       // overlays or move routes behind it.
       if (typeof document !== 'undefined' && document.querySelector('.focus-mode')) return;
-      if ($paletteOpen || switcherOpen || captureOpen || drawerOpen || captureMenuOpen) return;
+      if ($paletteOpen || switcherOpen || captureOpen || drawerOpen || captureMenuOpen || commandOpen || moreOpen) return;
 
       if (event.key === '?') {
         event.preventDefault();
@@ -413,6 +429,7 @@
   </div>
 
   <div class="main-wrap" bind:this={mainWrap} inert={drawerOpen || captureMenuOpen}>
+    {#if !$mobileMode}
     <header class="mobile-head">
       <button
         class="icon-btn"
@@ -438,6 +455,19 @@
         <Icon name="search" />
       </button>
     </header>
+    {:else}
+      {#if $syncProblem}
+        <a class="phone-sync" href="#/settings/data" title={$syncProblem.title}>
+          <span class="sync-dot" aria-hidden="true"></span>Sync-Fehler
+        </a>
+      {/if}
+      {#if $route.name === 'homework' || $route.name === 'exams'}
+        <nav class="task-switch" aria-label="Aufgaben">
+          <a href="#/homework" class:active={$route.name === 'homework'} aria-current={$route.name === 'homework' ? 'page' : undefined}>Hausaufgaben</a>
+          <a href="#/exams" class:active={$route.name === 'exams'} aria-current={$route.name === 'exams' ? 'page' : undefined}>Prüfungen</a>
+        </nav>
+      {/if}
+    {/if}
 
     <main id="main" tabindex="-1">
       <slot />
@@ -469,6 +499,7 @@
     </div>
   {/if}
 
+  {#if !$mobileMode}
   <button
     class="fab"
     type="button"
@@ -484,7 +515,35 @@
   <div inert={drawerOpen || captureMenuOpen}>
     <TabBar onMore={toggleDrawer} expanded={drawerOpen} />
   </div>
+  {:else}
+    <MobileDock
+      {commandOpen}
+      {moreOpen}
+      onCommand={() => {
+        moreOpen = false;
+        commandOpen = !commandOpen;
+      }}
+      onMore={() => {
+        commandOpen = false;
+        moreOpen = !moreOpen;
+      }}
+    />
+  {/if}
 </div>
+
+{#if $mobileMode}
+  <CommandCenter
+    open={commandOpen}
+    onClose={() => (commandOpen = false)}
+    onCapture={(mode) => openCapture(mode)}
+    onPlan={() => (planOpen = true)}
+    onSearch={openPalette}
+  />
+  <MoreSheet open={moreOpen} onClose={() => (moreOpen = false)} />
+{/if}
+{#if planOpen}
+  <PlanSessionDialog open on:close={() => (planOpen = false)} on:saved={() => (planOpen = false)} />
+{/if}
 
 <Palette open={$paletteOpen} on:close={closePalette} on:create={onPaletteCreate} on:action={onPaletteAction} />
 <Palette open={switcherOpen} mode="notes" on:close={() => (switcherOpen = false)} />
@@ -535,6 +594,59 @@
   }
   main:focus {
     outline: none;
+  }
+  /* ---- phone mode: the dock replaces header, tab bar and round button ---- */
+  :global(:root[data-phone]) .main-wrap {
+    padding-bottom: calc(64px + 40px + env(safe-area-inset-bottom, 0px));
+  }
+  :global(:root[data-phone]) main {
+    padding: calc(var(--space-4) + env(safe-area-inset-top, 0px)) var(--space-4) var(--space-4);
+  }
+  .phone-sync {
+    position: fixed;
+    top: calc(8px + env(safe-area-inset-top, 0px));
+    right: 12px;
+    z-index: 40;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    border-radius: 999px;
+    background: var(--warn-soft);
+    color: var(--ink);
+    font-size: var(--text-xs);
+    font-weight: 600;
+    text-decoration: none;
+    box-shadow: 0 0 0 1px var(--rule);
+  }
+  .task-switch {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+    width: min(1120px, calc(100% - 2 * var(--space-4)));
+    margin: calc(var(--space-3) + env(safe-area-inset-top, 0px)) auto 0;
+    padding: 4px;
+    border-radius: 14px;
+    background: var(--surface-2);
+  }
+  .task-switch a {
+    display: grid;
+    place-items: center;
+    min-height: 40px;
+    border-radius: 11px;
+    color: var(--ink-2);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .task-switch a.active {
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: 0 1px 3px rgb(0 0 0 / 0.1);
+  }
+  :global(:root[data-phone]) .task-switch + main {
+    padding-top: var(--space-4);
   }
   .mobile-head {
     display: flex;
@@ -830,6 +942,25 @@
       bottom: auto;
       left: 12px;
       right: auto;
+    }
+    /* Phone mode forced on a wide screen: one centred phone-width column. */
+    :global(:root[data-phone] body) {
+      background: var(--bg);
+    }
+    :global(:root[data-phone] #app-sidebar) {
+      display: none;
+    }
+    :global(:root[data-phone]) .main-wrap,
+    :global(:root[data-phone][data-layout='classic']) .main-wrap {
+      position: static;
+      margin: 0;
+      overflow: visible;
+      border-radius: 0;
+      background: transparent;
+      box-shadow: none;
+    }
+    :global(:root[data-phone]) main {
+      width: min(640px, 100%);
     }
   }
 </style>

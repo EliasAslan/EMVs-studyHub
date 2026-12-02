@@ -43,6 +43,33 @@ export const calendarPrefs = persistedStore('studyhub_calendar_prefs', { agenda:
  */
 export const focusTask = persistedStore('studyhub_focus_task', null);
 
+/**
+ * Heute's "Jetzt" suggestion: what the user hid ("Nicht jetzt") or picked
+ * ("Andere wählen") today. Device-local and reset every day.
+ */
+export const todayChoice = persistedStore('studyhub_today_choice', { date: null, dismissed: [], pinned: null });
+
+/** The choice for `date`, or an empty one when it is from another day. */
+export function choiceFor(value, date) {
+  return value && value.date === date
+    ? { date, dismissed: Array.isArray(value.dismissed) ? value.dismissed : [], pinned: value.pinned || null }
+    : { date, dismissed: [], pinned: null };
+}
+
+/**
+ * Phone mode per device: 'auto' (phones: narrow screen and a touch pointer),
+ * 'on' or 'off'. Never synced: a phone and a laptop want different answers.
+ */
+export const MOBILE_MODES = ['auto', 'on', 'off'];
+export const mobilePref = persistedStore('studyhub_mobile_mode', { mode: 'auto' });
+
+/** Whether phone mode applies, from the preference and the device. Pure. */
+export function resolveMobileMode(mode, { width = 1024, coarse = false } = {}) {
+  if (mode === 'on') return true;
+  if (mode === 'off') return false;
+  return coarse && width < 700;
+}
+
 /** Hash path that opens Focus with a task picked. */
 export function focusPath(kind, id) {
   const param = kind === 'exam' ? 'exam' : kind === 'session' ? 'session' : 'hw';

@@ -1,0 +1,507 @@
+<script>
+  /**
+   * "Jetzt": the one next action, with the plain reasons it was picked.
+   * While a focus round runs it shows the round instead. Used on Heute and
+   * in the phone's command centre (compact).
+   */
+  import { onMount } from 'svelte';
+  import { appState, toggleHomework, updateSession } from '../stores/app.js';
+  import { planningState } from '../stores/planning.js';
+  import { now as clockNow } from '../stores/clock.js';
+  import { todayChoice, choiceFor } from '../stores/viewPrefs.js';
+  import { recommendNext } from '../data/today.js';
+  import { formatMinutes } from '../data/planning.js';
+  import { formatDate } from '../data/dates.js';
+  import { navigate } from '../router.js';
+  import { toast } from '../stores/toast.js';
+  import { startFocusOn } from '../services/focusStart.js';
+  import {
+    subscribePomodoro,
+    pausePomodoro,
+    resumePomodoro,
+    startNextRound,
+    chooseBreak,
+    recommendedBreakType,
+    STATUS,
+    PHASE,
+    remainingMs,
+  } from '../services/pomodoroEngine.js';
+  import { formatClock } from '../services/pomodoro.js';
+  import Icon from './Icon.svelte';
+
+  /** Compact: smaller type, no alternatives panel (command centre). */
+  export let compact = false;
+  /** Called after an action that should close a surrounding sheet. */
+  export let onDone = () => {};
+  export let onPlan = () => {};
+  /** False where the timer has its own place (the companion's panel): hide while a round runs. */
+  export let showTimer = true;
+  /** Where "start" leads: the Focus page in the app; the companion stays put. */
+  export let onOpenFocus = () => navigate('/focus');
+
+  let timer = null;
+  let tick = Date.now();
+  let choosing = false;
+
+  onMount(() =>
+    subscribePomodoro(({ state }) => {
+      timer = state;
+      tick = Date.now();
+    }),
+  );
+
+  $: nowDate = new Date($clockNow);
+  $: today = formatKey(nowDate);
+  $: choice = choiceFor($todayChoice, today);
+  $: rec = recommendNext($planningState, nowDate, choice);
+  $: primary = rec.primary;
+  $: module = primary?.moduleId ? ($appState.modules || []).find((m) => m.id === primary.moduleId) : null;
+  $: timerActive = !!timer;
+  $: timerTitle = timer ? linkTitle(timer.link, $appState) : '';
+  $: clock = timer ? formatClock(remainingMs(timer, tick)) : '';
+
+  function formatKey(d) {
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+
+  function linkTitle(link, s) {
+    if (!link) return '';
+    const list = link.kind === 'homework' ? s.homework : link.kind === 'exam' ? s.exams : s.sessions;
+    const item = (list || []).find((x) => x.id === link.id);
+    return item ? item.title || (link.kind === 'session' ? 'Lernzeit' : '') : '';
+  }
+
+  function setChoice(patch) {
+    todayChoice.set({ ...choice, ...patch, date: today });
+  }
+
+  function start() {
+    if (!primary) return;
+    const result = startFocusOn(primary, { minutes: primary.kind === 'session' ? Math.min(primary.minutes || 25, 90) : undefined });
+    if (result === 'busy') toast('Es läuft schon eine Runde.');
+    onDone();
+    onOpenFocus();
+  }
+
+  function complete() {
+    if (!primary) return;
+    if (primary.kind === 'homework') {
+      const id = primary.id;
+      toggleHomework(id);
+      toast('Erledigt', { action: { label: 'Rückgängig', fn: () => toggleHomework(id) } });
+    } else if (primary.kind === 'session') {
+      const id = primary.id;
+      updateSession(id, { status: 'done' });
+      toast('Lernzeit erledigt', { action: { label: 'Rückgängig', fn: () => updateSession(id, { status: 'planned' }) } });
+    }
+  }
+
+  function dismiss() {
+    if (!primary) return;
+    const key = primary.key;
+    setChoice({ dismissed: [...choice.dismissed, key], pinned: choice.pinned === key ? null : choice.pinned });
+    choosing = false;
+    toast('Für heute ausgeblendet', {
+      action: { label: 'Rückgängig', fn: () => setChoice({ dismissed: choice.dismissed.filter((k) => k !== key) }) },
+    });
+  }
+
+  function pick(candidate) {
+    setChoice({ pinned: candidate.key, dismissed: choice.dismissed.filter((k) => k !== candidate.key) });
+    choosing = false;
+  }
+
+  function restoreHidden() {
+    setChoice({ dismissed: [], pinned: null });
+  }
+
+  function timerMain() {
+    if (!timer) return;
+    if (timer.status === STATUS.running) pausePomodoro();
+    else if (timer.status === STATUS.paused) resumePomodoro();
+    else if (timer.status === STATUS.workDone) chooseBreak(recommendedBreakType(timer));
+    else if (timer.status === STATUS.breakDone) startNextRound();
+  }
+
+  $: timerHeadline = !timer
+    ? ''
+    : timer.status === STATUS.paused
+      ? 'Pausiert'
+      : timer.status === STATUS.workDone
+        ? 'Runde geschafft'
+        : timer.status === STATUS.breakDone
+          ? 'Pause vorbei'
+          : timer.phase === PHASE.work
+            ? 'Fokus läuft'
+            : 'Pause';
+  $: timerAction = !timer
+    ? ''
+    : timer.status === STATUS.running
+      ? 'Pausieren'
+      : timer.status === STATUS.paused
+        ? 'Fortsetzen'
+        : timer.status === STATUS.workDone
+          ? 'Pause starten'
+          : 'Nächste Runde';
+
+  function metaParts(c) {
+    const parts = [];
+    if (c.kind === 'exam') parts.push(`Prüfung, ${formatDate(c.item.date, 'short')}`);
+    else if (c.kind === 'homework' && c.item.dueDate) parts.push(`fällig ${formatDate(c.item.dueDate, 'short')}`);
+    else if (c.kind === 'session') parts.push(c.item.start ? `Lernzeit um ${c.item.start}` : 'Lernzeit heute');
+    if (c.minutes) parts.push(formatMinutes(c.minutes));
+    return parts;
+  }
+</script>
+
+{#if timerActive && !showTimer}
+  <!-- The round is shown elsewhere on this screen. -->
+{:else if compact}
+  <!-- One row for the command centre: the play button does the main thing. -->
+  <section class="row-now" aria-label={timerActive ? 'Laufende Runde' : 'Als Nächstes'}>
+    {#if timerActive}
+      <button class="play" type="button" on:click={timerMain} aria-label={timerAction}>
+        <Icon name={timer.status === STATUS.running ? 'pause' : 'play'} size={18} />
+      </button>
+      <a class="row-copy" href="#/focus" on:click|preventDefault={() => { onDone(); onOpenFocus(); }}>
+        <span class="row-title"><span class="row-clock">{clock}</span> {timerTitle || timerHeadline}</span>
+        <span class="row-why">{timerHeadline} · Fokus öffnen</span>
+      </a>
+    {:else if primary}
+      <button class="play" type="button" on:click={start} aria-label={`${primary.title}: Fokus starten`}>
+        <Icon name="play" size={18} />
+      </button>
+      <span class="row-copy">
+        <span class="row-title">{primary.title}</span>
+        <span class="row-why">{primary.reasons[0]}{module ? ` · ${module.code || module.title}` : ''}</span>
+      </span>
+      {#if primary.kind === 'homework' || primary.kind === 'session'}
+        <button class="row-done" type="button" on:click={complete} aria-label={`${primary.title}: erledigt`}>
+          <Icon name="check" size={18} stroke={2.2} />
+        </button>
+      {/if}
+    {:else}
+      <span class="row-copy">
+        <span class="row-title quiet-title">Nichts drängt.</span>
+        <span class="row-why">Keine Fälligkeit in den nächsten Tagen.</span>
+      </span>
+    {/if}
+  </section>
+{:else}
+<section class="now" aria-labelledby="now-title">
+  {#if timerActive}
+    <div class="timer" class:running={timer.status === STATUS.running}>
+      <p class="eyebrow" id="now-title">{timerHeadline}</p>
+      <div class="timer-row">
+        <span class="clock" aria-live="off">{clock}</span>
+        <span class="timer-copy">
+          <strong>{timerTitle || (timer.phase === PHASE.work ? 'Freie Fokusrunde' : 'Kurz durchatmen')}</strong>
+          {#if primary && timer.phase !== PHASE.work}<span>Danach: {primary.title}</span>{/if}
+        </span>
+      </div>
+      <div class="actions">
+        <button class="btn btn-primary" type="button" on:click={timerMain}>
+          <Icon name={timer.status === STATUS.running ? 'pause' : 'play'} size={15} /> {timerAction}
+        </button>
+        <a class="btn" href="#/focus" on:click|preventDefault={() => { onDone(); onOpenFocus(); }}>Fokus öffnen</a>
+      </div>
+    </div>
+  {:else if primary}
+    <p class="eyebrow" id="now-title">{primary.pinned ? 'Deine Wahl' : 'Als Nächstes'}</p>
+    <h2 class="title">{primary.title}</h2>
+    <p class="meta">
+      {#if module}<span class="mod"><i style:background={module.accent || 'var(--accent)'} aria-hidden="true"></i>{module.code || module.title}</span>{/if}
+      {#each metaParts(primary) as part}<span>{part}</span>{/each}
+    </p>
+    <p class="why"><span class="why-label">Warum jetzt</span> {primary.reasons.join(' · ')}</p>
+    <div class="actions">
+      <button class="btn btn-primary" type="button" on:click={start}>
+        <Icon name="play" size={15} /> {primary.kind === 'session' ? 'Lernzeit starten' : 'Fokus starten'}
+      </button>
+      {#if primary.kind === 'homework' || primary.kind === 'session'}
+        <button class="btn" type="button" on:click={complete}><Icon name="check" size={15} stroke={2.2} /> Erledigt</button>
+      {:else if primary.kind === 'exam'}
+        <button class="btn" type="button" on:click={() => onPlan(primary)}><Icon name="plan" size={15} /> Lernzeit planen</button>
+      {/if}
+      <span class="spacer"></span>
+      {#if !compact && rec.alternatives.length}
+        <button class="text-btn" type="button" aria-expanded={choosing} on:click={() => (choosing = !choosing)}>Andere wählen</button>
+      {/if}
+      <button class="text-btn" type="button" on:click={dismiss}>Nicht jetzt</button>
+    </div>
+    {#if choosing && !compact}
+      <ul class="alternatives" aria-label="Andere Aufgaben">
+        {#each rec.alternatives as alt (alt.key)}
+          <li>
+            <button type="button" class="alt" on:click={() => pick(alt)}>
+              <span class="alt-title">{alt.title}</span>
+              <span class="alt-why">{alt.reasons[0] || ''}</span>
+            </button>
+          </li>
+        {/each}
+      </ul>
+    {/if}
+  {:else}
+    <p class="eyebrow" id="now-title">Als Nächstes</p>
+    <h2 class="title quiet-title">Nichts drängt.</h2>
+    <p class="why">
+      {#if rec.hiddenCount}
+        {rec.hiddenCount === 1 ? 'Eine Aufgabe ist' : `${rec.hiddenCount} Aufgaben sind`} für heute ausgeblendet.
+        <button class="text-btn" type="button" on:click={restoreHidden}>Wieder zeigen</button>
+      {:else}
+        Keine Fälligkeit in den nächsten Tagen und keine geplante Lernzeit.
+      {/if}
+    </p>
+    {#if !compact}
+      <div class="actions">
+        <button class="btn" type="button" on:click={() => onPlan(null)}><Icon name="plan" size={15} /> Lernzeit planen</button>
+      </div>
+    {/if}
+  {/if}
+</section>
+{/if}
+
+<style>
+  .row-now {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 64px;
+    padding: 10px 12px;
+    border-radius: 16px;
+    background: var(--surface);
+    box-shadow: 0 0 0 1px var(--rule);
+  }
+  .play,
+  .row-done {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 14px;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .play {
+    background: var(--accent);
+    color: var(--accent-ink);
+  }
+  .row-done {
+    background: var(--surface-2);
+    color: var(--ink-2);
+  }
+  .play:active,
+  .row-done:active {
+    transform: scale(0.94);
+  }
+  .row-copy {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .row-title {
+    overflow: hidden;
+    font-size: var(--text-base);
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .row-clock {
+    color: var(--accent-strong);
+    font-variant-numeric: tabular-nums;
+  }
+  .row-why {
+    overflow: hidden;
+    color: var(--ink-2);
+    font-size: var(--text-xs);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .now {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 22px 24px 20px;
+    border-radius: 14px;
+    background: var(--surface);
+    box-shadow: 0 0 0 1px var(--rule);
+  }
+  .eyebrow {
+    color: var(--ink-3);
+    font-size: var(--text-xs);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .title {
+    font-family: var(--font-display);
+    font-size: 1.375rem;
+    font-weight: 650;
+    line-height: 1.25;
+    letter-spacing: -0.01em;
+    overflow-wrap: anywhere;
+  }
+  .quiet-title {
+    color: var(--ink-2);
+    font-weight: 600;
+  }
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 8px;
+    color: var(--ink-2);
+    font-size: var(--text-sm);
+  }
+  .meta > * + *::before {
+    content: '·';
+    margin-right: 8px;
+    color: var(--ink-3);
+  }
+  .mod {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .mod i {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+  }
+  .why {
+    margin-top: 4px;
+    color: var(--ink-2);
+    font-size: var(--text-sm);
+    line-height: 1.45;
+  }
+  .why-label {
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    margin-top: 12px;
+  }
+  .spacer {
+    flex: 1;
+  }
+  .text-btn {
+    min-height: 34px;
+    padding: 0 8px;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: var(--ink-2);
+    font: inherit;
+    font-size: var(--text-sm);
+    font-weight: 550;
+    cursor: pointer;
+    transition: background var(--motion-quick), color var(--motion-quick);
+  }
+  .text-btn:hover {
+    background: var(--surface-2);
+    color: var(--ink);
+  }
+  .text-btn[aria-expanded='true'] {
+    color: var(--accent-strong);
+  }
+  .alternatives {
+    display: flex;
+    flex-direction: column;
+    margin: 12px -12px -8px;
+    padding: 6px 0 0;
+    border-top: 1px solid var(--rule);
+  }
+  .alt {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-3);
+    width: 100%;
+    min-height: 40px;
+    padding: 8px 12px;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: var(--ink);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .alt:hover,
+  .alt:focus-visible {
+    background: var(--surface-2);
+  }
+  .alt-title {
+    min-width: 0;
+    overflow: hidden;
+    font-size: var(--text-sm);
+    font-weight: 550;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .alt-why {
+    flex: none;
+    color: var(--ink-3);
+    font-size: var(--text-xs);
+  }
+
+  /* ---- running timer ---- */
+  .timer-row {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    margin-top: 4px;
+  }
+  .clock {
+    flex: none;
+    font-family: var(--font-display);
+    font-size: 2.5rem;
+    font-weight: 300;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+    line-height: 1;
+  }
+  .timer.running .clock {
+    color: var(--accent-strong);
+  }
+  .timer-copy {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    font-size: var(--text-sm);
+  }
+  .timer-copy strong {
+    overflow: hidden;
+    font-size: var(--text-base);
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .timer-copy span {
+    color: var(--ink-2);
+  }
+
+  @media (max-width: 600px) {
+    .now {
+      padding: 18px 18px 16px;
+    }
+    .actions .btn {
+      flex: 1 1 auto;
+    }
+    .spacer {
+      flex-basis: 100%;
+      height: 0;
+    }
+  }
+</style>

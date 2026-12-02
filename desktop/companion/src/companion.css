@@ -1,0 +1,49 @@
+/* Desktop companion window. Study Hub's tokens and base styles come from
+   src/app.css; this only shapes the transparent window around the surfaces. */
+
+html,
+body {
+  height: 100%;
+  background: transparent;
+}
+
+body.companion {
+  margin: 0;
+  overflow: hidden;
+  -webkit-user-select: none;
+  user-select: none;
+  cursor: default;
+}
+
+body.companion input,
+body.companion textarea {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+#app {
+  position: fixed;
+  inset: 0;
+}
+
+/* Thin, quiet scrollbars: WebView2 draws wide classic ones otherwise. */
+body.companion * {
+  scrollbar-width: thin;
+  scrollbar-color: var(--rule-strong) transparent;
+}
+
+/* Browser preview (no Tauri): a stand-in desktop, the window drawn at its
+   real size so layout and states can be checked and tested. */
+:root[data-preview] body {
+  background: #c9ccd3;
+}
+:root[data-preview][data-theme='dark'] body {
+  background: #2a2c31;
+}
+:root[data-preview] #app {
+  position: relative;
+  inset: auto;
+  width: var(--preview-w, 360px);
+  height: var(--preview-h, 76px);
+  margin: 24px auto;
+}
