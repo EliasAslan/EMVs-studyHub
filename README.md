@@ -119,7 +119,7 @@ Ein eigener Handy-Modus mit Dock, Schnellaktionen in der Mitte und Ansichten, di
 
 <img src="docs/images/app-states.jpg" alt="Die vier Zustände der Desktop-App: Leiste, Kurzansicht, aufgeklappt und Panel">
 
-Im Ruhezustand bleibt nur eine **schmale Leiste** oben in der Mitte – sie verdeckt nichts und zeigt den Fortschritt einer laufenden Fokusrunde. Mit der Maus darüber erscheint die **Kurzansicht**, ein Klick öffnet den **Tag auf einen Blick**, und das **Panel** zeigt Timer, Tag und Aufgaben nebeneinander. Ein Klick daneben klappt alles wieder zu; bei Videos oder Spielen im Vollbild tritt die App zur Seite.
+Im Ruhezustand bleibt nur eine kleine **Notch** am oberen Bildschirmrand – sie verdeckt nichts, Klicks daneben gehen an das Fenster darunter, und sie zeigt den Fortschritt einer laufenden Fokusrunde. Mit der Maus darüber erscheint die **Kurzansicht**, ein Klick öffnet den **Tag auf einen Blick**, und das **Panel** zeigt Timer, Tag und Aufgaben nebeneinander. Ein Klick daneben klappt alles wieder zu, nach ein paar Sekunden ohne Maus wird sie wieder zur Notch, und bei Videos oder Spielen im Vollbild tritt sie zur Seite. Sie startet mit Windows, ohne den Fokus zu nehmen. Form (Notch oder Insel), Grösse, Position und Bildschirm, Farben, Umriss, Animation und was in jedem Zustand erscheint, lassen sich einstellen.
 
 Sie ist ein weiteres Gerät deines Kontos: gleiche Daten, gleicher Timer, Erinnerungen vor Lernzeiten und am Abend vor einer Prüfung.
 

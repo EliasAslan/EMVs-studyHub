@@ -28,7 +28,7 @@
     <p class="eyebrow">Study Hub für Windows</p>
     <h1>Dein Tag, immer am Bildschirmrand.</h1>
     <p class="lead">
-      Im Ruhezustand nur eine schmale Leiste oben in der Mitte. Mit der Maus darüber zeigt sie die laufende Fokusrunde,
+      Im Ruhezustand nur eine kleine Notch am oberen Bildschirmrand. Mit der Maus darüber zeigt sie die laufende Fokusrunde,
       die Lernzeit oder Lektion von jetzt oder was als Nächstes dran ist. Ein Klick öffnet den Tag.
     </p>
 
@@ -67,7 +67,7 @@
         <span class="sheet-line session"><i>16:00</i><b>Lernzeit</b></span>
       </div>
     </div>
-    <figcaption>Kurzansicht oben, aufgeklappt darunter. Oben in der Mitte oder oben rechts.</figcaption>
+    <figcaption>Kurzansicht oben, aufgeklappt darunter. Oben links, in der Mitte oder rechts, als Notch oder als Insel.</figcaption>
   </figure>
 
   <section class="states" aria-labelledby="states-title">
