@@ -31,6 +31,7 @@
   export let onOverview = () => {};
   export let onCollapse = () => {};
   export let onPlace = () => {};
+  export let onQuit = undefined;
 
   const WEB = 'https://em-vs-study-hub.vercel.app/';
   let plan = null;
@@ -70,7 +71,7 @@
 
   {#if view === 'settings'}
     <div class="settings-wrap">
-      <CompanionSettings {prefs} {updatePrefs} {info} {cloudState} {linked} {syncNow} {onSignOut} {onPlace} />
+      <CompanionSettings {prefs} {updatePrefs} {info} {cloudState} {linked} {syncNow} {onSignOut} {onPlace} {onQuit} />
     </div>
   {:else if !linked}
     <div class="sign-in-wrap"><SignIn {cloud} {cloudState} {onSignedIn} /></div>
@@ -133,7 +134,8 @@
     overflow: hidden;
     border-radius: 8px;
     background: var(--c-surface);
-    box-shadow: var(--c-shadow);
+    /* A hairline edge so it reads against any window, then the shadow. */
+    box-shadow: 0 0 0 1px var(--rule), var(--c-shadow);
   }
   .head {
     display: flex;

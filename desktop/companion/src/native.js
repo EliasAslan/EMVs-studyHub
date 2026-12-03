@@ -57,6 +57,12 @@ const preview = {
     previewLog.shown = false;
   },
   window_layer() {},
+  monitors_list() {
+    return [{ name: 'Vorschau', primary: true, width: 1920, height: 1080, scale: 1 }];
+  },
+  app_ready() {
+    previewLog.ready = true;
+  },
   notify({ title, body }) {
     previewLog.notifications.push({ title, body });
   },
