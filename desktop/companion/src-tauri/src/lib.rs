@@ -10,7 +10,8 @@ use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
-use std::time::Duration;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::{Duration, Instant};
 
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
@@ -133,19 +134,21 @@ fn window_geometry(window: WebviewWindow, x: f64, y: f64, width: f64, height: f6
 
 /* ---------- stage: placement and the mouse ---------- */
 
-/// Where the window goes: a size in logical pixels, pinned to an edge of the
-/// primary monitor's work area (without the taskbar).
-#[derive(Clone, Copy, Debug, serde::Deserialize)]
+/// Where the window goes: a size in logical pixels on the top edge of a
+/// display's work area (without the taskbar).
+#[derive(Clone, Debug, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct Placement {
     width: f64,
     height: f64,
-    /// Pinned to the bottom edge instead of the top.
-    edge_bottom: bool,
-    /// Pinned to the right instead of centred.
-    align_right: bool,
-    /// Distance from the edges, logical pixels.
+    /// "center", "left" or "right".
+    align: String,
+    /// Sideways shift, logical pixels (clamped to the work area).
+    offset: f64,
+    /// Distance from the edges, logical pixels (the panel keeps a margin).
     margin: f64,
+    /// The display's name; None or a display that is gone: the primary one.
+    monitor: Option<String>,
 }
 
 /// The part of the window that takes the mouse, logical pixels relative to
@@ -156,6 +159,21 @@ struct HitRect {
     y: f64,
     width: f64,
     height: f64,
+}
+
+/// Work area and full bounds (physical pixels) and scale of a display.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Area {
+    work: (i32, i32, u32, u32),
+    bounds: (i32, i32, u32, u32),
+    scale: f64,
+}
+
+impl Area {
+    fn key(&self) -> (i32, i32, u32, u32, u64) {
+        let (x, y, w, h) = self.work;
+        (x, y, w, h, (self.scale * 1000.0).round() as u64)
+    }
 }
 
 #[derive(Default)]
@@ -171,7 +189,15 @@ struct Stage {
     fullscreen: bool,
 }
 
-/// Is the window in front a fullscreen app on the given monitor (physical
+struct StageState(Mutex<Stage>);
+
+/// While the pointer is over the shape the area grows by this much, so a
+/// pointer resting on the edge does not flicker in and out.
+const HOVER_SLACK: f64 = 6.0;
+/// Beyond this distance from the shape the mouse is checked less often.
+const NEAR: f64 = 160.0;
+
+/// Is the window in front a fullscreen app on the given display (physical
 /// bounds)? Maximised windows keep their title bar style and do not count,
 /// nor does the desktop itself.
 #[cfg(windows)]
@@ -209,62 +235,73 @@ fn foreground_fullscreen(_monitor: (i32, i32, u32, u32)) -> bool {
     false
 }
 
-/// Full bounds (physical pixels) of the monitor the companion lives on.
-fn monitor_bounds(window: &WebviewWindow) -> Option<(i32, i32, u32, u32)> {
-    let monitor = window
-        .primary_monitor()
-        .ok()
-        .flatten()
-        .or_else(|| window.current_monitor().ok().flatten())?;
-    let (p, s) = (monitor.position(), monitor.size());
-    Some((p.x, p.y, s.width, s.height))
+/// Is the left mouse button held down? Then the pointer is dragging
+/// something (a window, a file, a selection) and only passes by.
+#[cfg(windows)]
+fn mouse_held() -> bool {
+    use windows_sys::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_LBUTTON};
+    unsafe { (GetAsyncKeyState(VK_LBUTTON as i32) as u16 & 0x8000) != 0 }
 }
 
-struct StageState(Mutex<Stage>);
+#[cfg(not(windows))]
+fn mouse_held() -> bool {
+    false
+}
 
-/// Work area (physical pixels) and scale of the monitor the companion lives
-/// on: the primary one, where the notch is expected.
-fn work_area(window: &WebviewWindow) -> Option<(i32, i32, u32, u32, f64)> {
-    let monitor = window
-        .primary_monitor()
-        .ok()
-        .flatten()
+/// The display the companion lives on: the one named in the placement, the
+/// primary one when it is not set or no longer connected.
+fn area_for(window: &WebviewWindow, name: Option<&str>) -> Option<Area> {
+    let chosen = name.and_then(|name| {
+        window
+            .available_monitors()
+            .ok()?
+            .into_iter()
+            .find(|m| m.name().map(|n| n == name).unwrap_or(false))
+    });
+    let monitor = chosen
+        .or_else(|| window.primary_monitor().ok().flatten())
         .or_else(|| window.current_monitor().ok().flatten())?;
     let area = monitor.work_area();
-    Some((area.position.x, area.position.y, area.size.width, area.size.height, monitor.scale_factor()))
+    let (p, s) = (monitor.position(), monitor.size());
+    Some(Area {
+        work: (area.position.x, area.position.y, area.size.width, area.size.height),
+        bounds: (p.x, p.y, s.width, s.height),
+        scale: monitor.scale_factor(),
+    })
 }
 
-fn area_key(area: (i32, i32, u32, u32, f64)) -> (i32, i32, u32, u32, u64) {
-    (area.0, area.1, area.2, area.3, (area.4 * 1000.0).round() as u64)
-}
-
-/// Place the window for `p` in physical pixels, so every monitor and scale
+/// Place the window for `p` in physical pixels, so every display and scale
 /// factor gives the same logical size at the same edge.
-fn place(window: &WebviewWindow, p: Placement) -> Result<(i32, i32, u32, u32, u64), String> {
-    let area = work_area(window).ok_or("no monitor")?;
-    let (ax, ay, scale) = (area.0, area.1, area.4);
-    let (aw, ah) = (area.2 as i32, area.3 as i32);
+fn place(window: &WebviewWindow, p: &Placement) -> Result<(i32, i32, u32, u32, u64), String> {
+    let area = area_for(window, p.monitor.as_deref()).ok_or("no monitor")?;
+    let (ax, ay, aw) = (area.work.0, area.work.1, area.work.2 as i32);
+    let scale = area.scale;
     let w = (p.width * scale).round() as i32;
     let h = (p.height * scale).round() as i32;
     let m = (p.margin * scale).round() as i32;
-    let x = if p.align_right { ax + aw - w - m } else { ax + (aw - w) / 2 };
-    let y = if p.edge_bottom { ay + ah - h - m } else { ay + m };
-    // Move first: arriving on a monitor with another scale may resize the
+    let offset = (p.offset * scale).round() as i32;
+    let x = match p.align.as_str() {
+        "right" => ax + aw - w - m,
+        "left" => ax + m,
+        _ => ax + (aw - w) / 2,
+    } + offset;
+    let x = x.clamp(ax, (ax + aw - w).max(ax));
+    let y = ay + m;
+    // Move first: arriving on a display with another scale may resize the
     // window, so the size is set afterwards and the position once more.
     window.set_position(PhysicalPosition::new(x, y)).map_err(err)?;
     window.set_size(PhysicalSize::new(w.max(1) as u32, h.max(1) as u32)).map_err(err)?;
     window.set_position(PhysicalPosition::new(x, y)).map_err(err)?;
-    Ok(area_key(area))
+    Ok(area.key())
 }
 
 #[tauri::command]
 fn window_place(window: WebviewWindow, stage: State<StageState>, placement: Placement) -> Result<(), String> {
+    let placed = place(&window, &placement)?;
     if let Ok(mut s) = stage.0.lock() {
         s.placement = Some(placement);
-    }
-    let placed = place(&window, placement)?;
-    if let Ok(mut s) = stage.0.lock() {
         s.placed_for = Some(placed);
+        s.inside = None;
     }
     Ok(())
 }
@@ -275,8 +312,11 @@ fn window_hit(window: WebviewWindow, stage: State<StageState>, rect: Option<HitR
     let whole = rect.is_none();
     if let Ok(mut s) = stage.0.lock() {
         s.hit = rect;
-        s.inside = if whole { Some(true) } else { None };
+        // Keep "inside" when the shape changes under a resting pointer, so a
+        // growing shape does not report a leave and enter; a fresh check
+        // follows anyway on the next tick.
         if whole {
+            s.inside = Some(true);
             s.fullscreen = false;
         }
     }
@@ -286,33 +326,82 @@ fn window_hit(window: WebviewWindow, stage: State<StageState>, rect: Option<HitR
     Ok(())
 }
 
-/// About 30 times a second: is the cursor over the shape? Outside it the
-/// window lets the mouse through; crossing the line tells the page
-/// (`companion://hover`), which works without the window having focus.
-/// Every two seconds it also re-places the window when the work area or the
-/// scale changed (taskbar moved, display settings, monitor plugged in).
+/// The connected displays, for the settings.
+#[tauri::command]
+fn monitors_list(window: WebviewWindow) -> Vec<serde_json::Value> {
+    let primary = window.primary_monitor().ok().flatten().and_then(|m| m.name().cloned());
+    window
+        .available_monitors()
+        .unwrap_or_default()
+        .into_iter()
+        .map(|m| {
+            let name = m.name().cloned().unwrap_or_default();
+            let scale = m.scale_factor();
+            serde_json::json!({
+                "name": name,
+                "primary": primary.as_deref() == Some(name.as_str()),
+                "width": (m.size().width as f64 / scale).round(),
+                "height": (m.size().height as f64 / scale).round(),
+                "scale": scale,
+            })
+        })
+        .collect()
+}
+
+/// The pointer's distance from the hit area in logical px (0 inside).
+fn distance(hit: &HitRect, x: f64, y: f64) -> f64 {
+    let dx = (hit.x - x).max(x - (hit.x + hit.width)).max(0.0);
+    let dy = (hit.y - y).max(y - (hit.y + hit.height)).max(0.0);
+    dx.max(dy)
+}
+
+/// The watcher: is the cursor over the shape? Outside it the window lets the
+/// mouse through; crossing the line tells the page (`companion://hover`),
+/// which works without the window having focus. It checks 30 times a second
+/// near the shape and about 8 times a second when the pointer is far away
+/// or the panel is open, so an idle companion costs next to nothing.
+/// It also
+/// - hides the stage while a fullscreen app is in front (twice a second),
+/// - re-places the window when the work area or scale changed (every 2 s:
+///   taskbar moved, display settings, a display plugged in or out),
+/// - notices a gap in time (sleep, hibernation) and starts fresh from the notch.
 fn watch_stage(app: AppHandle) {
     std::thread::spawn(move || {
-        let mut tick: u32 = 0;
+        let mut last = Instant::now();
+        let mut last_full = Instant::now();
+        let mut last_place = Instant::now();
+        let mut pause = Duration::from_millis(33);
         loop {
-            std::thread::sleep(Duration::from_millis(33));
-            tick = tick.wrapping_add(1);
+            std::thread::sleep(pause);
+            let gap = last.elapsed();
+            last = Instant::now();
             let Some(window) = app.get_webview_window("main") else { continue };
             if !window.is_visible().unwrap_or(false) {
-                std::thread::sleep(Duration::from_millis(250));
+                pause = Duration::from_millis(250);
                 continue;
             }
             let stage = app.state::<StageState>();
+
+            if gap > Duration::from_secs(4) {
+                // Back from sleep: the displays may have changed and the
+                // pointer is somewhere else. Place again, check again.
+                if let Ok(mut s) = stage.0.lock() {
+                    s.placed_for = None;
+                    s.inside = None;
+                }
+                let _ = window.emit("companion://resume", ());
+            }
+
             // Copy what is needed; never hold the lock while talking to the window.
             let (hit, inside, placement, placed_for, fullscreen) = match stage.0.lock() {
-                Ok(s) => (s.hit, s.inside, s.placement, s.placed_for, s.fullscreen),
+                Ok(s) => (s.hit, s.inside, s.placement.clone(), s.placed_for, s.fullscreen),
                 Err(_) => continue,
             };
 
-            // Twice a second: a fullscreen app in front hides the stage and
-            // lets every click through; it comes back when the app leaves.
-            if tick % 15 == 0 && hit.is_some() {
-                let now_full = monitor_bounds(&window).map(foreground_fullscreen).unwrap_or(false);
+            if last_full.elapsed() >= Duration::from_millis(500) && hit.is_some() {
+                last_full = Instant::now();
+                let bounds = area_for(&window, placement.as_ref().and_then(|p| p.monitor.as_deref())).map(|a| a.bounds);
+                let now_full = bounds.map(foreground_fullscreen).unwrap_or(false);
                 if now_full != fullscreen {
                     if let Ok(mut s) = stage.0.lock() {
                         s.fullscreen = now_full;
@@ -326,29 +415,45 @@ fn watch_stage(app: AppHandle) {
                 }
             }
             if fullscreen && hit.is_some() {
+                pause = Duration::from_millis(250);
                 continue;
             }
 
-            if tick % 60 == 0 {
-                if let (Some(p), Some(area)) = (placement, work_area(&window)) {
-                    if placed_for != Some(area_key(area)) {
+            if last_place.elapsed() >= Duration::from_secs(2) || placed_for.is_none() {
+                last_place = Instant::now();
+                if let Some(p) = placement.as_ref() {
+                    let area = area_for(&window, p.monitor.as_deref());
+                    if area.map(|a| a.key()) != placed_for {
                         if let Ok(placed) = place(&window, p) {
                             if let Ok(mut s) = stage.0.lock() {
                                 s.placed_for = Some(placed);
+                                s.inside = None;
                             }
                         }
                     }
                 }
             }
 
-            let Some(hit) = hit else { continue };
+            let Some(hit) = hit else {
+                pause = Duration::from_millis(250);
+                continue;
+            };
             let (Ok(cursor), Ok(pos), Ok(scale)) = (window.cursor_position(), window.outer_position(), window.scale_factor())
             else {
                 continue;
             };
             let lx = (cursor.x - pos.x as f64) / scale;
             let ly = (cursor.y - pos.y as f64) / scale;
-            let now_inside = lx >= hit.x && lx <= hit.x + hit.width && ly >= hit.y && ly <= hit.y + hit.height;
+            let d = distance(&hit, lx, ly);
+            pause = Duration::from_millis(if d > NEAR { 120 } else { 33 });
+
+            let was_inside = inside == Some(true);
+            let slack = if was_inside { HOVER_SLACK } else { 0.0 };
+            let mut now_inside = d <= slack;
+            // Arriving with the button held is a drag passing by, not a visit.
+            if now_inside && !was_inside && mouse_held() {
+                now_inside = false;
+            }
             if inside == Some(now_inside) {
                 continue;
             }
@@ -361,16 +466,16 @@ fn watch_stage(app: AppHandle) {
     });
 }
 
-/// After a scale change (window moved to another monitor, display settings),
+/// After a scale change (window moved to another display, display settings),
 /// put the window back where it belongs once the system has resized it.
 fn replace_soon(app: &AppHandle) {
     let app = app.clone();
     std::thread::spawn(move || {
         std::thread::sleep(Duration::from_millis(60));
         let Some(window) = app.get_webview_window("main") else { return };
-        let placement = app.state::<StageState>().0.lock().ok().and_then(|s| s.placement);
+        let placement = app.state::<StageState>().0.lock().ok().and_then(|s| s.placement.clone());
         if let Some(p) = placement {
-            if let Ok(placed) = place(&window, p) {
+            if let Ok(placed) = place(&window, &p) {
                 if let Ok(mut s) = app.state::<StageState>().0.lock() {
                     s.placed_for = Some(placed);
                 }
@@ -381,11 +486,17 @@ fn replace_soon(app: &AppHandle) {
 
 #[tauri::command]
 fn window_show(window: WebviewWindow, focus: bool) -> Result<(), String> {
-    window.show().map_err(err)?;
     if focus {
-        window.set_focus().map_err(err)?;
+        window.show().map_err(err)?;
+        return window.set_focus().map_err(err);
     }
-    Ok(())
+    // At start and when the notch comes back, the app in front keeps the
+    // focus. Tauri's show() activates the window (and only it makes the
+    // webview visible), so it runs while the window cannot take the focus.
+    window.set_focusable(false).map_err(err)?;
+    let shown = window.show().map_err(err);
+    window.set_focusable(true).map_err(err)?;
+    shown
 }
 
 #[tauri::command]
@@ -461,21 +572,48 @@ fn app_quit(app: AppHandle) {
     app.exit(0);
 }
 
-fn reveal(app: &AppHandle, mode: &str) {
+/// The page loaded and placed itself (see Companion.svelte).
+static READY: AtomicBool = AtomicBool::new(false);
+/// "Ausblenden" in the tray: the window stays hidden until shown again.
+static HIDDEN: AtomicBool = AtomicBool::new(false);
+
+#[tauri::command]
+fn app_ready() {
+    READY.store(true, Ordering::SeqCst);
+}
+
+/// Show the companion (if it was hidden) and open a view: "expanded",
+/// "panel" or "settings".
+fn reveal(app: &AppHandle, target: &str) {
     if let Some(window) = app.get_webview_window("main") {
+        HIDDEN.store(false, Ordering::SeqCst);
+        set_hide_label(app);
         let _ = window.show();
         let _ = window.set_focus();
-        let _ = window.emit("companion://reveal", mode.to_string());
+        let _ = window.emit("companion://reveal", target.to_string());
     }
 }
 
-fn toggle(app: &AppHandle) {
-    if let Some(window) = app.get_webview_window("main") {
-        if window.is_visible().unwrap_or(false) {
-            let _ = window.hide();
-        } else {
-            reveal(app, "");
-        }
+/// Hide the companion completely until it is shown again from the tray.
+fn hide_or_show(app: &AppHandle) {
+    let Some(window) = app.get_webview_window("main") else { return };
+    let hide = !HIDDEN.load(Ordering::SeqCst);
+    HIDDEN.store(hide, Ordering::SeqCst);
+    set_hide_label(app);
+    if hide {
+        let _ = window.emit("companion://hide", ());
+        let _ = window.hide();
+    } else {
+        let _ = window.show();
+        let _ = window.emit("companion://show", ());
+    }
+}
+
+struct HideItem(MenuItem<tauri::Wry>);
+
+fn set_hide_label(app: &AppHandle) {
+    if let Some(item) = app.try_state::<HideItem>() {
+        let _ = item.0.set_text(if HIDDEN.load(Ordering::SeqCst) { "Einblenden" } else { "Ausblenden" });
     }
 }
 
@@ -490,34 +628,41 @@ fn request_quit(app: &AppHandle) {
 }
 
 fn build_tray(app: &tauri::App) -> tauri::Result<()> {
-    let show = MenuItem::with_id(app, "show", "Study Hub zeigen", true, None::<&str>)?;
-    let overview = MenuItem::with_id(app, "overview", "Übersicht öffnen", true, None::<&str>)?;
+    let open = MenuItem::with_id(app, "open", "Öffnen", true, None::<&str>)?;
+    let panel = MenuItem::with_id(app, "panel", "Panel öffnen", true, None::<&str>)?;
+    let settings = MenuItem::with_id(app, "settings", "Einstellungen …", true, None::<&str>)?;
     let web = MenuItem::with_id(app, "web", "Study Hub im Browser", true, None::<&str>)?;
+    let hide = MenuItem::with_id(app, "hide", "Ausblenden", true, None::<&str>)?;
     let separator = PredefinedMenuItem::separator(app)?;
+    let separator2 = PredefinedMenuItem::separator(app)?;
     let quit = MenuItem::with_id(app, "quit", "Beenden", true, None::<&str>)?;
-    let menu = Menu::with_items(app, &[&show, &overview, &web, &separator, &quit])?;
+    let menu = Menu::with_items(app, &[&open, &panel, &settings, &web, &separator, &hide, &separator2, &quit])?;
+    app.manage(HideItem(hide.clone()));
 
     let mut tray = TrayIconBuilder::with_id("main")
         .tooltip("Study Hub")
         .menu(&menu)
         .show_menu_on_left_click(false)
         .on_menu_event(|app, event| match event.id.as_ref() {
-            "show" => reveal(app, ""),
-            "overview" => reveal(app, "overview"),
+            "open" => reveal(app, "expanded"),
+            "panel" => reveal(app, "panel"),
+            "settings" => reveal(app, "settings"),
             "web" => {
                 let _ = app.opener().open_url(WEB_APP_URL, None::<&str>);
             }
+            "hide" => hide_or_show(app),
             "quit" => request_quit(app),
             _ => {}
         })
         .on_tray_icon_event(|tray, event| {
+            // A left click opens today at a glance; the menu is on the right button.
             if let TrayIconEvent::Click {
                 button: MouseButton::Left,
                 button_state: MouseButtonState::Up,
                 ..
             } = event
             {
-                toggle(tray.app_handle());
+                reveal(tray.app_handle(), "expanded");
             }
         });
     if let Some(icon) = app.default_window_icon() {
@@ -527,11 +672,36 @@ fn build_tray(app: &tauri::App) -> tauri::Result<()> {
     Ok(())
 }
 
+/// If the page has not come up after a while (a broken update, WebView2
+/// trouble), reload it once; if that does not help either, say so instead of
+/// running invisibly with only a tray icon.
+fn watch_startup(app: AppHandle) {
+    std::thread::spawn(move || {
+        for attempt in 0..2 {
+            std::thread::sleep(Duration::from_secs(20));
+            if READY.load(Ordering::SeqCst) {
+                return;
+            }
+            let Some(window) = app.get_webview_window("main") else { return };
+            if attempt == 0 {
+                let _ = window.eval("location.reload()");
+            } else {
+                let _ = app
+                    .notification()
+                    .builder()
+                    .title("Study Hub startet nicht")
+                    .body("Die Oberfläche konnte nicht geladen werden. Beende Study Hub über das Symbol im Infobereich und starte es neu.")
+                    .show();
+            }
+        }
+    });
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let mut builder = tauri::Builder::default()
         // Must be first: a second start only brings the running one forward.
-        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| reveal(app, "")))
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| reveal(app, "expanded")))
         .plugin(tauri_plugin_autostart::init(MacosLauncher::LaunchAgent, Some(vec!["--autostart"])))
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_opener::init())
@@ -552,11 +722,13 @@ pub fn run() {
             window_show,
             window_hide,
             window_layer,
+            monitors_list,
             notify,
             autostart_get,
             autostart_set,
             open_external,
             app_info,
+            app_ready,
             update_check,
             update_install,
             app_quit
@@ -564,6 +736,7 @@ pub fn run() {
         .setup(|app| {
             build_tray(app)?;
             watch_stage(app.handle().clone());
+            watch_startup(app.handle().clone());
             Ok(())
         })
         .on_window_event(|window, event| match event {
