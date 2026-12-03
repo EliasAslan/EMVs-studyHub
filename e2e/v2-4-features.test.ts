@@ -222,7 +222,11 @@ test.describe('Desktop companion (browser preview)', () => {
     await pill.getByRole('button', { name: /Öffnen/ }).click();
     await expect(page.getByText('Fällig in drei Tagen')).toBeVisible();
     expect(await page.evaluate(() => (window as any).__companionPreview.geometry.length)).toBe(1);
-    expect((await lastHit()).height).toBe(box.height);
+    // The mouse area hugs the shape: nothing invisible beside it catches clicks.
+    const hit = await lastHit();
+    expect(hit.height).toBeLessThan(box.height);
+    expect(hit.width).toBeLessThan(box.width);
+    expect(hit.width).toBeGreaterThanOrEqual(400);
 
     // Capture with the same words as Study Hub.
     const input = page.getByRole('textbox', { name: 'Hausaufgabe erfassen' });
@@ -235,7 +239,7 @@ test.describe('Desktop companion (browser preview)', () => {
     // The website's own storage on this address stays untouched.
     expect(await page.evaluate(() => localStorage.getItem('studyhub_v1'))).toBeNull();
 
-    // A click beside the expanded view: back to the pill. Buttons inside do not fold it.
+    // A click beside the expanded view goes to the app below: back to the pill. Buttons inside do not fold it.
     await page.getByRole('button', { name: 'Andere wählen' }).click();
     await expect(page.getByText('Fällig in drei Tagen')).toBeVisible();
     await page.mouse.click(box.x + 6, box.y + 300);
@@ -249,6 +253,14 @@ test.describe('Desktop companion (browser preview)', () => {
     await page.mouse.move(box.x + box.width / 2, box.y + 6);
     await pill.getByRole('button', { name: /Öffnen/ }).click();
     await page.mouse.click(Math.max(2, box.x - 20), box.y + box.height + 20);
+    await expect(pill).toBeVisible();
+
+    // The header is the designated collapse area (after the short settle guard).
+    await page.mouse.move(box.x + box.width / 2, box.y + 6);
+    await pill.getByRole('button', { name: /Öffnen/ }).click();
+    await expect(page.getByText('Fällig in drei Tagen')).toBeVisible();
+    await page.waitForTimeout(300);
+    await page.locator('header.head').first().click({ position: { x: 200, y: 8 } });
     await expect(pill).toBeVisible();
 
     // The large view keeps its own button.

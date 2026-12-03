@@ -20,6 +20,18 @@
   export let onCollapse = () => {};
   export let onPanel = () => {};
   export let onSignedIn = () => {};
+  /** Which sections show (prefs.content). */
+  export let show = {};
+
+  /**
+   * The header is the designated collapse area: a click on it (not on its
+   * buttons) folds the view back into the pill. The small bar at the top
+   * marks it.
+   */
+  function headClick(event) {
+    if (event.target.closest('button, a, input, select, textarea')) return;
+    onCollapse();
+  }
 
   let plan = null;
   const dayFmt = new Intl.DateTimeFormat('de-CH', { weekday: 'long', day: 'numeric', month: 'long' });
@@ -29,7 +41,9 @@
 </script>
 
 <div class="surface">
-  <header class="head">
+  <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions (Esc and the Verkleinern button do the same by keyboard) -->
+  <header class="head" on:click={headClick}>
+    <span class="grip" aria-hidden="true" title="Klicken zum Verkleinern"></span>
     <div class="titles">
       <p class="date">{dayFmt.format(nowDate)}</p>
       <p class="kind" class:warn={context.overloaded}>{context.overloaded ? 'Voller Tag' : context.title}</p>
@@ -43,19 +57,19 @@
       <SignIn {cloud} {cloudState} {onSignedIn} />
     {:else}
       <p class="context">{context.line}</p>
-      <NowCard onOpenFocus={() => {}} onPlan={(c) => (plan = c?.kind === 'exam' ? { examId: c.id } : {})} />
-      <section>
+      {#if show.expandedNext !== false}<NowCard onOpenFocus={() => {}} onPlan={(c) => (plan = c?.kind === 'exam' ? { examId: c.id } : {})} />{/if}
+      {#if show.expandedDay !== false}<section>
         <h2>Tagesablauf</h2>
         <DayTimeline compact onStarted={() => {}} onOpenItem={() => {}} onPlan={(session, start) => (plan = session ? { session } : { start })} />
-      </section>
-      <section>
+      </section>{/if}
+      {#if show.expandedDue !== false}<section>
         <h2>Fällig in drei Tagen</h2>
         <TaskList days={3} limit={6} />
-      </section>
+      </section>{/if}
     {/if}
   </div>
 
-  {#if linked}
+  {#if linked && show.expandedCapture !== false}
     <footer class="foot">
       <QuickAdd />
     </footer>
@@ -77,8 +91,26 @@
   .head {
     display: flex;
     align-items: center;
+    position: relative;
     gap: 2px;
-    padding: 12px 8px 8px 16px;
+    padding: 16px 8px 8px 16px;
+    cursor: default;
+  }
+  /* Marks the header as the place to click to fold the view. */
+  .grip {
+    position: absolute;
+    top: 6px;
+    left: 50%;
+    width: 32px;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--ink-3);
+    opacity: 0.35;
+    transform: translateX(-50%);
+    transition: opacity 120ms ease;
+  }
+  .head:hover .grip {
+    opacity: 0.7;
   }
   .titles {
     flex: 1;

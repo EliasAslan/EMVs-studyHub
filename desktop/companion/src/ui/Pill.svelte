@@ -24,9 +24,11 @@
   export let timer = null;
   export let nowDate = new Date();
   export let onExpand = () => {};
+  /** Which kinds may take the line (prefs.content). */
+  export let show = undefined;
 
   $: primary = linked ? recommendNext($planningState, nowDate, choiceFor($todayChoice, todayKey(nowDate))).primary : null;
-  $: content = islandContent({ state: $planningState, timer, now: nowDate, linked, primary });
+  $: content = islandContent({ state: $planningState, timer, now: nowDate, linked, primary, show });
   $: ring = content.kind === 'timer' ? Math.max(0, Math.min(1, content.progress || 0)) : 0;
 
   function timerButton() {

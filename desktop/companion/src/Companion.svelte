@@ -1,20 +1,20 @@
 <script>
   /**
-   * The companion window: four states.
-   *   notch    — a thin bar at the screen edge; the idle default
-   *   pill     — one line about now; appears while the pointer rests on the notch
-   *   expanded — today at a glance (next action, day line, tasks, capture); a click on the pill
-   *   panel    — timer, day and tasks side by side, settings; the "grosse Ansicht" button
+   * The companion window. Which state shows, and when it changes, is decided
+   * in one place: interaction.js (`step`), which this component feeds with
+   * events — the pointer crossing the shape (from the shell), clicks, keys,
+   * focus, timers and Windows events (fullscreen, sleep, tray). This file
+   * only turns the result into window calls and pixels.
+   *
+   *   notch    — the idle default at the top edge
+   *   pill     — one line about now; the pointer rests on the notch
+   *   expanded — today at a glance; a click on the notch or pill
+   *   panel    — timer, day and tasks side by side, settings
    *
    * Notch, pill and expanded are one shape in one fixed, transparent window
    * ("stage"): only the shape's size changes, as a CSS transition, so nothing
-   * jumps or flickers. Outside the shape the shell lets clicks through and
-   * tells us when the pointer crosses into it (`companion://hover`). The panel
-   * resizes the window.
-   *
-   * Leaving: Esc, a click beside the expanded view or anywhere else goes back
-   * to the pill; with the pointer away, nothing typed and no dialog open, the
-   * pill folds into the notch after 3 s and the expanded view after 8 s.
+   * jumps or flickers. Outside the shape the shell lets clicks through. The
+   * panel resizes the window.
    *
    * Data: Study Hub's own stores on files in the app's data folder, synced
    * with the user's account like any other device. No second source of truth.
@@ -22,7 +22,19 @@
   import { onMount } from 'svelte';
   import { fade } from 'svelte/transition';
   import { invoke, listen, isNative } from './native.js';
-  import { PREFS_KEY, normalizePrefs, windowPlacement, stageLayout, IDLE_MS, EXPANDED_IDLE_MS, HOVER_OPEN_MS, dueReminders } from './logic.js';
+  import {
+    PREFS_KEY,
+    normalizePrefs,
+    windowPlacement,
+    stageLayout,
+    dueReminders,
+    islandContent,
+    HOVER_DELAYS,
+    ANIMATIONS,
+    THEME_BACKGROUND,
+    EAR,
+  } from './logic.js';
+  import { initialState, step, idleDelay, idleRunning, SETTLE_MS } from './interaction.js';
   import { appState, getState, applyTheme, applyAccent, flush, logFocusMinutes } from '../../../src/lib/stores/app.js';
   import { initPomodoro, setFocusLogHandler, setNotifier, subscribePomodoro, STATUS } from '../../../src/lib/services/pomodoroEngine.js';
   import { progressPct } from '../../../src/lib/services/pomodoro.js';
@@ -38,10 +50,10 @@
   export let adapter;
 
   const SYNC_EVERY_MS = 3 * 60_000;
+  const HOVER_SLACK = 6; // same as the shell: the edge does not flicker
   const reduceMotion = typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-  const ms = (value) => (reduceMotion ? 0 : value);
 
-  let mode = 'notch';
+  let ui = initialState();
   let panelView = 'main';
   let prefs = normalizePrefs(readPrefs());
   let cloud = null;
@@ -49,29 +61,35 @@
   let info = { version: '', updater: false };
   let lastSyncAt = 0;
   let stagePlaced = false;
-
-  // Pointer over the shape (from the shell; in the browser preview from the page).
-  let hover = false;
-  // A fullscreen app is in front (from the shell): the stage steps aside.
-  let away = false;
-  let idleTimer = null;
-  let openTimer = null;
+  let settling = false;
   let stageEl;
-  let downAt = null;
+
+  let dwellTimer = null;
+  let idleTimer = null;
+  let settleTimer = null;
 
   // The timer, shared by the notch (progress line) and the pill.
   let timer = null;
   let timerTick = Date.now();
+  let lastTimerStatus = null;
 
+  $: mode = ui.mode;
   $: linked = !!cloudState.session || (!!cloudState.accountUid && !prefs.signedOut);
-  $: applyTheme($appState.settings.theme);
-  $: applyAccent($appState.settings.accent);
+  $: applyTheme(prefs.theme === 'light' ? 'light' : 'dark');
+  $: applyAccent(prefs.accent === 'app' ? $appState.settings.accent : prefs.accent);
+  $: applyLook(prefs);
   $: checkReminders($clockNow);
   $: nowDate = new Date(Math.max($clockNow, timerTick));
   $: inStage = mode !== 'panel';
   $: layout = stageLayout(prefs, inStage ? mode : 'expanded');
   $: running = !!timer && (timer.status === STATUS.running || timer.status === STATUS.paused);
-  $: notchProgress = running ? progressPct(timer, nowDate.getTime()) / 100 : 0;
+  $: notchProgress = running && prefs.content.notchProgress ? progressPct(timer, nowDate.getTime()) / 100 : 0;
+  $: glance = islandContent({ state: $appState, timer, now: nowDate, linked, primary: null });
+  $: attention = prefs.content.notchDot && !running && (glance.kind === 'timer-done' || glance.kind === 'session');
+  $: anim = ANIMATIONS[prefs.animation] || ANIMATIONS.sleek;
+  $: ms = (value) => (reduceMotion ? 0 : value);
+
+  /* ---------- prefs and look ---------- */
 
   function readPrefs() {
     try {
@@ -82,140 +100,163 @@
   }
 
   export function updatePrefs(patch) {
+    const before = prefs;
     prefs = normalizePrefs({ ...prefs, ...patch });
     adapter.setItem(PREFS_KEY, prefs);
+    // Shape or place changed: the window and its mouse area follow at once.
+    const geometry = ['style', 'size', 'position', 'offset', 'monitor'];
+    if (geometry.some((key) => JSON.stringify(before[key]) !== JSON.stringify(prefs[key]))) replace();
+  }
+
+  /** Colours, outline and motion as CSS variables on the root. */
+  function applyLook(p) {
+    if (typeof document === 'undefined') return;
+    const root = document.documentElement.style;
+    const a = ANIMATIONS[p.animation] || ANIMATIONS.sleek;
+    root.setProperty('--c-bg', p.background || THEME_BACKGROUND[p.theme] || THEME_BACKGROUND.dark);
+    root.setProperty('--c-dur', `${reduceMotion ? 0 : a.ms}ms`);
+    root.setProperty('--c-ease', a.ease);
+    root.setProperty('--c-ear', `${EAR}px`);
+    root.setProperty(
+      '--c-outline',
+      p.outline ? `0 0 0 ${p.outlineWidth}px ${p.outlineColor || (p.theme === 'light' ? 'rgb(0 0 0 / 0.16)' : 'rgb(255 255 255 / 0.2)')}` : '0 0 0 0 transparent',
+    );
+    document.documentElement.dataset.companionTheme = p.theme;
+  }
+
+  /* ---------- the interaction model ---------- */
+
+  /** Typing, a dialog, a menu or a text selection: the companion stays as it is. */
+  function busy() {
+    const a = document.activeElement;
+    const typing = !!a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.tagName === 'SELECT' || a.isContentEditable);
+    const selecting = !!window.getSelection?.()?.toString();
+    return typing || selecting || !!document.querySelector('[role="dialog"], [role="menu"], [role="listbox"]');
+  }
+
+  function env() {
+    return { now: Date.now(), busy: busy(), hoverDelayMs: HOVER_DELAYS[prefs.hoverDelay], idleMs: prefs.idleSeconds * 1000, peekEnabled: prefs.peek };
+  }
+
+  function send(event) {
+    const e = env();
+    const prev = ui;
+    const { state, effects } = step(ui, event, e);
+    ui = state;
+    if (effects.cancelDwell) clearTimeout(dwellTimer);
+    if (effects.dwell) {
+      clearTimeout(dwellTimer);
+      dwellTimer = setTimeout(() => send({ type: 'dwell' }), effects.dwell);
+    }
+    if (state.mode !== prev.mode || state.hidden !== prev.hidden || effects.focus) applyWindow(prev, state, effects);
+    armIdle(e);
+  }
+
+  function armIdle(e = env()) {
+    clearTimeout(idleTimer);
+    if (!idleRunning(ui, e)) return;
+    idleTimer = setTimeout(() => send({ type: 'idle' }), idleDelay(ui, e));
   }
 
   /** Put the stage window at its edge (only when it is not already there). */
   async function placeStage(force = false) {
     if (stagePlaced && !force) return;
     await invoke('window_place', { placement: windowPlacement(prefs, 'stage') });
-    await invoke('window_layer', { onTop: prefs.onTop, taskbar: false });
+    await invoke('window_layer', { onTop: true, taskbar: false });
     stagePlaced = true;
   }
 
-  async function setMode(next, { focus = false } = {}) {
-    const prev = mode;
-    clearTimeout(openTimer);
-    if (next === prev) {
-      armIdle();
-      return;
+  async function applyWindow(prev, next, effects) {
+    if (next.mode !== prev.mode) {
+      settling = next.mode === 'expanded';
+      clearTimeout(settleTimer);
+      settleTimer = setTimeout(() => (settling = false), SETTLE_MS);
+      if (next.mode !== 'panel') panelView = 'main';
     }
-    if (next !== 'panel') panelView = 'main';
-    else away = false;
-    mode = next;
+    if (next.hidden) return; // the shell hid the window itself
     try {
-      if (next === 'panel') {
+      if (next.mode === 'panel') {
         stagePlaced = false;
         await invoke('window_hit', { rect: null });
         await invoke('window_place', { placement: windowPlacement(prefs, 'panel') });
         await invoke('window_layer', { onTop: false, taskbar: true });
         await invoke('window_show', { focus: true });
       } else {
-        const fromPanel = prev === 'panel';
+        const fromPanel = prev.mode === 'panel';
         await placeStage();
-        await invoke('window_hit', { rect: stageLayout(prefs, next).hit });
-        // Showing an already visible window would take the focus away from
-        // the app the user is in; only after the panel (or when asked).
-        if (fromPanel || focus) await invoke('window_show', { focus });
+        await invoke('window_hit', { rect: stageLayout(prefs, next.mode).hit });
+        // Showing an already visible window would take the focus from the
+        // app the user is in; only after the panel, or when asked to.
+        if (fromPanel || effects.focus || prev.hidden) await invoke('window_show', { focus: !!effects.focus });
       }
-    } catch (e) {
-      console.warn('[companion] window', e);
+    } catch (error) {
+      console.warn('[companion] window', error);
     }
-    armIdle();
-    if ((next === 'expanded' || next === 'panel') && Date.now() - lastSyncAt > 60_000) syncNow();
+    if ((next.mode === 'expanded' || next.mode === 'panel') && Date.now() - lastSyncAt > 60_000) syncNow();
   }
 
-  /* ---------- hover and inactivity ---------- */
-
-  /** Typing, a dialog or a menu: the expanded view stays open. */
-  function busy() {
-    const a = document.activeElement;
-    const typing = !!a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.tagName === 'SELECT' || a.isContentEditable);
-    return typing || !!document.querySelector('[role="dialog"], [role="menu"]');
-  }
-
-  function armIdle() {
-    clearTimeout(idleTimer);
-    if ((mode !== 'pill' && mode !== 'expanded') || hover) return;
-    idleTimer = setTimeout(() => {
-      if ((mode !== 'pill' && mode !== 'expanded') || hover) return;
-      if (busy()) armIdle();
-      else setMode('notch');
-    }, mode === 'expanded' ? EXPANDED_IDLE_MS : IDLE_MS);
-  }
-
-  function onHover(inside) {
-    if (hover === inside) return;
-    hover = inside;
-    if (inside) {
-      clearTimeout(idleTimer);
-      if (mode === 'notch') {
-        clearTimeout(openTimer);
-        openTimer = setTimeout(() => hover && mode === 'notch' && setMode('pill'), HOVER_OPEN_MS);
+  /** The position or shape changed in the settings: place the window again. */
+  async function replace() {
+    try {
+      if (ui.mode === 'panel') await invoke('window_place', { placement: windowPlacement(prefs, 'panel') });
+      else {
+        await placeStage(true);
+        await invoke('window_hit', { rect: stageLayout(prefs, ui.mode).hit });
       }
-    } else {
-      clearTimeout(openTimer);
-      armIdle();
+    } catch (error) {
+      console.warn('[companion] window', error);
     }
   }
 
-  /** Any interaction with the companion restarts the wait. */
-  function activity() {
-    if (mode === 'pill' || mode === 'expanded') armIdle();
-  }
+  /* ---------- pointer, keys and focus ---------- */
 
   /** Browser preview: no shell, so the page checks the pointer against the same area. */
+  let previewInside = false;
   function previewPointer(event) {
     if (isNative || !stageEl || !inStage) return;
     const r = stageEl.getBoundingClientRect();
     const hit = stageLayout(prefs, mode).hit;
     const x = event.clientX - r.left;
     const y = event.clientY - r.top;
-    onHover(x >= hit.x && x <= hit.x + hit.width && y >= hit.y && y <= hit.y + hit.height);
-  }
-
-  /* ---------- clicks beside and outside ---------- */
-
-  function stageDown(event) {
-    downAt = event.target === stageEl ? { x: event.clientX, y: event.clientY } : null;
-  }
-
-  /**
-   * A click on the stage itself (beside the expanded view, never on a button,
-   * field or text inside it) folds back to the pill. A drag or a text
-   * selection does not count.
-   */
-  function stageUp(event) {
-    const start = downAt;
-    downAt = null;
-    if (!start || event.target !== stageEl || mode !== 'expanded') return;
-    if (Math.hypot(event.clientX - start.x, event.clientY - start.y) > 4) return;
-    if (window.getSelection?.()?.toString()) return;
-    setMode('pill');
-  }
-
-  /** Browser preview: a click on the stand-in desktop counts as "outside". */
-  function windowDown(event) {
-    if (isNative || mode !== 'expanded' || stageEl?.contains(event.target)) return;
-    if (event.target.closest?.('[role="dialog"], .toast, .toasts')) return;
-    setMode('pill');
-  }
-
-  // A click in another app takes the focus: the expanded view becomes the pill.
-  function onBlur() {
-    if (mode !== 'expanded') return;
-    setTimeout(() => {
-      if (!document.hasFocus() && mode === 'expanded') setMode('pill');
-    }, 150);
+    const slack = previewInside ? HOVER_SLACK : 0;
+    let inside = x >= hit.x - slack && x <= hit.x + hit.width + slack && y >= hit.y - slack && y <= hit.y + hit.height + slack;
+    if (inside && !previewInside && event.buttons & 1) inside = false; // a drag passing by
+    if (inside !== previewInside) {
+      previewInside = inside;
+      send({ type: 'hover', inside });
+    }
   }
 
   function onKey(event) {
-    activity();
-    if (event.key !== 'Escape' || mode === 'notch') return;
-    if (document.querySelector('[role="dialog"], [role="menu"]')) return;
-    event.preventDefault();
-    setMode(mode === 'expanded' || mode === 'panel' ? 'pill' : 'notch');
+    if (event.key === 'Escape' && !document.querySelector('[role="dialog"], [role="menu"]')) {
+      event.preventDefault();
+      send({ type: 'key', key: 'Escape' });
+      return;
+    }
+    send({ type: 'activity' });
+  }
+
+  // Another app took the focus: a click beside, Alt-Tab, the Start menu.
+  function onBlur() {
+    setTimeout(() => {
+      if (!document.hasFocus()) send({ type: 'blur' });
+    }, 150);
+  }
+
+  /**
+   * Browser preview: a click outside the mouse area (beside the shape, or on
+   * the stand-in desktop) is what the native window lets through to the app
+   * below, so it counts as a click in another app.
+   */
+  function windowDown(event) {
+    if (isNative || mode !== 'expanded' || !stageEl) return;
+    if (event.target.closest?.('[role="dialog"], .toast, .toasts')) return;
+    const r = stageEl.getBoundingClientRect();
+    const hit = stageLayout(prefs, mode).hit;
+    const x = event.clientX - r.left;
+    const y = event.clientY - r.top;
+    if (x >= hit.x && x <= hit.x + hit.width && y >= hit.y && y <= hit.y + hit.height) return;
+    send({ type: 'blur' });
   }
 
   /* ---------- data ---------- */
@@ -241,6 +282,7 @@
     if (!due.length) return;
     for (const r of due) invoke('notify', { title: r.title, body: r.body }).catch(() => {});
     updatePrefs({ reminded: { date: today, keys: [...sent, ...due.map((r) => r.key)] } });
+    send({ type: 'peek' });
   }
 
   async function quit() {
@@ -249,19 +291,6 @@
       await adapter.flush();
     } finally {
       invoke('app_quit').catch(() => {});
-    }
-  }
-
-  /** The position changed in the settings: place the current window again. */
-  async function replace() {
-    try {
-      if (mode === 'panel') await invoke('window_place', { placement: windowPlacement(prefs, 'panel') });
-      else {
-        await placeStage(true);
-        await invoke('window_hit', { rect: stageLayout(prefs, mode).hit });
-      }
-    } catch (e) {
-      console.warn('[companion] window', e);
     }
   }
 
@@ -275,6 +304,10 @@
     const stopTimer = subscribePomodoro(({ state }) => {
       timer = state;
       timerTick = Date.now();
+      // A round or a break just ended: show it briefly in the pill.
+      const status = state?.status || null;
+      if (lastTimerStatus && status !== lastTimerStatus && (status === STATUS.workDone || status === STATUS.breakDone)) send({ type: 'peek' });
+      lastTimerStatus = status;
     });
     if (adapter.recovered.length) toast('Die letzte Speicherung war beschädigt. Die vorherige Kopie wurde geladen.', { duration: 0 });
     const stopError = adapter.onError((message) => {
@@ -284,25 +317,46 @@
     invoke('app_info').then((value) => (info = value || info)).catch(() => {});
     (async () => {
       try {
+        // Placed and sized while still hidden, then shown without the focus:
+        // no flash, no animation, straight into the notch.
         await placeStage(true);
         await invoke('window_hit', { rect: stageLayout(prefs, 'notch').hit });
         await invoke('window_show', { focus: false });
-      } catch (e) {
-        console.warn('[companion] window', e);
+        await invoke('app_ready');
+      } catch (error) {
+        console.warn('[companion] window', error);
+      }
+      // First run: start with Windows (it can be turned off in the settings).
+      if (isNative && !prefs.autostartSet) {
+        try {
+          await invoke('autostart_set', { enabled: true });
+        } catch {
+          /* stays off; the setting shows the real state */
+        }
+        updatePrefs({ autostartSet: true });
       }
     })();
 
     const unlisten = [];
-    listen('companion://hover', (inside) => onHover(!!inside)).then((u) => unlisten.push(u));
-    listen('companion://fullscreen', (full) => {
-      away = !!full;
-      if (away && mode !== 'panel') {
-        hover = false;
-        setMode('notch');
-      }
-    }).then((u) => unlisten.push(u));
-    listen('companion://reveal', (target) => setMode(target === 'panel' ? 'panel' : 'expanded', { focus: true })).then((u) => unlisten.push(u));
-    listen('companion://quit', quit).then((u) => unlisten.push(u));
+    const on = (name, handler) => listen(name, handler).then((u) => unlisten.push(u));
+    on('companion://hover', (inside) => send({ type: 'hover', inside: !!inside }));
+    on('companion://fullscreen', (full) => send({ type: 'fullscreen', on: !!full }));
+    on('companion://resume', () => {
+      send({ type: 'resume' });
+      stagePlaced = false;
+      replace();
+      syncNow();
+    });
+    on('companion://reveal', (target) => {
+      send({ type: 'reveal', target: target || 'expanded' });
+      if (target === 'settings') panelView = 'settings';
+    });
+    on('companion://hide', () => send({ type: 'hide' }));
+    on('companion://show', () => {
+      send({ type: 'show' });
+      replace();
+    });
+    on('companion://quit', quit);
 
     // Cloud and the shared live timer: loaded after the first paint.
     (async () => {
@@ -315,8 +369,8 @@
         const live = await import('../../../src/lib/stores/liveLink.js');
         live.startLiveLink();
         lastSyncAt = Date.now();
-      } catch (e) {
-        console.warn('[companion] cloud', e);
+      } catch (error) {
+        console.warn('[companion] cloud', error);
       }
     })();
     const syncTimer = setInterval(syncNow, SYNC_EVERY_MS);
@@ -328,7 +382,8 @@
       stopError();
       clearInterval(syncTimer);
       clearTimeout(idleTimer);
-      clearTimeout(openTimer);
+      clearTimeout(dwellTimer);
+      clearTimeout(settleTimer);
       window.removeEventListener('online', onOnline);
       unlisten.forEach((u) => u());
     };
@@ -349,25 +404,19 @@
 <svelte:window
   on:keydown={onKey}
   on:blur={onBlur}
-  on:pointermove={(e) => {
-    previewPointer(e);
-    activity();
-  }}
+  on:pointermove={previewPointer}
   on:pointerdown={windowDown}
-  on:wheel|passive={activity}
-  on:focusin={activity}
+  on:wheel|passive={() => send({ type: 'activity' })}
+  on:input={() => send({ type: 'activity' })}
 />
 
-
 {#if inStage}
-  <!-- svelte-ignore a11y-no-static-element-interactions -->
   <div
-    class="stage state-{mode} edge-{layout.edge} align-{layout.align}"
+    class="stage state-{mode} style-{prefs.style} align-{layout.align}"
     class:running
-    class:away
+    class:away={ui.away}
+    class:settling
     bind:this={stageEl}
-    on:pointerdown={stageDown}
-    on:pointerup={stageUp}
   >
     <div
       class="shape"
@@ -375,34 +424,40 @@
       style:top={`${layout.rect.y}px`}
       style:width={`${layout.rect.width}px`}
       style:height={`${layout.rect.height}px`}
+      style:--h={`${layout.rect.height}px`}
     >
-      {#if mode === 'notch'}
-        <button
-          class="notch"
-          type="button"
-          aria-label="Study Hub öffnen"
-          on:click={() => setMode('expanded', { focus: true })}
-          on:focus={() => setMode('pill')}
-          in:fade={{ duration: ms(120), delay: ms(120) }}
-        >
-          {#if running}<span class="notch-progress" style:width={`${Math.round(notchProgress * 100)}%`}></span>{/if}
-        </button>
-      {:else if mode === 'pill'}
-        <div class="layer" in:fade={{ duration: ms(140), delay: ms(90) }} out:fade={{ duration: ms(70) }}>
-          <Pill {linked} {timer} {nowDate} onExpand={() => setMode('expanded', { focus: true })} />
-        </div>
-      {:else}
-        <div class="layer" in:fade={{ duration: ms(160), delay: ms(140) }} out:fade={{ duration: ms(70) }}>
-          <Overview
-            {linked}
-            {cloud}
-            {cloudState}
-            onCollapse={() => setMode('pill')}
-            onPanel={() => setMode('panel')}
-            {onSignedIn}
-          />
-        </div>
-      {/if}
+      <span class="ear left" aria-hidden="true"></span>
+      <span class="ear right" aria-hidden="true"></span>
+      <div class="clip">
+        {#if mode === 'notch'}
+          <button
+            class="notch"
+            type="button"
+            aria-label="Study Hub öffnen"
+            on:click={() => send({ type: 'click', target: 'notch' })}
+            in:fade={{ duration: ms(anim.contentMs), delay: ms(anim.contentDelay) }}
+          >
+            {#if notchProgress > 0}<span class="notch-progress" style:width={`${Math.round(notchProgress * 100)}%`}></span>{/if}
+            {#if attention}<span class="notch-dot"></span>{/if}
+          </button>
+        {:else if mode === 'pill'}
+          <div class="layer" in:fade={{ duration: ms(anim.contentMs), delay: ms(anim.contentDelay) }} out:fade={{ duration: ms(60) }}>
+            <Pill {linked} {timer} {nowDate} show={prefs.content} onExpand={() => send({ type: 'click', target: 'pill' })} />
+          </div>
+        {:else}
+          <div class="layer" in:fade={{ duration: ms(anim.contentMs + 20), delay: ms(anim.contentDelay + 20) }} out:fade={{ duration: ms(60) }}>
+            <Overview
+              {linked}
+              {cloud}
+              {cloudState}
+              show={prefs.content}
+              onCollapse={() => send({ type: 'click', target: 'collapse' })}
+              onPanel={() => send({ type: 'click', target: 'panel' })}
+              {onSignedIn}
+            />
+          </div>
+        {/if}
+      </div>
     </div>
   </div>
 {:else}
@@ -418,8 +473,9 @@
       {syncNow}
       {onSignedIn}
       {onSignOut}
-      onOverview={() => setMode('expanded', { focus: true })}
-      onCollapse={() => setMode('pill')}
+      onQuit={quit}
+      onOverview={() => send({ type: 'click', target: 'overview' })}
+      onCollapse={() => send({ type: 'click', target: 'collapse' })}
       onPlace={replace}
     />
   </div>
@@ -434,38 +490,98 @@
     inset: 0;
   }
   /*
-   * One shape for notch, pill and expanded. Size, corners and colour move
-   * together on one curve (Windows' "decelerate"), content fades in after.
+   * One shape for notch, pill and expanded: position, size and corners move
+   * together on the preset's curve (--c-dur, --c-ease); the content fades in
+   * once the shape has mostly arrived. Same colour in every state.
    */
   .shape {
     position: absolute;
-    overflow: hidden;
-    border-radius: 8px;
-    background: var(--c-surface);
-    box-shadow: var(--c-shadow);
+    border-radius: 0 0 var(--r) var(--r);
+    background: var(--c-bg);
+    box-shadow: var(--c-outline), var(--c-shadow);
     transition:
-      left 300ms var(--c-ease),
-      top 300ms var(--c-ease),
-      width 300ms var(--c-ease),
-      height 300ms var(--c-ease),
-      border-radius 300ms var(--c-ease),
-      background-color 200ms ease,
+      left var(--c-dur) var(--c-ease),
+      top var(--c-dur) var(--c-ease),
+      width var(--c-dur) var(--c-ease),
+      height var(--c-dur) var(--c-ease),
+      border-radius var(--c-dur) var(--c-ease),
       box-shadow 200ms ease;
   }
-  .state-pill .shape {
-    border-radius: 22px;
+  .clip {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    border-radius: inherit;
   }
+  /* Corner radius per state. Notch: flat top against the screen edge. */
   .state-notch .shape {
-    border-radius: 0 0 4px 4px;
-    background: var(--c-notch);
-    /* An inner light edge so it reads on dark windows too, a soft drop on light ones. */
-    box-shadow:
-      inset 0 0 0 1px var(--c-notch-edge),
-      0 1px 3px rgb(0 0 0 / 0.3);
+    --r: clamp(3px, calc(var(--h) * 0.6), 12px);
+    /* No drop shadow while idle: it would smudge the windows below. */
+    box-shadow: var(--c-outline);
   }
+  .state-pill .shape {
+    --r: 20px;
+  }
+  .state-expanded .shape {
+    --r: 24px;
+  }
+  /* Island: a capsule below the edge, rounded all round. */
+  .style-island .shape {
+    border-radius: var(--r);
+  }
+  .style-island.state-notch .shape {
+    --r: calc(var(--h) / 2);
+    box-shadow: var(--c-outline), 0 1px 3px rgb(0 0 0 / 0.25);
+  }
+  .style-island.state-pill .shape {
+    --r: 21px;
+  }
+
+  /*
+   * The notch look's ears: concave corners where the shape meets the screen
+   * edge, like a laptop's notch. Drawn outside the shape in its colour.
+   */
+  .ear {
+    position: absolute;
+    top: 0;
+    width: var(--c-ear);
+    height: var(--c-ear);
+    pointer-events: none;
+  }
+  .ear.left {
+    left: calc(-1 * var(--c-ear));
+    background: radial-gradient(circle at 0 100%, transparent calc(var(--c-ear) - 0.5px), var(--c-bg) var(--c-ear));
+  }
+  .ear.right {
+    right: calc(-1 * var(--c-ear));
+    background: radial-gradient(circle at 100% 100%, transparent calc(var(--c-ear) - 0.5px), var(--c-bg) var(--c-ear));
+  }
+  .style-island .ear,
+  .state-notch .ear {
+    display: none;
+  }
+  /* A very flat notch shows its ears too, but smaller. */
+  .style-notch.state-notch .ear {
+    display: block;
+    width: min(var(--c-ear), var(--h));
+    height: min(var(--c-ear), var(--h));
+  }
+  .style-notch.state-notch .ear.left {
+    left: calc(-1 * min(var(--c-ear), var(--h)));
+    background: radial-gradient(circle at 0 100%, transparent calc(min(var(--c-ear), var(--h)) - 0.5px), var(--c-bg) min(var(--c-ear), var(--h)));
+  }
+  .style-notch.state-notch .ear.right {
+    right: calc(-1 * min(var(--c-ear), var(--h)));
+    background: radial-gradient(circle at 100% 100%, transparent calc(min(var(--c-ear), var(--h)) - 0.5px), var(--c-bg) min(var(--c-ear), var(--h)));
+  }
+
   .layer {
     position: absolute;
     inset: 0;
+  }
+  /* Just after a change, clicks do not reach the view that opened under the pointer. */
+  .settling .layer {
+    pointer-events: none;
   }
   .stage {
     transition: opacity 200ms ease;
@@ -486,13 +602,26 @@
     outline: 2px solid var(--accent);
     outline-offset: 2px;
   }
+  /* The focus round fills the notch's lower edge from the left. */
   .notch-progress {
     position: absolute;
-    top: 0;
     bottom: 0;
     left: 0;
+    height: max(2px, min(3px, calc(var(--h) / 3)));
+    border-radius: 0 2px 2px 0;
     background: var(--accent);
     transition: width 900ms linear;
+  }
+  /* Something wants a look (a round ended, a session starts soon). */
+  .notch-dot {
+    position: absolute;
+    bottom: max(1px, calc(var(--h) / 2 - 3px));
+    left: 50%;
+    width: 18px;
+    height: min(4px, max(2px, calc(var(--h) - 4px)));
+    border-radius: 2px;
+    background: var(--accent);
+    transform: translateX(-50%);
   }
   @media (prefers-reduced-motion: reduce) {
     .shape,

@@ -1,114 +1,160 @@
 import { describe, it, expect, vi } from 'vitest';
 import { normalizeState } from '../src/lib/data/entities.js';
-import { MODES, SHAPES, CAPTION_CLEAR, placeWindow, windowPlacement, stageLayout, normalizePrefs, islandContent, dueReminders, isNewerVersion } from '../desktop/companion/src/logic.js';
+import {
+  MODES,
+  SHAPES,
+  CAPTION_CLEAR,
+  IDLE_SIZE,
+  shapesFor,
+  placeWindow,
+  windowPlacement,
+  stageLayout,
+  normalizePrefs,
+  islandContent,
+  dueReminders,
+  isNewerVersion,
+} from '../desktop/companion/src/logic.js';
 import { createFileAdapter } from '../desktop/companion/src/fileStorage.js';
 import { pickCompanionRelease, formatBytes } from '../src/lib/services/companionRelease.js';
 import { createWorkTimer, pauseTimerState, STATUS } from '../src/lib/services/pomodoro.js';
 
 const work = { x: 0, y: 0, width: 1920, height: 1040 };
 const at = (h, m = 0) => new Date(2026, 11, 2, h, m);
+const inside = (outer, inner) =>
+  inner.x >= outer.x && inner.y >= outer.y && inner.x + inner.width <= outer.x + outer.width && inner.y + inner.height <= outer.y + outer.height;
+const ALL = [];
+for (const style of ['notch', 'island']) for (const position of ['center', 'left', 'right']) ALL.push(normalizePrefs({ style, position }));
 
 describe('placeWindow', () => {
   it('puts the stage flush on the top edge, centred, by default', () => {
     const p = placeWindow(normalizePrefs({}), 'stage', work);
-    expect(p).toEqual({ x: (1920 - MODES.stage.width) / 2, y: 0, width: MODES.stage.width, height: MODES.stage.height });
+    expect(p).toMatchObject({ x: (1920 - MODES.stage.width) / 2, y: 0, width: MODES.stage.width });
   });
 
-  it('pins the top right corner to the edge; the panel keeps a margin', () => {
-    const stage = placeWindow(normalizePrefs({ position: 'top-right' }), 'stage', work);
-    expect(stage.x + stage.width).toBe(1920);
-    expect(stage.y).toBe(0);
-    const panel = placeWindow(normalizePrefs({ position: 'top-right' }), 'panel', work);
+  it('pins left and right to their side of the top edge; the panel keeps a margin', () => {
+    const right = placeWindow(normalizePrefs({ position: 'right' }), 'stage', work);
+    expect(right.x + right.width).toBe(1920);
+    expect(right.y).toBe(0);
+    expect(placeWindow(normalizePrefs({ position: 'left' }), 'stage', work)).toMatchObject({ x: 0, y: 0 });
+    const panel = placeWindow(normalizePrefs({ position: 'right' }), 'panel', work);
     expect(panel.x + panel.width).toBe(1920 - 8);
     expect(panel.y).toBe(8);
   });
 
-  it('never leaves the work area', () => {
+  it('moves sideways by the offset but never leaves the work area', () => {
+    const base = placeWindow(normalizePrefs({}), 'stage', work);
+    expect(placeWindow(normalizePrefs({ offset: 120 }), 'stage', work).x).toBe(base.x + 120);
+    expect(placeWindow(normalizePrefs({ position: 'left', offset: -300 }), 'stage', work).x).toBe(0);
+    expect(placeWindow(normalizePrefs({ position: 'right', offset: 300 }), 'stage', work).x + MODES.stage.width + CAPTION_CLEAR).toBe(1920);
+  });
+
+  it('never leaves a small work area and works on a second screen with an offset', () => {
     const p = placeWindow(normalizePrefs({}), 'panel', { x: 0, y: 0, width: 800, height: 500 });
     expect(p.x).toBeGreaterThanOrEqual(0);
     expect(p.y).toBeGreaterThanOrEqual(0);
+    expect(placeWindow(normalizePrefs({}), 'stage', { x: 1920, y: 0, width: 1280, height: 680 }).x).toBe(1920 + (1280 - MODES.stage.width) / 2);
   });
 
-  it('works on a second screen with an offset', () => {
-    const p = placeWindow(normalizePrefs({}), 'stage', { x: 1920, y: 0, width: 1280, height: 680 });
-    expect(p.x).toBe(1920 + (1280 - MODES.stage.width) / 2);
-  });
-
-  it('tells the shell the edge and alignment, not pixels (it scales per monitor)', () => {
-    expect(windowPlacement(normalizePrefs({}), 'notch')).toMatchObject({ edgeBottom: false, alignRight: false, margin: 0 });
-    expect(windowPlacement(normalizePrefs({ position: 'top-right' }), 'panel')).toMatchObject({ edgeBottom: false, alignRight: true, margin: 8 });
+  it('tells the shell the side, offset and display, not pixels (it scales per monitor)', () => {
+    expect(windowPlacement(normalizePrefs({ offset: 40, monitor: 'DISPLAY2' }), 'stage')).toMatchObject({ align: 'center', offset: 40, margin: 0, monitor: 'DISPLAY2' });
+    expect(windowPlacement(normalizePrefs({ position: 'right', offset: 40 }), 'panel')).toMatchObject({ align: 'right', offset: 0, margin: 8 });
   });
 });
 
 describe('stageLayout', () => {
-  const prefs = normalizePrefs({});
-  const inside = (outer, inner) =>
-    inner.x >= outer.x && inner.y >= outer.y && inner.x + inner.width <= outer.x + outer.width && inner.y + inner.height <= outer.y + outer.height;
-
-  it('keeps every shape inside the stage window', () => {
-    for (const position of ['top-center', 'top-right']) {
+  it('keeps every shape inside the stage window, for both looks and every side', () => {
+    for (const prefs of ALL) {
       for (const state of ['notch', 'pill', 'expanded']) {
-        const { rect, stage } = stageLayout(normalizePrefs({ position }), state);
-        expect(inside({ x: 0, y: 0, width: stage.width, height: stage.height }, rect)).toBe(true);
+        const { rect, hit, stage } = stageLayout(prefs, state);
+        const box = { x: 0, y: 0, width: stage.width, height: stage.height };
+        expect(inside(box, rect)).toBe(true);
+        expect(inside(box, hit)).toBe(true);
       }
     }
   });
 
-  it('touches the screen edge with the notch and centres it', () => {
-    const { rect, stage } = stageLayout(prefs, 'notch');
-    expect(rect.y).toBe(0);
-    expect(rect.x + rect.width / 2).toBe(stage.width / 2);
-    expect(rect.height).toBe(SHAPES.notch.height);
+  it('the notch look touches the edge; the island floats a few pixels below it', () => {
+    expect(stageLayout(normalizePrefs({}), 'notch').rect.y).toBe(0);
+    expect(stageLayout(normalizePrefs({}), 'expanded').rect.y).toBe(0);
+    const island = stageLayout(normalizePrefs({ style: 'island' }), 'notch');
+    expect(island.rect.y).toBeGreaterThan(0);
+    expect(island.rect.y).toBeLessThan(12);
+    // Its mouse area still reaches the screen edge, where the pointer stops.
+    expect(island.hit.y).toBe(0);
   });
 
-  it('keeps the notch at the top edge in every position', () => {
-    for (const position of ['top-center', 'top-right', 'bottom-right']) {
-      expect(stageLayout(normalizePrefs({ position }), 'notch').rect.y).toBe(0);
-      expect(windowPlacement(normalizePrefs({ position }), 'stage').edgeBottom).toBe(false);
-    }
-  });
-
-  it('top right: nothing takes the mouse over the caption buttons of a maximised window', () => {
-    const prefs = normalizePrefs({ position: 'top-right' });
+  it('centres the notch and grows downwards from the same middle', () => {
+    const prefs = normalizePrefs({});
     for (const state of ['notch', 'pill', 'expanded']) {
-      const { hit, rect, stage } = stageLayout(prefs, state);
-      expect(hit.x + hit.width).toBeLessThanOrEqual(stage.width - CAPTION_CLEAR);
-      expect(rect.x + rect.width).toBeLessThanOrEqual(stage.width - CAPTION_CLEAR);
+      const { rect, stage } = stageLayout(prefs, state);
+      expect(rect.x + rect.width / 2).toBe(stage.width / 2);
     }
   });
 
-  it('keeps the notch mouse area thin, so title bars below stay usable', () => {
-    expect(stageLayout(prefs, 'notch').hit.height).toBeLessThanOrEqual(10);
+  it('uses the idle size from the settings, clamped to sensible limits', () => {
+    expect(SHAPES.notch).toMatchObject({ width: IDLE_SIZE.notch.width, height: IDLE_SIZE.notch.height });
+    expect(shapesFor(normalizePrefs({ size: { width: 240, height: 14 } })).notch).toMatchObject({ width: 240, height: 14 });
+    expect(shapesFor(normalizePrefs({ size: { width: 9999, height: -4 } })).notch).toMatchObject({ width: 320, height: 4 });
+    expect(shapesFor(normalizePrefs({ style: 'island', size: { width: 10, height: 100 } })).notch).toMatchObject({ width: 80, height: 36 });
   });
 
-  it('gives the notch a larger mouse area than the bar, and the pill covers it', () => {
-    const notch = stageLayout(prefs, 'notch');
-    const pill = stageLayout(prefs, 'pill');
-    expect(notch.hit.height).toBeGreaterThan(notch.rect.height);
-    expect(inside(notch.hit, notch.rect)).toBe(true);
-    // The pointer that opened the pill is still over it, so it does not flicker back.
-    expect(inside(pill.hit, notch.hit)).toBe(true);
-    expect(inside(pill.hit, pill.rect)).toBe(true);
+  it('the mouse areas hug the visible shape: nothing invisible catches clicks beside it', () => {
+    for (const prefs of ALL) {
+      const exp = stageLayout(prefs, 'expanded');
+      expect(exp.hit.width).toBeLessThanOrEqual(exp.rect.width + 8);
+      expect(exp.hit.height).toBeLessThanOrEqual(exp.rect.y + exp.rect.height + 6);
+      const notch = stageLayout(prefs, 'notch');
+      expect(inside(notch.hit, notch.rect)).toBe(true);
+    }
   });
 
-  it('takes the whole stage when expanded (centred), so clicks beside it fold it back', () => {
-    const { hit, stage } = stageLayout(prefs, 'expanded');
-    expect(hit).toEqual({ x: 0, y: 0, width: stage.width, height: stage.height });
+  it('the pill covers the notch area, so the pointer that opened it is still over it', () => {
+    for (const prefs of ALL) {
+      expect(inside(stageLayout(prefs, 'pill').hit, stageLayout(prefs, 'notch').hit)).toBe(true);
+    }
+  });
+
+  it('keeps the default notch mouse band thin, so title bars below stay usable', () => {
+    expect(stageLayout(normalizePrefs({}), 'notch').hit.height).toBeLessThanOrEqual(11);
+  });
+
+  it('right: nothing takes the mouse over the caption buttons of a maximised window', () => {
+    for (const style of ['notch', 'island']) {
+      const prefs = normalizePrefs({ style, position: 'right' });
+      for (const state of ['notch', 'pill', 'expanded']) {
+        const { hit, stage } = stageLayout(prefs, state);
+        expect(hit.x + hit.width).toBeLessThanOrEqual(stage.width - CAPTION_CLEAR);
+      }
+    }
   });
 });
 
 describe('normalizePrefs', () => {
   it('falls back to defaults for junk', () => {
-    expect(normalizePrefs({ position: 'nowhere', anchor: { x: 'a' }, onTop: 'no' })).toMatchObject({ position: 'top-center', onTop: true });
+    expect(
+      normalizePrefs({ position: 'nowhere', style: 'blob', theme: 'pink', accent: 'x', animation: 'wild', idleSeconds: 7, hoverDelay: 'x', outlineWidth: 9, background: 'red', onTop: 'no' }),
+    ).toMatchObject({ position: 'center', style: 'notch', theme: 'dark', accent: 'app', animation: 'sleek', idleSeconds: 3, hoverDelay: 'normal', outlineWidth: 3, background: null, onTop: true });
     expect(normalizePrefs(null).reminded).toEqual({ date: null, keys: [] });
   });
 
-  it('turns a hand-placed island from 1.0 into the notch at the top', () => {
-    expect(normalizePrefs({ position: 'free', anchor: { x: 10, y: 10 } }).position).toBe('top-center');
+  it('maps older positions onto the top edge and keeps the notch on top', () => {
+    expect(normalizePrefs({ position: 'free', anchor: { x: 10, y: 10 } }).position).toBe('center');
+    expect(normalizePrefs({ position: 'top-center' }).position).toBe('center');
+    expect(normalizePrefs({ position: 'top-right' }).position).toBe('right');
+    expect(normalizePrefs({ position: 'bottom-right', onTop: false })).toMatchObject({ position: 'right', onTop: true });
   });
 
-  it('moves the old bottom-right corner to the top right and keeps the notch on top', () => {
-    expect(normalizePrefs({ position: 'bottom-right', onTop: false })).toMatchObject({ position: 'top-right', onTop: true });
+  it('keeps colours, content switches and the offset within their limits', () => {
+    const p = normalizePrefs({ background: '#0A0A0A', outlineColor: '#FFFFFF', offset: 9999, content: { pillLesson: false, bogus: 1 } });
+    expect(p).toMatchObject({ background: '#0a0a0a', outlineColor: '#ffffff', offset: 400 });
+    expect(p.content.pillLesson).toBe(false);
+    expect(p.content.pillTimer).toBe(true);
+    expect(p.content.bogus).toBeUndefined();
+  });
+
+  it('survives a round trip unchanged', () => {
+    const p = normalizePrefs({ style: 'island', size: { width: 140, height: 26 }, position: 'left', offset: -20, theme: 'oled', accent: 'green', outline: true, animation: 'expressive', idleSeconds: 5 });
+    expect(normalizePrefs(JSON.parse(JSON.stringify(p)))).toEqual(p);
   });
 });
 
