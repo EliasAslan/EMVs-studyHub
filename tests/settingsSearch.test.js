@@ -17,7 +17,7 @@ describe('settings search', () => {
     expect(labels('farbe')[0]).toBe('Akzentfarbe');
     expect(labels('export')[0]).toBe('Backup');
     expect(labels('sync')[0]).toBe('Cloud');
-    expect(labels('ki')[0]).toBe('Lokale KI');
+    expect(labels('ki')[0]).toBe('KI-Assistent');
     expect(labels('mail')[0]).toBe('Erinnerungen');
   });
 

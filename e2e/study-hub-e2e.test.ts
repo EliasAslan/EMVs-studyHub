@@ -385,7 +385,7 @@ test.describe('Study Hub v2 — Core Flows', () => {
     await page.goto(`${BASE_URL}/#/settings/data`);
     await expect(page.locator('#sync-title')).toHaveText('Cloud');
     await page.goto(`${BASE_URL}/#/settings/ai`);
-    await expect(page.locator('text=Daten gehen an dieses Gerät im Netzwerk')).toBeVisible();
+    await expect(page.locator('text=nötigen Study-Hub-Daten an Ollama')).toBeVisible();
   });
 
   test('Settings: one page per category, overview links and old links still land', async ({ page }) => {

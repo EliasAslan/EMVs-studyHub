@@ -179,9 +179,10 @@ automatically on `127.0.0.1:5173`. On systems without Edge, run
 - **Kalender** — week planner with study sessions, month grid and a 14-day agenda; `.ics`
   export and optional Google/Outlook mirrors.
 - **Links**, **Fokus** (Pomodoro timer with session history and statistics), **Einstellungen**.
-- **Assistent (optional local AI)** — a chat page that reads your app data through `@` mentions
-  (`@prüfungen`, `@hub`, `@M294`, `@notiz/<id>`, …), plus quiet draft buttons on notes and
-  modules. Off by default; talks only to your own Ollama instance; chat history is never saved.
+- **Assistent (optional AI)** — a chat page that reads and changes your app data through tools
+  (create an exam, move homework, plan study sessions, update notes), plus `@` mentions and
+  quiet draft buttons on notes and modules. Off by default; works with FreeLLMAPI, Ollama,
+  OpenRouter, Gemini, OpenAI or any OpenAI-compatible API; chat history is never saved.
 - **Mobile shell** — sidebar drawer below 900 px with focus trap and a bottom tab bar.
 - **PWA** — installable, app shell precached, works offline.
 - **Backup** — `.json` (data only) or `.zip` (data plus every PDF/photo); both import.
@@ -207,7 +208,14 @@ available on the tag if one of them is needed later.
 | Recurrence math | `src/lib/data/recurrence.js` |
 | AI defaults + URL helpers | `src/lib/data/aiConfig.js` |
 | AI context, aliases, mentions | `src/lib/data/aiContext.js` |
-| Local Ollama client | `src/lib/services/localAI.js` |
+| Provider catalogue | `src/lib/data/aiConfig.js` (`AI_PROVIDERS`) |
+| Provider adapters + errors | `src/lib/services/ai/providers.js` |
+| Active provider, key, plain chat | `src/lib/services/ai/client.js` |
+| Encrypted key vault | `src/lib/services/ai/secrets.js` |
+| AI tools (read, plan writes) | `src/lib/data/aiTools.js` |
+| AI writes through store mutators | `src/lib/services/ai/actions.js` |
+| Tool loop | `src/lib/services/ai/agent.js` |
+| Local Ollama client (legacy helpers) | `src/lib/services/localAI.js` |
 | Device-local AI settings | `src/lib/stores/ai.js` |
 | Persistence + entity store | `src/lib/services/store.js`, `storageAdapter.js` |
 | Reactive app store + mutators | `src/lib/stores/app.js` |
@@ -275,13 +283,59 @@ Tombstones are kept for 90 days. Deleting a module cascades to its topics, notes
 exams, links and lessons, and removes the module's attachment blobs. Deleting a note clears the
 module's overview reference instead of leaving a dangling id.
 
-## Local AI assistant (optional)
+## AI assistant (optional)
 
 The assistant is off by default. Nothing is sent anywhere until you enable it in
-**Einstellungen → Lokale KI** and send a question. It only talks to the base URL you configure
-(usually your own computer).
+**Einstellungen → KI-Assistent** and send a question. While it is off, no AI entry, button or
+request exists anywhere in the app. Turning it off keeps every provider setting and key.
 
-### Setup
+### Providers
+
+| Provider | Protocol | Default address | Key |
+| --- | --- | --- | --- |
+| FreeLLMAPI (default) | OpenAI-compatible | `http://localhost:3001/v1`, model `auto` | unified key from its dashboard |
+| Ollama (lokal) | native `/api` | `http://localhost:11434` | none |
+| OpenRouter | OpenAI-compatible | fixed | required (`:free` models cost nothing) |
+| Google Gemini | OpenAI-compatible endpoint | fixed | required (AI Studio) |
+| OpenAI | OpenAI-compatible | fixed | required |
+| Andere | OpenAI-compatible | your own (LM Studio, vLLM, …) | optional |
+
+A provider is one entry in `AI_PROVIDERS`. Adapters translate the app's neutral messages and
+tool calls into each protocol, so the tools never change when the provider does. Errors are
+mapped to stable codes (`auth`, `rate-limit` with Retry-After, `quota`, `model`,
+`tools-unsupported`, `context`, `server`, `unreachable-local`, …) with German messages.
+
+**FreeLLMAPI setup.** Run the server (port 3001), copy the unified key from its dashboard and
+paste it in the settings. The server only accepts browser requests from origins in
+`DASHBOARD_ORIGINS` (default `http://localhost:5173`); for the installed app add its origin, for
+example `DASHBOARD_ORIGINS=https://your-study-hub.example`, and restart FreeLLMAPI.
+
+### Tools and confirmation
+
+The model works through eight generic tools over every kind of record (modules, topics, notes,
+homework, exams, links, lessons, study sessions, checklist items, free days): `get_overview`,
+`list_items`, `get_item`, `search`, `get_agenda`, `create_item`, `update_item` and
+`delete_item`. `ENTITY_TYPES` in `aiTools.js` describes each kind's fields; writes are
+validated there (dates, times, module by id or code, required fields) and invalid calls go back
+to the model as an error it can correct. Valid writes run through the same store mutators the UI
+uses (`stores/app.js`), so recurrence, note renames with `[[link]]` rewrites, module cascades,
+tombstones and cloud sync behave exactly as in the app.
+
+The user confirms deletes, note text or title rewrites and batches of more than three changes
+(or every change, with **Vor jeder Änderung fragen**). Every applied batch has **Rückgängig**.
+
+Models without tool calling (reported by OpenRouter/FreeLLMAPI `supported_parameters` or
+Ollama `/api/show`, or found out by the first request) fall back to answering from the `@`
+context only, with a note in the chat.
+
+### API keys
+
+Keys never enter app state, `localStorage`, backups or the cloud. They are encrypted with
+AES-GCM under a non-extractable WebCrypto device key and kept in their own IndexedDB database
+(`studyhub-secrets`). Study Hub has no server of its own, so the browser holds the key to call
+the provider directly; only the provider's own address ever receives it.
+
+### Ollama setup
 
 1. Install [Ollama](https://ollama.com) and pull a model, for example:
    ```bash
@@ -300,7 +354,7 @@ The assistant is off by default. Nothing is sent anywhere until you enable it in
    ```
    If Ollama is already running as a service, set the variable in the service environment and
    restart it.
-3. In **Einstellungen → Lokale KI**, enable the assistant. The defaults are
+3. In **Einstellungen → KI-Assistent**, enable the assistant and choose **Ollama (lokal)**. The defaults are
    `http://localhost:11434`, model `qwen3:8b`, context 8192 tokens. Use **Verbindung prüfen** to
    confirm the address and list available models.
 4. Open **Assistent** in the sidebar. The navigation entry and all AI buttons only appear while
@@ -334,17 +388,21 @@ The assistant is off by default. Nothing is sent anywhere until you enable it in
 
 ### Privacy and limits
 
-- Requests go only to the configured base URL. There is no hosted AI service and no API key.
-- AI configuration is stored in `studyhub_ai_v1` on this device and is never uploaded, synced or
-  included in JSON backups.
+- Requests go only to the chosen provider's address. With a non-local provider the settings say
+  that the data needed for a question goes to that provider.
+- AI configuration is stored in `studyhub_ai_v1` on this device (no keys) and is never uploaded,
+  synced or included in JSON backups.
 - Chat messages and contexts are not persisted. The app does not log them.
 - The model sees only the context blocks you include; attachments and file contents are not sent.
 - The service is loaded lazily: AI-off users do not download the Ollama client.
 
 ### Troubleshooting
 
-- **"Ollama nicht erreichbar" / CORS** — start Ollama with `OLLAMA_ORIGINS` set to the exact
-  origin shown in the browser (scheme, host and port), then reload.
+- **"… nicht erreichbar" / CORS** — start Ollama with `OLLAMA_ORIGINS` (FreeLLMAPI with
+  `DASHBOARD_ORIGINS`) set to the exact origin shown in the browser (scheme, host and port),
+  then reload.
+- **Rate limit / Kontingent** — free tiers are limited; the message says when to retry. Choose
+  another model (with FreeLLMAPI, `auto` fails over by itself).
 - **Model not found** — check the model name in Settings and run `ollama pull <model>`.
 - **Timeout** — the first request can be slow while the model loads; try again, or choose a
   smaller model.

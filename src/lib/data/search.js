@@ -110,7 +110,7 @@ export const SETTINGS_INDEX = [
   { id: 'accent', label: 'Akzentfarbe', section: 'settings-theme', keywords: ['farbe', 'accent', 'color', 'colour', 'akzent'] },
   { id: 'design-reset', label: 'Design zurücksetzen', section: 'settings-theme', keywords: ['reset design', 'reset theme', 'theme zurücksetzen', 'standard', 'zurücksetzen'] },
   { id: 'phone-mode', label: 'Handy-Modus', section: 'settings-theme', keywords: ['handy', 'smartphone', 'mobil', 'mobile', 'telefon', 'dock', 'touch', 'phone'] },
-  { id: 'ai', label: 'Lokale KI', section: 'settings-ai', keywords: ['ki', 'ai', 'assistent', 'ollama', 'modell', 'model', 'llm', 'künstliche intelligenz'] },
+  { id: 'ai', label: 'KI-Assistent', section: 'settings-ai', keywords: ['ki', 'ai', 'assistent', 'ollama', 'freellmapi', 'openai', 'gemini', 'openrouter', 'api-schlüssel', 'api key', 'modell', 'model', 'llm', 'künstliche intelligenz'] },
   { id: 'schedule', label: 'Stundenplan', section: 'settings-schedule', keywords: ['lektion', 'lektionen', 'schedule', 'timetable', 'unterricht', 'stunden', 'lessons'] },
   { id: 'freedays', label: 'Ferien und freie Tage', section: 'settings-freedays', keywords: ['ferien', 'feiertag', 'feiertage', 'holiday', 'holidays', 'frei', 'urlaub', 'schulfrei'] },
   { id: 'planning', label: 'Planungszeit', section: 'settings-planning', keywords: ['lernzeit', 'freie zeit', 'abend', 'tagesende', 'planung', 'planner'] },

@@ -31,8 +31,8 @@
     recurrenceValue,
   } from '../data/recurrence.js';
   import { defaultLinkColor, LINK_KIND_COLORS } from '../data/entities.js';
-  import { aiSettings, aiReady } from '../stores/ai.js';
-  import { chatComplete, describeAiError } from '../services/localAI.js';
+  import { aiReady } from '../stores/ai.js';
+  import { aiChat, describeAiError } from '../services/ai/client.js';
   import { SYSTEM_PROMPT, buildContextBlock, resolveContext } from '../data/aiContext.js';
   import { toast } from '../stores/toast.js';
   import NoteCard from '../components/NoteCard.svelte';
@@ -337,10 +337,7 @@
     aiDraftText = '';
     aiDraftBusy = true;
     const context = resolveContext($appState, $route, [`modul/${mod.id}`], { now: new Date() });
-    const result = await chatComplete({
-      baseUrl: $aiSettings.baseUrl,
-      model: $aiSettings.model,
-      numCtx: $aiSettings.numCtx,
+    const result = await aiChat({
       messages: [
         { role: 'system', content: SYSTEM_PROMPT },
         {
