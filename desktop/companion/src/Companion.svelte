@@ -499,6 +499,7 @@
     border-radius: 0 0 var(--r) var(--r);
     background: var(--c-bg);
     box-shadow: var(--c-outline), var(--c-shadow);
+    filter: var(--c-edge, none);
     transition:
       left var(--c-dur) var(--c-ease),
       top var(--c-dur) var(--c-ease),

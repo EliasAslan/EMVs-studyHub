@@ -1,6 +1,7 @@
 <script>
+  import { tick } from 'svelte';
   import { appState, createExam, updateExam, deleteExam, restoreEntity } from '../stores/app.js';
-  import { todayKey, formatDate, formatDayMonth, relativeDayLabel } from '../data/dates.js';
+  import { todayKey, addDays, daysUntil, formatDate, formatDayMonth, relativeDayLabel } from '../data/dates.js';
   import { toast } from '../stores/toast.js';
   import { now as clockNow } from '../stores/clock.js';
   import { hint } from '../actions/hint.js';
@@ -17,17 +18,24 @@
   let editing = null;
   let gradeError = '';
   let gradeInput = null;
-  let dateInput = null;
-  let form = { title: '', moduleId: '', date: todayKey(), notes: '', grade: '', gradeNote: '' };
+  let notesInput = null;
+  let form = blankForm();
 
   $: modules = $appState.modules || [];
   $: dayNow = new Date($clockNow);
   $: today = todayKey(dayNow);
-  $: exams = [...($appState.exams || [])].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
-  $: upcoming = exams.filter((e) => e.date && e.date >= today).sort((a, b) => (a.date < b.date ? -1 : 1));
-  $: past = exams.filter((e) => !e.date || e.date < today).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+  $: exams = $appState.exams || [];
+  $: upcoming = exams.filter((e) => e.date && e.date >= today).sort(byDateAsc);
+  $: past = exams.filter((e) => !e.date || e.date < today).sort((a, b) => byDateAsc(b, a));
+  $: next = upcoming[0] || null;
+  $: later = upcoming.slice(1);
+  $: graded = past.filter((e) => typeof e.grade === 'number');
+  $: average = graded.length ? graded.reduce((sum, e) => sum + e.grade, 0) / graded.length : null;
 
-  // Open homework per module, shown on each upcoming exam.
+  // The result (grade) only matters once the exam has taken place.
+  $: showResult = !form.date || form.date <= today || form.grade !== '' || !!form.gradeNote;
+
+  // Open homework per module, shown with each upcoming exam.
   $: openByModule = ($appState.homework || []).reduce((acc, h) => {
     if (!h.done && h.moduleId) acc[h.moduleId] = (acc[h.moduleId] || 0) + 1;
     return acc;
@@ -40,42 +48,86 @@
     revealItem(id);
   }
 
+  function byDateAsc(a, b) {
+    if (a.date !== b.date) return (a.date || '') < (b.date || '') ? -1 : 1;
+    return (a.time || '') < (b.time || '') ? -1 : 1;
+  }
+
+  function blankForm() {
+    return { title: '', moduleId: '', date: addDays(todayKey(), 7), time: '', notes: '', grade: '', gradeNote: '' };
+  }
+
+  function moduleOf(exam) {
+    return exam.moduleId ? modules.find((m) => m.id === exam.moduleId) : null;
+  }
+
+  function moduleLabel(exam) {
+    const mod = moduleOf(exam);
+    return mod ? mod.code || mod.title : '';
+  }
+
+  /** "Mo., 7. Dez. · 08:15" */
+  function whenLabel(exam) {
+    if (!exam.date) return 'ohne Datum';
+    return [formatDate(exam.date, 'short'), exam.time].filter(Boolean).join(' · ');
+  }
+
+  /** The big countdown on the next exam: { num, unit }. */
+  function countdown(exam) {
+    const days = daysUntil(exam.date, dayNow);
+    if (days === 0) return { num: '', unit: 'Heute' };
+    if (days === 1) return { num: '', unit: 'Morgen' };
+    return { num: String(days), unit: 'Tage' };
+  }
+
+  function homeworkLabel(n) {
+    return `${n} ${n === 1 ? 'offene Aufgabe' : 'offene Aufgaben'}`;
+  }
+
   function openCreate() {
     editing = null;
     gradeError = '';
-    form = { title: '', moduleId: '', date: todayKey(), notes: '', grade: '', gradeNote: '' };
+    form = blankForm();
     open = true;
   }
 
-  function openEdit(exam) {
+  /** Open an exam; `focusOn` puts the cursor in the notes or the grade. */
+  async function openEdit(exam, focusOn = null) {
     editing = exam;
     gradeError = '';
     form = {
       title: exam.title,
       moduleId: exam.moduleId || '',
       date: exam.date || '',
+      time: exam.time || '',
       notes: exam.notes || '',
       grade: typeof exam.grade === 'number' ? String(exam.grade) : '',
       gradeNote: exam.gradeNote || '',
     };
     open = true;
+    if (focusOn) {
+      await tick();
+      setTimeout(() => (focusOn === 'grade' ? gradeInput : notesInput)?.focus(), 60);
+    }
   }
 
   function save() {
-    const gradeNumber = form.grade === '' ? null : Number(form.grade);
+    const gradeNumber = !showResult || form.grade === '' ? null : Number(form.grade);
     if (gradeNumber !== null && (Number.isNaN(gradeNumber) || gradeNumber < 1 || gradeNumber > 6)) {
       gradeError = 'Bitte eine Note zwischen 1 und 6 angeben.';
       gradeInput?.focus();
       return;
     }
     gradeError = '';
+    const mod = form.moduleId ? modules.find((m) => m.id === form.moduleId) : null;
     const payload = {
-      title: form.title.trim() || 'Prüfung',
+      title: form.title.trim() || (mod ? `Prüfung ${mod.code || mod.title}` : 'Prüfung'),
       moduleId: form.moduleId || null,
       date: form.date || '',
+      time: form.time || '',
       notes: form.notes,
       grade: gradeNumber,
-      gradeNote: form.gradeNote,
+      gradeNote: showResult ? form.gradeNote : '',
     };
     if (editing) updateExam(editing.id, payload);
     else createExam(payload);
@@ -86,6 +138,7 @@
   function remove(exam) {
     const snapshot = { ...exam };
     deleteExam(exam.id);
+    open = false;
     toast('Prüfung gelöscht', {
       action: {
         label: 'Rückgängig',
@@ -109,22 +162,13 @@
     if (grade >= 4) return 'ok';
     return 'bad';
   }
-
-  /** 6-segment fill: 1-5 full, 6th segment half when the grade has a .5 */
-  function gradeState(grade, index) {
-    if (typeof grade !== 'number') return '';
-    const full = Math.floor(grade);
-    if (index <= full) return 'on';
-    if (index === full + 1 && grade % 1 >= 0.5) return 'half';
-    return '';
-  }
 </script>
 
 <div class="page">
   <header class="page-head">
     <div>
       <h1>Prüfungen</h1>
-      <p class="sub">Termine im Blick behalten, Noten später ergänzen.</p>
+      <p class="sub">Termine im Blick, Vorbereitung notiert, Noten danach.</p>
     </div>
     <button class="btn btn-primary" type="button" on:click={openCreate}>
       <Icon name="plus" size={16} /> Prüfung erfassen
@@ -136,59 +180,81 @@
       <h2 id="upcoming-title">Demnächst</h2>
       <span class="count" aria-live="polite">{upcoming.length}</span>
     </div>
-    {#if upcoming.length}
-      <div class="card list">
-        {#each upcoming as exam (exam.id)}
-          {@const dm = formatDayMonth(exam.date)}
-          <div class="exam-row" data-item-id={exam.id}>
-            <button
-              class="exam-open"
-              type="button"
-              on:click={() => openEdit(exam)}
-              use:hint={{ text: 'Bearbeiten' }}
-            >
-              <span class="date-block" aria-hidden="true">
-                <span class="day mono">{dm.day}</span>
-                <span class="month">{dm.month}</span>
-              </span>
-              <span class="exam-main">
-                <span class="title">{exam.title}</span>
-                <span class="meta">
-                  {#if exam.moduleId}
-                    {@const mod = modules.find((m) => m.id === exam.moduleId)}
-                    {#if mod}<span>{mod.code || mod.title}</span>{/if}
-                  {/if}
-                  <span class="rel">{relativeDayLabel(exam.date, dayNow)}</span>
-                </span>
-              </span>
-            </button>
-            {#if exam.moduleId && openByModule[exam.moduleId]}
-              <a class="open-hw" href={`#/homework?module=${exam.moduleId}`}>
-                {openByModule[exam.moduleId]} {openByModule[exam.moduleId] === 1 ? 'offene Aufgabe' : 'offene Aufgaben'}
-              </a>
+
+    {#if next}
+      {@const cd = countdown(next)}
+      {@const hw = next.moduleId ? openByModule[next.moduleId] : 0}
+      <article class="next" class:soon={daysUntil(next.date, dayNow) <= 1} data-item-id={next.id}>
+        <button class="next-open" type="button" on:click={() => openEdit(next)}>
+          <span class="countdown" aria-hidden="true">
+            {#if cd.num}<span class="cd-num mono">{cd.num}</span>{/if}
+            <span class="cd-unit" class:solo={!cd.num}>{cd.unit}</span>
+          </span>
+          <span class="next-body">
+            <span class="eyebrow">Nächste Prüfung</span>
+            <span class="next-title">{next.title}</span>
+            <span class="next-meta">
+              {#if moduleLabel(next)}<span class="mod">{moduleLabel(next)}</span>{/if}
+              <span>{whenLabel(next)}</span>
+            </span>
+            {#if next.notes?.trim()}
+              <span class="next-notes">{next.notes.trim()}</span>
             {/if}
-            <a
-              class="icon"
-              href={`#${focusPath('exam', exam.id)}`}
-              aria-label={`Lernen mit Fokus: ${exam.title}`}
-              use:hint={{ text: 'Lernen mit Fokus' }}
-            >
-              <Icon name="focus" size={15} />
-            </a>
-            <button
-              class="icon delete"
-              type="button"
-              aria-label={`${exam.title} löschen`}
-              on:click={() => remove(exam)}
-              use:hint={{ text: 'Löschen' }}
-            >
-              <Icon name="trash" size={15} />
+          </span>
+        </button>
+        <div class="next-actions">
+          <a class="btn btn-sm" href={`#${focusPath('exam', next.id)}`}>
+            <Icon name="focus" size={15} /> Lernen
+          </a>
+          {#if hw}
+            <a class="btn btn-sm btn-ghost" href={`#/homework?module=${next.moduleId}`}>{homeworkLabel(hw)}</a>
+          {/if}
+          {#if !next.notes?.trim()}
+            <button class="btn btn-sm btn-ghost" type="button" on:click={() => openEdit(next, 'notes')}>
+              <Icon name="edit" size={14} /> Vorbereitung notieren
             </button>
-          </div>
-        {/each}
-      </div>
+          {/if}
+        </div>
+      </article>
+
+      {#if later.length}
+        <div class="card list later">
+          {#each later as exam (exam.id)}
+            {@const dm = formatDayMonth(exam.date)}
+            {@const hw = exam.moduleId ? openByModule[exam.moduleId] : 0}
+            <div class="exam-row" data-item-id={exam.id}>
+              <button class="exam-open" type="button" on:click={() => openEdit(exam)} use:hint={{ text: 'Bearbeiten' }}>
+                <span class="date-block" aria-hidden="true">
+                  <span class="day mono">{dm.day}</span>
+                  <span class="month">{dm.month}</span>
+                </span>
+                <span class="exam-main">
+                  <span class="title">{exam.title}</span>
+                  <span class="meta">
+                    {#if moduleLabel(exam)}<span class="mod">{moduleLabel(exam)}</span>{/if}
+                    <span>{whenLabel(exam)}</span>
+                    {#if exam.notes?.trim()}
+                      <span class="has-notes" use:hint={{ text: exam.notes.trim().slice(0, 140) }}><Icon name="notes" size={12} /> Vorbereitung</span>
+                    {/if}
+                    {#if hw}<span>{homeworkLabel(hw)}</span>{/if}
+                  </span>
+                </span>
+                <span class="rel-pill">{relativeDayLabel(exam.date, dayNow)}</span>
+              </button>
+              <a
+                class="icon"
+                href={`#${focusPath('exam', exam.id)}`}
+                aria-label={`Lernen mit Fokus: ${exam.title}`}
+                use:hint={{ text: 'Lernen mit Fokus' }}
+              >
+                <Icon name="focus" size={15} />
+              </a>
+            </div>
+          {/each}
+        </div>
+      {/if}
     {:else}
-      <EmptyState title="Keine Prüfung geplant" text="Datum festhalten, Note später ergänzen." actionLabel="Prüfung erfassen" action={openCreate} />
+      <EmptyState title="Keine Prüfung geplant" text="Datum festhalten, Vorbereitung notieren, Note später ergänzen." actionLabel="Prüfung erfassen" action={openCreate} />
     {/if}
   </section>
 
@@ -197,17 +263,15 @@
       <div class="section-title">
         <h2 id="past-title">Vorbei</h2>
         <span class="count">{past.length}</span>
+        {#if average !== null}
+          <span class="avg">Schnitt <strong class="mono">{average.toFixed(2).replace(/0$/, '')}</strong></span>
+        {/if}
       </div>
       <div class="card list">
         {#each past as exam (exam.id)}
           {@const dm = formatDayMonth(exam.date)}
           <div class="exam-row past" data-item-id={exam.id}>
-            <button
-              class="exam-open"
-              type="button"
-              on:click={() => openEdit(exam)}
-              use:hint={{ text: 'Bearbeiten' }}
-            >
+            <button class="exam-open" type="button" on:click={() => openEdit(exam)} use:hint={{ text: 'Bearbeiten' }}>
               <span class="date-block" aria-hidden="true">
                 <span class="day mono">{dm.day}</span>
                 <span class="month">{dm.month}</span>
@@ -215,35 +279,20 @@
               <span class="exam-main">
                 <span class="title">{exam.title}</span>
                 <span class="meta">
-                  {#if exam.moduleId}
-                    {@const mod = modules.find((m) => m.id === exam.moduleId)}
-                    {#if mod}<span>{mod.code || mod.title}</span>{/if}
-                  {/if}
-                  <span>{exam.date ? formatDate(exam.date, 'short') : 'ohne Datum'}</span>
+                  {#if moduleLabel(exam)}<span class="mod">{moduleLabel(exam)}</span>{/if}
+                  <span>{whenLabel(exam)}</span>
                   {#if exam.gradeNote}<span class="note">{exam.gradeNote}</span>{/if}
                 </span>
               </span>
-            </button>
-            {#if typeof exam.grade === 'number'}
-              <span class="grade-block">
-                <span class="grade mono" class:good={gradeBand(exam.grade) === 'good'} class:ok={gradeBand(exam.grade) === 'ok'} class:bad={gradeBand(exam.grade) === 'bad'}>{gradeLabel(exam.grade)}</span>
-                <span class="grade-scale {gradeBand(exam.grade)}" aria-hidden="true">
-                  {#each [1, 2, 3, 4, 5, 6] as i (i)}
-                    <span class="grade-seg {gradeState(exam.grade, i)}"></span>
-                  {/each}
+              {#if typeof exam.grade === 'number'}
+                <span class="grade mono {gradeBand(exam.grade)}">
+                  {gradeLabel(exam.grade)}<span class="sr-only"> von 6</span>
                 </span>
-                <span class="sr-only">Note {gradeLabel(exam.grade)} von 6</span>
-              </span>
-            {/if}
-            <button
-              class="icon delete"
-              type="button"
-              aria-label={`${exam.title} löschen`}
-              on:click={() => remove(exam)}
-              use:hint={{ text: 'Löschen' }}
-            >
-              <Icon name="trash" size={15} />
+              {/if}
             </button>
+            {#if typeof exam.grade !== 'number'}
+              <button class="add-grade" type="button" on:click={() => openEdit(exam, 'grade')}>Note eintragen</button>
+            {/if}
           </div>
         {/each}
       </div>
@@ -252,46 +301,74 @@
 </div>
 
 <Modal open={open} title={editing ? 'Prüfung bearbeiten' : 'Neue Prüfung'} on:close={() => (open = false)}>
-  <div class="stack">
-    <label class="field"><span>Titel</span><input class="input" bind:value={form.title} data-autofocus placeholder="z. B. Prüfung M294" autocomplete="off" /></label>
-    <div class="two">
-      <label class="field">
-        <span>Modul</span>
-        <select class="select" bind:value={form.moduleId}>
-          <option value="">Kein Modul</option>
-          {#each modules as m (m.id)}<option value={m.id}>{m.code ? `${m.code} · ` : ''}{m.title}</option>{/each}
-        </select>
-      </label>
-      <div class="field date-field">
+  <form class="exam-form" id="exam-form" on:submit|preventDefault={save}>
+    <label class="field">
+      <span>Titel</span>
+      <input class="input" bind:value={form.title} data-autofocus placeholder="z. B. LB1 Webapplikation" autocomplete="off" />
+    </label>
+    <label class="field">
+      <span>Modul</span>
+      <select class="select" bind:value={form.moduleId}>
+        <option value="">Kein Modul</option>
+        {#each modules as m (m.id)}<option value={m.id}>{m.code ? `${m.code} · ` : ''}{m.title}</option>{/each}
+      </select>
+    </label>
+    <div class="when">
+      <div class="field">
         <span id="exam-date-label">Datum</span>
-        <DatePicker ariaLabelledby="exam-date-label" bind:value={form.date} bind:this={dateInput} />
+        <DatePicker ariaLabelledby="exam-date-label" bind:value={form.date} />
       </div>
-    </div>
-    <label class="field"><span>Notizen</span><textarea class="textarea" bind:value={form.notes} rows="3"></textarea></label>
-    <div class="two">
-      <label class="field">
-        <span>Note (1–6, halbe Schritte)</span>
-        <NumberStepper
-          bind:value={form.grade}
-          bind:inputEl={gradeInput}
-          min={1}
-          max={6}
-          step={0.5}
-          label="Note (1–6, halbe Schritte)"
-          invalid={!!gradeError}
-          describedBy={gradeError ? 'exam-grade-error' : undefined}
-          on:input={() => (gradeError = '')}
-        />
-        {#if gradeError}
-          <span class="field-error" id="exam-grade-error" role="alert">{gradeError}</span>
-        {/if}
+      <label class="field time">
+        <span>Uhrzeit <em>optional</em></span>
+        <input class="input mono" type="time" bind:value={form.time} />
       </label>
-      <label class="field"><span>Notiz zur Note</span><input class="input" bind:value={form.gradeNote} /></label>
     </div>
-  </div>
+    <label class="field">
+      <span>Vorbereitung <em>optional</em></span>
+      <textarea
+        class="textarea"
+        bind:value={form.notes}
+        bind:this={notesInput}
+        rows="3"
+        placeholder="Was kommt dran? Kapitel, Themen, Hilfsmittel …"
+      ></textarea>
+    </label>
+
+    {#if showResult}
+      <fieldset class="result">
+        <legend>Ergebnis</legend>
+        <div class="result-grid">
+          <label class="field">
+            <span>Note (1–6, halbe Schritte)</span>
+            <NumberStepper
+              bind:value={form.grade}
+              bind:inputEl={gradeInput}
+              min={1}
+              max={6}
+              step={0.5}
+              label="Note (1–6, halbe Schritte)"
+              invalid={!!gradeError}
+              describedBy={gradeError ? 'exam-grade-error' : undefined}
+              on:input={() => (gradeError = '')}
+            />
+            {#if gradeError}
+              <span class="field-error" id="exam-grade-error" role="alert">{gradeError}</span>
+            {/if}
+          </label>
+          <label class="field"><span>Notiz zur Note</span><input class="input" bind:value={form.gradeNote} placeholder="z. B. gut vorbereitet" /></label>
+        </div>
+      </fieldset>
+    {/if}
+  </form>
   <svelte:fragment slot="footer">
+    {#if editing}
+      <button class="btn btn-ghost danger" type="button" on:click={() => remove(editing)}>
+        <Icon name="trash" size={15} /> Löschen
+      </button>
+    {/if}
+    <span class="spacer"></span>
     <button class="btn btn-ghost" type="button" on:click={() => (open = false)}>Abbrechen</button>
-    <button class="btn btn-primary" type="button" on:click={save}>Speichern</button>
+    <button class="btn btn-primary" type="submit" form="exam-form">{editing ? 'Speichern' : 'Erfassen'}</button>
   </svelte:fragment>
 </Modal>
 
@@ -308,51 +385,174 @@
     justify-content: space-between;
     gap: var(--space-4);
   }
-  h1 {
-  }
   .sub {
     margin-top: 2px;
     color: var(--ink-2);
     font-size: var(--text-sm);
+  }
+  .section-title {
+    justify-content: flex-start;
+    gap: var(--space-2);
   }
   .count {
     font-family: var(--font-mono);
     font-size: var(--text-xs);
     color: var(--ink-3);
   }
+  .avg {
+    margin-left: auto;
+    color: var(--ink-3);
+    font-size: var(--text-xs);
+  }
+  .avg strong {
+    margin-left: 4px;
+    color: var(--ink);
+    font-weight: 650;
+  }
+
+  /* The next exam: one calm card with a countdown, like Jetzt on Heute. */
+  .next {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding: var(--space-4);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius-large);
+    background: var(--surface);
+  }
+  .next-open {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-4);
+    width: 100%;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-2);
+    background: transparent;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .next-open:focus-visible {
+    outline: 2px solid var(--accent-strong);
+    outline-offset: 4px;
+  }
+  .countdown {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 76px;
+    height: 76px;
+    flex: none;
+    border-radius: var(--radius-3);
+    background: var(--ev-exam-bg);
+    color: var(--ev-exam);
+  }
+  .cd-num {
+    font-size: 1.875rem;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -0.02em;
+  }
+  .cd-unit {
+    margin-top: 2px;
+    font-size: var(--text-xs);
+    font-weight: 600;
+  }
+  .cd-unit.solo {
+    margin: 0;
+    font-size: var(--text-sm);
+    font-weight: 700;
+  }
+  .next-body {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+    flex: 1;
+  }
+  .eyebrow {
+    color: var(--ink-3);
+    font-size: var(--text-xs);
+    font-weight: 600;
+  }
+  .next-title {
+    font-size: 1.125rem;
+    font-weight: 650;
+    line-height: 1.3;
+  }
+  .next-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px var(--space-2);
+    color: var(--ink-2);
+    font-size: var(--text-sm);
+  }
+  .next-notes {
+    display: -webkit-box;
+    margin-top: var(--space-2);
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-2);
+    background: var(--surface-sunken);
+    color: var(--ink-2);
+    font-size: var(--text-sm);
+    line-height: 1.45;
+    white-space: pre-line;
+    overflow: hidden;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    -webkit-box-orient: vertical;
+  }
+  .next-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    padding-left: calc(76px + var(--space-4));
+  }
+  .next-actions .btn {
+    gap: 6px;
+    text-decoration: none;
+  }
+  .mod {
+    font-weight: 600;
+    color: var(--ink-2);
+  }
+
+  /* The rest: a compact list. */
   .list {
     padding: var(--space-1);
   }
+  .later {
+    margin-top: var(--space-3);
+  }
   .exam-row {
-    position: relative;
     display: flex;
     align-items: center;
-    gap: var(--space-3);
-    min-height: 64px;
-    padding: var(--space-1) var(--space-2);
+    gap: var(--space-1);
     border-radius: var(--radius-2);
-    cursor: pointer;
   }
   .exam-row:hover {
     background: var(--surface-2);
   }
-  .exam-row.past .date-block {
-    background: var(--surface-2);
-    color: var(--ink-3);
+  .exam-open {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    flex: 1;
+    min-width: 0;
+    min-height: 60px;
+    padding: var(--space-2);
+    border: 0;
+    border-radius: var(--radius-2);
+    background: transparent;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
   }
-  .exam-row.past .title {
-    color: var(--ink-2);
-  }
-  .exam-row.past .month {
-    color: var(--ink-3);
-  }
-  .field-error {
-    margin-top: 2px;
-    color: var(--danger);
-    font-size: var(--text-xs);
-  }
-  .input.invalid {
-    border-color: var(--danger);
+  .exam-open:focus-visible {
+    outline: 2px solid var(--accent-strong);
+    outline-offset: 2px;
   }
   .date-block {
     display: flex;
@@ -362,10 +562,9 @@
     width: 44px;
     height: 44px;
     flex: none;
-    border-radius: var(--radius-1);
-    background: var(--tint-exams);
-    color: var(--ink-2);
-    font-size: var(--text-xs);
+    border-radius: var(--radius-2);
+    background: var(--ev-exam-bg);
+    color: var(--ev-exam);
   }
   .day {
     font-size: var(--text-base);
@@ -373,86 +572,69 @@
     line-height: 1;
   }
   .month {
-    font-size: 9px;
+    margin-top: 1px;
+    font-size: 10px;
+    font-weight: 600;
+  }
+  .past .date-block {
+    background: var(--surface-2);
     color: var(--ink-3);
   }
-  .exam-open {
-    position: relative;
-    width: 100%;
-    min-height: 64px;
-    padding: var(--space-1) var(--space-2);
-    border-radius: var(--radius-2);
-    background: transparent;
-    border: 0;
-    text-align: left;
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-  }
-  .exam-row:hover .exam-open {
-    background: var(--surface-2);
-  }
-  .exam-open:focus-visible {
-    outline: 2px solid var(--accent-strong);
-    outline-offset: 2px;
+  .past .title {
+    color: var(--ink-2);
   }
   .exam-main {
     display: flex;
     flex-direction: column;
-    align-items: flex-start;
     gap: 2px;
     flex: 1;
     min-width: 0;
-    border: 0;
-    background: transparent;
-    text-align: left;
-    padding: 0;
   }
   .title {
+    overflow: hidden;
     font-size: var(--text-sm);
     font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .meta {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-2);
-    font-size: 11px;
+    gap: 2px var(--space-2);
     color: var(--ink-3);
+    font-size: var(--text-xs);
   }
-  .rel {
-    font-weight: 600;
-    color: var(--ink-2);
+  .has-notes {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
   }
   .note {
     font-style: italic;
   }
-  .grade {
-    padding: 2px var(--space-3);
+  .rel-pill {
+    flex: none;
+    padding: 3px 10px;
     border-radius: var(--radius-pill);
     background: var(--surface-2);
     color: var(--ink-2);
-    font-weight: 700;
+    font-size: var(--text-xs);
+    font-weight: 600;
+    white-space: nowrap;
   }
-  .grade-block {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 4px;
+  .exam-row:hover .rel-pill {
+    background: var(--surface);
+  }
+  .grade {
     flex: none;
-  }
-  .grade-scale {
-    display: flex;
-    align-items: center;
-    gap: 3px;
-  }
-  .grade-scale.good {
-    --seg: var(--ok);
-  }
-  .grade-scale.ok {
-    --seg: var(--warn);
-  }
-  .grade-scale.bad {
-    --seg: var(--danger);
+    min-width: 44px;
+    padding: 4px 10px;
+    border-radius: var(--radius-pill);
+    background: var(--surface-2);
+    color: var(--ink-2);
+    font-size: var(--text-sm);
+    font-weight: 700;
+    text-align: center;
   }
   .grade.good {
     background: var(--ok-soft);
@@ -466,75 +648,121 @@
     background: var(--danger-soft);
     color: var(--danger);
   }
-  .grade-seg {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: var(--surface-2);
-    border: 1px solid var(--rule-strong);
-  }
-  .grade-seg.on {
-    background: var(--seg, var(--ok));
-    border-color: var(--seg, var(--ok));
-  }
-  .grade-seg.half {
-    background: linear-gradient(90deg, var(--seg, var(--ok)) 50%, var(--surface-2) 50%);
-    border-color: var(--seg, var(--ok));
-  }
-  .open-hw {
+  .add-grade {
     flex: none;
-    padding: 4px var(--space-2);
-    border-radius: var(--radius-1);
+    margin-right: var(--space-2);
+    padding: 5px 10px;
+    border: 1px dashed var(--rule-strong);
+    border-radius: var(--radius-pill);
+    background: transparent;
     color: var(--ink-2);
+    font: inherit;
     font-size: var(--text-xs);
-    text-decoration: none;
-    white-space: nowrap;
+    font-weight: 600;
+    cursor: pointer;
   }
-  .open-hw:hover {
+  .add-grade:hover {
+    border-style: solid;
     background: var(--surface);
     color: var(--ink);
-  }
-  @media (max-width: 560px) {
-    .open-hw {
-      display: none;
-    }
   }
   .icon {
     display: grid;
     place-items: center;
-    width: 32px;
-    height: 32px;
-    border: 0;
+    width: 36px;
+    height: 36px;
+    flex: none;
+    margin-right: var(--space-1);
     border-radius: var(--radius-1);
-    background: transparent;
     color: var(--ink-3);
-    opacity: 1;
-  }
-  .exam-row:hover .icon,
-  .icon:focus-visible {
-    opacity: 1;
   }
   .icon:hover {
-    color: var(--danger);
-    background: var(--danger-soft);
+    background: var(--surface);
+    color: var(--ink);
   }
-  .two {
+
+  /* The form: what matters before an exam first, the result only after. */
+  .exam-form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+  .field em {
+    margin-left: 4px;
+    color: var(--ink-3);
+    font-size: var(--text-xs);
+    font-style: normal;
+    font-weight: 400;
+  }
+  .when {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 140px;
+    gap: var(--space-3);
+  }
+  .result {
+    margin: 0;
+    padding: var(--space-4) 0 0;
+    border: 0;
+    border-top: 1px solid var(--rule);
+  }
+  .result legend {
+    float: left;
+    width: 100%;
+    margin-bottom: var(--space-3);
+    padding: 0;
+    font-size: var(--text-sm);
+    font-weight: 650;
+  }
+  .result-grid {
+    clear: both;
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: var(--space-3);
   }
+  .field-error {
+    margin-top: 2px;
+    color: var(--danger);
+    font-size: var(--text-xs);
+  }
+  .spacer {
+    flex: 1;
+  }
+  .danger {
+    gap: 6px;
+    color: var(--danger);
+  }
+  .danger:hover {
+    background: var(--danger-soft);
+  }
+
   @media (pointer: coarse) {
-    .icon {
-      min-width: 44px;
-      min-height: 44px;
-      opacity: 1;
-    }
     .exam-open {
-      min-height: 72px;
+      min-height: 68px;
+    }
+    .icon {
+      width: 44px;
+      height: 44px;
     }
   }
   @media (max-width: 560px) {
-    .two {
+    .next {
+      padding: var(--space-3);
+    }
+    .countdown {
+      width: 60px;
+      height: 60px;
+    }
+    .cd-num {
+      font-size: 1.5rem;
+    }
+    .next-actions {
+      padding-left: 0;
+    }
+    .rel-pill {
+      display: none;
+    }
+    .when,
+    .result-grid {
       grid-template-columns: 1fr;
     }
   }
