@@ -78,12 +78,14 @@ test.describe('Study Hub v2 — Core Flows', () => {
   test('Create exam with Swiss grade 1–6 in .5 steps', async ({ page }) => {
     await page.goto(`${BASE_URL}/#/exams`);
     await page.locator('.page-head').getByRole('button', { name: 'Prüfung erfassen' }).click();
-    await page.getByPlaceholder('z. B. Prüfung M294').fill('Prüfung M294');
+    await page.getByPlaceholder('z. B. LB1 Webapplikation').fill('Prüfung M294');
     await page.getByLabel('Datum').fill('2026-11-12');
     await page.getByLabel('Note (1–6, halbe Schritte)').fill('5.5');
     await page.getByLabel('Notiz zur Note').fill('gut');
-    await page.getByRole('button', { name: 'Speichern' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Erfassen', exact: true }).click();
     await expect(page.locator('text=Prüfung M294')).toBeVisible();
+    // The grade entered right away is kept (a past exam shows its result).
+    await expect(page.locator('[data-item-id] .grade')).toContainText('5.5');
   });
 
   test('Checklist renders and toggles', async ({ page }) => {
