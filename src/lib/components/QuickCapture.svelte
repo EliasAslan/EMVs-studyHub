@@ -17,11 +17,11 @@
   import { parseCapture } from '../data/naturalDate.js';
   import { formatMinutes } from '../data/planning.js';
   import { RECURRENCE_OPTIONS, recurrenceFromValue } from '../data/recurrence.js';
-  import { aiSettings, aiReady } from '../stores/ai.js';
+  import { aiReady } from '../stores/ai.js';
 
   let aiClient = null;
   function loadAiClient() {
-    if (!aiClient) aiClient = import('../services/localAI.js');
+    if (!aiClient) aiClient = import('../services/ai/client.js');
     return aiClient;
   }
   import { SYSTEM_PROMPT } from '../data/aiContext.js';
@@ -271,11 +271,8 @@
       aiDraftError = 'Das KI-Modul konnte nicht geladen werden.';
       return;
     }
-    const result = await client.chatComplete({
-      baseUrl: $aiSettings.baseUrl,
-      model: $aiSettings.model,
-      numCtx: $aiSettings.numCtx,
-      format: 'json',
+    const result = await client.aiChat({
+      json: true,
       messages: [
         { role: 'system', content: SYSTEM_PROMPT },
         { role: 'user', content: buildStructurePrompt() },

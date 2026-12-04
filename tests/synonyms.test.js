@@ -81,6 +81,6 @@ describe('search with synonyms', () => {
     expect(searchSettings('notification')[0].label).toBe('Erinnerungen');
     expect(searchSettings('account')[0].label).toBe('Cloud');
     expect(searchSettings('lessons')[0].label).toBe('Stundenplan');
-    expect(searchSettings('assistant')[0].label).toBe('Lokale KI');
+    expect(searchSettings('assistant')[0].label).toBe('KI-Assistent');
   });
 });

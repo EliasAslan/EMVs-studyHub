@@ -20,7 +20,7 @@ test.describe('Study Hub v2.1 — local AI', () => {
     await expect(page.getByRole('link', { name: 'Assistent' })).toHaveCount(0);
 
     await page.goto(`${BASE_URL}/#/assistant`);
-    await expect(page.getByText('Lokale KI ist aus.')).toBeVisible();
+    await expect(page.getByText('Der KI-Assistent ist aus.')).toBeVisible();
     await expect(page.getByLabel('Frage an den Assistenten')).toHaveCount(0);
   });
 
@@ -34,6 +34,9 @@ test.describe('Study Hub v2.1 — local AI', () => {
     );
 
     let posted: Record<string, unknown> | null = null;
+    await page.route('http://localhost:11434/api/show', (route) =>
+      route.fulfill({ json: { capabilities: ['completion'] } }),
+    );
     await page.route('http://localhost:11434/api/chat', async (route) => {
       posted = route.request().postDataJSON();
       const body =
@@ -48,7 +51,7 @@ test.describe('Study Hub v2.1 — local AI', () => {
 
     await page.goto(`${BASE_URL}/#/assistant`);
     await expect(page.getByRole('link', { name: 'Assistent' })).toBeVisible();
-    await expect(page.getByText('Ollama verbunden')).toBeVisible();
+    await expect(page.getByText('Ollama (lokal) verbunden')).toBeVisible();
 
     const box = page.getByLabel('Frage an den Assistenten');
     await box.fill('@pr');

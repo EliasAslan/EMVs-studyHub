@@ -34,13 +34,11 @@
   import { mobileMode } from '../stores/mobile.js';
   import { cloud, signIn, signUp, signOut, resetPassword, runSync, loadCloud } from '../stores/cloud.js';
   import { sendDeadlineReminders } from '../services/sendDeadlineReminders.js';
-  import { aiSettings, saveAiSettings } from '../stores/ai.js';
-  import { checkConnection, describeAiError } from '../services/localAI.js';
-  import { isLoopbackUrl, normalizeBaseUrl } from '../data/aiConfig.js';
+  import { aiSettings, aiHealth } from '../stores/ai.js';
+  import AiSettings from '../components/AiSettings.svelte';
   import { route, replacePath } from '../router.js';
   import Modal from '../components/Modal.svelte';
   import Icon from '../components/Icon.svelte';
-  import NumberStepper from '../components/NumberStepper.svelte';
   import ColorPicker from '../components/ColorPicker.svelte';
   import SettingsLayout from '../components/SettingsLayout.svelte';
   import PlanningSettings from '../components/PlanningSettings.svelte';
@@ -273,16 +271,6 @@
     });
   }
 
-  // Local AI settings (device only).
-  let aiBase = $aiSettings.baseUrl;
-  let aiModel = $aiSettings.model;
-  let aiNumCtx = $aiSettings.numCtx;
-  let aiModels = [];
-  let aiStatus = '';
-  let aiStatusKind = '';
-  let aiBusy = false;
-  let aiRefreshing = false;
-  let aiProbed = false;
 
   $: signedIn = !!$cloud.session;
   $: syncStateLabel = !$cloud.online
@@ -316,12 +304,6 @@
   );
   $: lastExport = settings.lastExportAt ? formatDate(dateKey(new Date(settings.lastExportAt)), 'long') : 'nie';
   $: ai = $aiSettings;
-  $: aiModelOptions = [...new Set([aiModel, ...aiModels].filter(Boolean))];
-  $: aiIsLocal = isLoopbackUrl(normalizeBaseUrl(aiBase));
-  $: if (ai.enabled && !aiProbed) {
-    aiProbed = true;
-    probeAi();
-  }
 
   /* ---------- Lernen: Fokus und Pomodoro (same store as the Focus page) ---------- */
   const ROUND_LENGTHS = [15, 25, 30, 45, 50, 60];
@@ -405,15 +387,15 @@
     {
       id: 'ai',
       icon: 'sparkle',
-      title: 'Lokale KI',
+      title: 'KI-Assistent',
       detail: ai.enabled ? `An · ${ai.model || 'kein Modell'}` : 'Aus',
-      tone: ai.enabled ? (aiStatusKind === 'error' ? 'error' : 'ok') : 'neutral',
+      tone: ai.enabled ? ($aiHealth.kind === 'error' ? 'error' : 'ok') : 'neutral',
     },
   ];
   $: navStatus = {
     data: $cloud.lastError ? 'error' : backupDue && !signedIn ? 'warn' : signedIn ? 'ok' : null,
     notifications: remindersOptIn ? 'ok' : null,
-    ai: ai.enabled ? (aiStatusKind === 'error' ? 'error' : 'ok') : null,
+    ai: ai.enabled ? ($aiHealth.kind === 'error' ? 'error' : 'ok') : null,
   };
 
   onMount(() => {
@@ -569,47 +551,6 @@
     toast('Alles zurückgesetzt');
   }
 
-  function toggleAi(event) {
-    const next = saveAiSettings({ enabled: event.target.checked });
-    if (next.enabled) {
-      aiProbed = true;
-      probeAi();
-    } else {
-      aiStatus = '';
-      aiStatusKind = '';
-    }
-  }
-
-  async function probeAi() {
-    if (aiRefreshing) return;
-    aiRefreshing = true;
-    const result = await checkConnection({ baseUrl: aiBase, fresh: true });
-    aiRefreshing = false;
-    if (result.ok) {
-      aiModels = result.models;
-      aiStatus = result.models.length ? `Verbunden · ${result.models.length} Modelle` : 'Verbunden';
-      aiStatusKind = 'ok';
-    } else {
-      aiModels = [];
-      aiStatus = describeAiError(result.error);
-      aiStatusKind = 'error';
-    }
-  }
-
-  async function testAiConnection() {
-    aiBusy = true;
-    aiStatus = '';
-    aiStatusKind = '';
-    await probeAi();
-    aiBusy = false;
-  }
-
-  function saveAiBase() {
-    saveAiSettings({ baseUrl: aiBase });
-    aiBase = normalizeBaseUrl(aiBase);
-    aiProbed = true;
-    probeAi();
-  }
 
   function openProgram(program) {
     programEditing = program;
@@ -1219,57 +1160,10 @@
   {:else if category === 'ai'}
   <section class="card section" id="settings-ai" aria-labelledby="ai-title">
     <div class="section-title">
-      <h2 id="ai-title">Lokale KI</h2>
+      <h2 id="ai-title">KI-Assistent</h2>
       <span class="hint">optional</span>
     </div>
-    <label class="check-row">
-      <input type="checkbox" checked={ai.enabled} on:change={toggleAi} />
-      Lokale KI verwenden
-    </label>
-    {#if !ai.enabled}
-      <p class="muted small">Die KI bleibt aus, bis du sie hier aktivierst. Es wird nichts gesendet.</p>
-    {:else}
-      <div class="ai-grid">
-        <label class="field">
-          <span>Adresse</span>
-          <input class="input" bind:value={aiBase} on:change={saveAiBase} placeholder="http://localhost:11434" />
-        </label>
-        <label class="field">
-          <span>Modell</span>
-          <select class="select" bind:value={aiModel} on:change={() => saveAiSettings({ model: aiModel })}>
-            {#each aiModelOptions as name (name)}
-              <option value={name}>{name}</option>
-            {/each}
-          </select>
-        </label>
-        <label class="field">
-          <span>Kontextfenster</span>
-          <NumberStepper
-            bind:value={aiNumCtx}
-            min={1024}
-            max={32768}
-            step={1024}
-            label="Kontextfenster"
-            on:change={() => saveAiSettings({ numCtx: Number(aiNumCtx) })}
-          />
-        </label>
-      </div>
-      {#if !aiIsLocal}
-        <p class="ai-warn">Nicht lokal: Daten gehen an dieses Gerät im Netzwerk.</p>
-      {/if}
-      <div class="ai-actions">
-        <button class="btn btn-sm" type="button" on:click={testAiConnection} disabled={aiBusy || aiRefreshing}>
-          {aiBusy || aiRefreshing ? 'Prüfe…' : 'Verbindung testen'}
-        </button>
-        <button class="btn btn-sm btn-ghost" type="button" on:click={() => { aiProbed = true; probeAi(); }} disabled={aiBusy || aiRefreshing}>
-          Modelle aktualisieren
-        </button>
-      </div>
-      {#if aiStatus}
-        <p class="ai-status" class:ok={aiStatusKind === 'ok'} class:error={aiStatusKind === 'error'} role="status">{aiStatus}</p>
-      {/if}
-      <p class="muted small">Diese Einstellungen bleiben auf diesem Gerät.</p>
-    {/if}
+    <AiSettings />
   </section>
 
   {:else if category === 'data'}
@@ -1923,41 +1817,6 @@
     background: var(--swatch);
     box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.14);
   }
-  .check-row {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    min-height: 32px;
-    font-size: var(--text-sm);
-  }
-  .ai-grid {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: var(--space-2);
-  }
-  .ai-actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-2);
-  }
-  .ai-warn {
-    padding: var(--space-2) var(--space-3);
-    border-radius: var(--radius-1);
-    background: var(--warn-soft, var(--surface-2));
-    color: var(--ink-2);
-    font-size: var(--text-xs);
-  }
-  .ai-status {
-    font-size: var(--text-xs);
-    color: var(--ink-2);
-  }
-  .ai-status.ok {
-    color: var(--ok);
-  }
-  .ai-status.error {
-    color: var(--warn);
-  }
   .schedule {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
@@ -2303,15 +2162,11 @@
     border-radius: 9px;
     transition: background var(--motion), color var(--motion), box-shadow var(--motion);
   }
-  .check-row,
   .pref-row {
     padding: 9px 11px;
     border: 1px solid var(--rule);
     border-radius: 11px;
     background: color-mix(in srgb, var(--surface) 80%, transparent);
-  }
-  .ai-grid {
-    gap: 14px;
   }
   .input,
   .select,
@@ -2804,7 +2659,6 @@
   }
 
   /* Checkboxes as compact switches */
-  .check-row input[type='checkbox'],
   .pref-row input[type='checkbox'] {
     position: relative;
     flex: none;
@@ -2818,7 +2672,6 @@
     cursor: pointer;
     transition: background var(--motion), border-color var(--motion);
   }
-  .check-row input[type='checkbox']::before,
   .pref-row input[type='checkbox']::before {
     content: '';
     position: absolute;
@@ -2830,25 +2683,20 @@
     background: var(--ink-3);
     transition: transform var(--motion), background var(--motion);
   }
-  .check-row input[type='checkbox']:checked,
   .pref-row input[type='checkbox']:checked {
     border-color: var(--accent);
     background: var(--accent-soft);
   }
-  .check-row input[type='checkbox']:checked::before,
   .pref-row input[type='checkbox']:checked::before {
     background: var(--accent);
     transform: translateX(14px);
   }
-  .check-row input[type='checkbox']:focus-visible,
   .pref-row input[type='checkbox']:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
   }
   @media (prefers-reduced-motion: reduce) {
-    .check-row input[type='checkbox'],
-    .check-row input[type='checkbox']::before,
-    .pref-row input[type='checkbox'],
+        .pref-row input[type='checkbox'],
     .pref-row input[type='checkbox']::before {
       transition: none;
     }

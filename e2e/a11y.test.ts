@@ -176,7 +176,7 @@ test.describe('Study Hub v2.1 — accessibility', () => {
   }) => {
     await seed(page);
     await page.goto(`${BASE_URL}/#/assistant`);
-    await expect(page.getByText('Lokale KI ist aus.')).toBeVisible();
+    await expect(page.getByText('Der KI-Assistent ist aus.')).toBeVisible();
     await page.waitForTimeout(250);
     await expectAccessible(page, 'Assistent (KI aus)');
   });
@@ -187,6 +187,9 @@ test.describe('Study Hub v2.1 — accessibility', () => {
     await seed(page, true);
     await page.route('http://localhost:11434/api/tags', (route) =>
       route.fulfill({ json: { models: [{ name: 'qwen3:8b' }] } }),
+    );
+    await page.route('http://localhost:11434/api/show', (route) =>
+      route.fulfill({ json: { capabilities: ['completion'] } }),
     );
     await page.route('http://localhost:11434/api/chat', async (route) => {
       const body =
@@ -200,7 +203,7 @@ test.describe('Study Hub v2.1 — accessibility', () => {
     });
 
     await page.goto(`${BASE_URL}/#/assistant`);
-    await expect(page.getByText('Ollama verbunden')).toBeVisible();
+    await expect(page.getByText('Ollama (lokal) verbunden')).toBeVisible();
     await page.waitForTimeout(250);
     await expectAccessible(page, 'Assistent (KI an)');
 
@@ -229,6 +232,9 @@ test.describe('Study Hub v2.1 — accessibility', () => {
     await seed(page, true);
     await page.route('http://localhost:11434/api/tags', (route) =>
       route.fulfill({ json: { models: [{ name: 'qwen3:8b' }] } }),
+    );
+    await page.route('http://localhost:11434/api/show', (route) =>
+      route.fulfill({ json: { capabilities: ['completion'] } }),
     );
     await page.route('http://localhost:11434/api/chat', async (route) => {
       const body =

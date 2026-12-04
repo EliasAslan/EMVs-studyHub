@@ -141,7 +141,7 @@ Hell, dunkel oder wie das System, mit mehreren Akzentfarben und zwei Layouts (*Z
 - **Sync, wenn du willst.** Mit einem Konto werden Geräte abgeglichen – Website, Handy und Desktop-App.
 - **Backups.** Als `.json` oder als `.zip` mit allen Dateien; dazu automatische Wiederherstellungspunkte.
 - **Kalender anderer Dienste** (Google, Outlook) lassen sich verbinden; belegte Zeiten erscheinen im Tagesablauf.
-- **Lokale KI (optional).** Ein Assistent, der nur mit deinem eigenen Ollama auf deinem Gerät spricht. Standardmässig aus.
+- **KI-Assistent (optional).** Liest und ändert deine Einträge auf Zuruf („Trag meine Mathe-Prüfung nächsten Freitag ein“), mit Bestätigung vor grösseren Änderungen und Rückgängig. Läuft mit FreeLLMAPI (freie Modelle), Ollama, OpenRouter, Gemini, OpenAI oder jeder OpenAI-kompatiblen Schnittstelle. Der API-Schlüssel bleibt verschlüsselt auf dem Gerät. Standardmässig aus.
 
 <br>
 
