@@ -36,6 +36,7 @@ export const WIDGET_SECTIONS = ['today', 'deadlines', 'checklist', 'focus', 'exa
 export const WIDGET_DISPLAY_DEFAULTS = Object.freeze({
   sections: Object.freeze({ today: true, deadlines: true, checklist: true, focus: true, exam: true }),
   accent: '#3987f6',
+  theme: 'dark',
   refreshMinutes: 1,
   staleHours: 24,
   // Island behaviour: open a short preview on mouse hover, and on events
@@ -62,6 +63,7 @@ export function normalizeWidgetDisplay(raw = {}) {
   return {
     sections,
     accent,
+    theme: ['light', 'dark'].includes(src.theme) ? src.theme : WIDGET_DISPLAY_DEFAULTS.theme,
     refreshMinutes: [1, 5, 15].includes(refresh) ? refresh : WIDGET_DISPLAY_DEFAULTS.refreshMinutes,
     staleHours: [6, 12, 24, 48].includes(stale) ? stale : WIDGET_DISPLAY_DEFAULTS.staleHours,
     hoverPeek: typeof src.hoverPeek === 'boolean' ? src.hoverPeek : WIDGET_DISPLAY_DEFAULTS.hoverPeek,

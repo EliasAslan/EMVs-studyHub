@@ -406,6 +406,18 @@ Write-Host "Study Hub Widget installiert: $dst\\${FILE}"`;
         </fieldset>
 
         <fieldset>
+          <legend>Darstellung</legend>
+          <label class="field">
+            <span>Farbschema des Widgets</span>
+            <select class="select" value={prefs.theme} on:change={(e) => setPref({ theme: e.target.value })}>
+              <option value="dark">Dunkel</option>
+              <option value="light">Hell</option>
+            </select>
+          </label>
+          <p class="muted small">Unabhängig vom Farbschema der Study-Hub-Webseite. Die Vorschau übernimmt die Auswahl sofort.</p>
+        </fieldset>
+
+        <fieldset>
           <legend>Akzentfarbe</legend>
           <div class="swatches">
             {#each ACCENTS as a (a.value)}
@@ -980,7 +992,7 @@ Write-Host "Study Hub Widget installiert: $dst\\${FILE}"`;
     max-width: 100%;
     border: 0;
     background: transparent;
-    color-scheme: dark;
+    color-scheme: light dark;
   }
   /* Inside the settings frame the preview needs room beside the text: stack below 1400px. */
   @media (max-width: 1399px) {

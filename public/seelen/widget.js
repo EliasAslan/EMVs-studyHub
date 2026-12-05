@@ -2126,6 +2126,7 @@ var Jn = {
 		exam: !0
 	}),
 	accent: "#3987f6",
+	theme: "dark",
 	refreshMinutes: 1,
 	staleHours: 24,
 	hoverPeek: !0,
@@ -2156,6 +2157,7 @@ function tr(e) {
 	return {
 		sections: n,
 		accent: /^#[0-9a-f]{6}$/i.test(t.accent || "") ? t.accent : w.accent,
+		theme: ["light", "dark"].includes(t.theme) ? t.theme : w.theme,
 		refreshMinutes: [
 			1,
 			5,
@@ -2665,7 +2667,7 @@ function Si() {
 }
 function Ci() {
 	let e = document.documentElement;
-	e.dataset.motion = Si() ? "reduced" : "full", e.dataset.shadow = j.shadow, e.style.setProperty("--accent", B().accent);
+	e.dataset.motion = Si() ? "reduced" : "full", e.dataset.shadow = j.shadow, e.dataset.theme = B().theme, e.style.setProperty("--accent", B().accent);
 }
 xi?.addEventListener?.("change", Ci);
 var V = Tn(I(jr, null)), wi = 0, H = {
