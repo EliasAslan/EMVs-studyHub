@@ -42,7 +42,13 @@ export async function checkAiConnection(settings = get(aiSettings), deps = {}) {
     }
     return { ok: true, models };
   } catch (error) {
-    return { ok: false, models: [], error: error instanceof AiError ? error : new AiError('bad-response') };
+    return {
+      ok: false,
+      models: [],
+      error: error instanceof AiError
+        ? error
+        : new AiError('bad-response', { detail: String(error?.message || error || '').slice(0, 300) }),
+    };
   }
 }
 
@@ -68,7 +74,13 @@ export async function aiChat({ messages, json = false, signal, onToken } = {}, d
     return { text: text || reply.content || '', aborted: false };
   } catch (error) {
     if (error?.code === 'aborted' || signal?.aborted) return { text, aborted: true };
-    return { text, aborted: false, error: error instanceof AiError ? error : new AiError('bad-response') };
+    return {
+      text,
+      aborted: false,
+      error: error instanceof AiError
+        ? error
+        : new AiError('bad-response', { detail: String(error?.message || error || '').slice(0, 300) }),
+    };
   }
 }
 
