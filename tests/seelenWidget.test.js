@@ -65,8 +65,9 @@ describe('widget snapshot for Seelen UI', () => {
   });
 
   it('keeps the island behaviour switches and defaults them on', () => {
-    expect(normalizeWidgetDisplay(undefined)).toMatchObject({ hoverPeek: true, autoPeek: true });
-    expect(normalizeWidgetDisplay({ hoverPeek: false, autoPeek: 'nein' })).toMatchObject({ hoverPeek: false, autoPeek: true });
+    expect(normalizeWidgetDisplay(undefined)).toMatchObject({ hoverPeek: true, autoPeek: true, theme: "dark" });
+    expect(normalizeWidgetDisplay({ hoverPeek: false, autoPeek: 'nein', theme: 'light' })).toMatchObject({ hoverPeek: false, autoPeek: true, theme: 'light' });
+    expect(normalizeWidgetDisplay({ theme: 'sepia' }).theme).toBe('dark');
   });
 
   it('sends the Pomodoro round length for the widget timer', () => {
