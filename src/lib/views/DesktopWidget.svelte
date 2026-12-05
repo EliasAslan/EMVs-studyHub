@@ -992,7 +992,7 @@ Write-Host "Study Hub Widget installiert: $dst\\${FILE}"`;
     max-width: 100%;
     border: 0;
     background: transparent;
-    color-scheme: dark;
+    color-scheme: light dark;
   }
   /* Inside the settings frame the preview needs room beside the text: stack below 1400px. */
   @media (max-width: 1399px) {
