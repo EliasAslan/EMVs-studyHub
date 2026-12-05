@@ -203,8 +203,8 @@
   </div>
 
   {#if !isLocal}
-    <p class="ai-warn">
-      Wenn du den Assistenten fragst, gehen die dafür nötigen Study-Hub-Daten an {provider.label}.
+    <p class="ai-info">
+      Datenschutzhinweis: Für Anfragen werden die dafür nötigen Study-Hub-Daten an {provider.label} gesendet.
     </p>
   {/if}
 
@@ -318,6 +318,13 @@
     padding: var(--space-2) var(--space-3);
     border-radius: var(--radius-1);
     background: var(--warn-soft, var(--surface-2));
+    color: var(--ink-2);
+    font-size: var(--text-xs);
+  }
+  .ai-info {
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius-1);
     color: var(--ink-2);
     font-size: var(--text-xs);
   }
