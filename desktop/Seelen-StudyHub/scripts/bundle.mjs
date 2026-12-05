@@ -79,7 +79,7 @@ writeFileSync(
 <html lang="de">
 <head>
 <meta charset="utf-8" />
-<meta name="color-scheme" content="dark" />
+<meta name="color-scheme" content="light dark" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Study Hub Widget</title>
 <link rel="stylesheet" href="widget.css" />

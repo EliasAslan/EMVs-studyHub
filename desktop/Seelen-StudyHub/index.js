@@ -338,6 +338,7 @@ function applyLook() {
   const root = document.documentElement;
   root.dataset.motion = reducedMotion() ? "reduced" : "full";
   root.dataset.shadow = config.shadow;
+  root.dataset.theme = display().theme;
   root.style.setProperty("--accent", display().accent);
 }
 

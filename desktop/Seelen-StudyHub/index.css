@@ -43,6 +43,36 @@
   color-scheme: dark;
 }
 
+/* The widget owns its colour scheme. It never inherits Study Hub's web theme. */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --island: #ffffff;
+  --surface: #ffffff;
+  --surface-2: #f3f4f6;
+  --line: rgb(0 0 0 / 0.08);
+  --line-strong: rgb(0 0 0 / 0.14);
+  --highlight: inset 0 1px 0 rgb(255 255 255 / 0.9);
+  --shadow:
+    0 0 0 1px rgb(0 0 0 / 0.12),
+    0 1px 2px rgb(0 0 0 / 0.08),
+    0 12px 28px -6px rgb(0 0 0 / 0.16);
+  --shadow-hover:
+    0 0 0 1px rgb(0 0 0 / 0.16),
+    0 1px 2px rgb(0 0 0 / 0.1),
+    0 14px 30px -6px rgb(0 0 0 / 0.2);
+  --ink: #1d1d1f;
+  --ink-2: #55555d;
+  --ink-3: #777780;
+  --warn: #a35b00;
+  --soon: #946200;
+  --ok: #187a3d;
+  --track: rgb(0 0 0 / 0.08);
+  --track-soft: rgb(0 0 0 / 0.06);
+  --hover: rgb(0 0 0 / 0.045);
+  --strike: rgb(0 0 0 / 0.28);
+}
+
+
 :root[data-shadow="strong"] {
   --shadow:
     0 0 0 1px rgb(0 0 0 / 0.65),
@@ -168,7 +198,7 @@ svg {
 
 .sh[data-state="compact"] .island:hover {
   border-color: var(--line-strong);
-  background: #18181b;
+  background: var(--surface-2);
   box-shadow: var(--highlight), var(--shadow-hover);
 }
 
@@ -571,7 +601,7 @@ svg {
 }
 
 .ring-track {
-  stroke: rgb(255 255 255 / 0.08);
+  stroke: var(--track, rgb(255 255 255 / 0.08));
 }
 
 .ring-value {
@@ -699,7 +729,7 @@ svg {
 .meter {
   height: 6px;
   border-radius: 99px;
-  background: rgb(255 255 255 / 0.07);
+  background: var(--track-soft, rgb(255 255 255 / 0.07));
   overflow: hidden;
 }
 
@@ -894,7 +924,7 @@ svg {
 .row.is-checked .row-title {
   color: var(--ink-3);
   text-decoration: line-through;
-  text-decoration-color: rgb(255 255 255 / 0.25);
+  text-decoration-color: var(--strike, rgb(255 255 255 / 0.25));
 }
 
 .row.is-pending .row-due {
@@ -925,12 +955,12 @@ svg {
   border: 0;
   border-radius: 8px;
   background: transparent;
-  color: color-mix(in srgb, var(--accent) 70%, white);
+  color: color-mix(in srgb, var(--accent) 70%, var(--ink));
   font-weight: 600;
 }
 
 .text-btn:hover {
-  background: rgb(255 255 255 / 0.06);
+  background: var(--hover, rgb(255 255 255 / 0.06));
 }
 
 /* quick actions */

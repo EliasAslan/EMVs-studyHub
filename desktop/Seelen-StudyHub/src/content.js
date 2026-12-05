@@ -11,6 +11,7 @@ export const DEFAULT_ACCENT = "#3987f6";
 export const DISPLAY_DEFAULTS = Object.freeze({
   sections: Object.freeze({ today: true, deadlines: true, checklist: true, focus: true, exam: true }),
   accent: DEFAULT_ACCENT,
+  theme: "dark",
   refreshMinutes: 1,
   staleHours: 24,
   hoverPeek: true,
@@ -48,6 +49,7 @@ export function cleanDisplay(raw) {
   return {
     sections,
     accent: /^#[0-9a-f]{6}$/i.test(src.accent || "") ? src.accent : DISPLAY_DEFAULTS.accent,
+    theme: ["light", "dark"].includes(src.theme) ? src.theme : DISPLAY_DEFAULTS.theme,
     refreshMinutes: [1, 5, 15].includes(src.refreshMinutes) ? src.refreshMinutes : DISPLAY_DEFAULTS.refreshMinutes,
     staleHours: [6, 12, 24, 48].includes(src.staleHours) ? src.staleHours : DISPLAY_DEFAULTS.staleHours,
     hoverPeek: typeof src.hoverPeek === "boolean" ? src.hoverPeek : DISPLAY_DEFAULTS.hoverPeek,
