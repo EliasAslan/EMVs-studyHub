@@ -99,9 +99,11 @@ export function errorFromResponse(status, body = {}, retryAfter = null) {
   if ((status === 400 || status === 404 || status === 422) && toolsRefused) {
     return new AiError('tools-unsupported', { status, detail });
   }
-  if (status === 404 || /model_not_found|model.*(not found|does not exist|unavailable)/i.test(`${code} ${message}`)) {
+  if (/model_not_found|model.*(not found|does not exist|unavailable)/i.test(`${code} ${message}`)) {
     return new AiError('model', { status, detail });
   }
+  // A generic 404 is often a wrong base URL or unsupported route, not a missing model.
+  if (status === 404) return new AiError('endpoint', { status, detail });
   if (status === 400 || status === 422) {
     if (CONTEXT_WORDS.test(message)) return new AiError('context', { status, detail });
     return new AiError('bad-request', { status, detail });
@@ -466,6 +468,8 @@ export function describeAiError(error, providerLabel = 'Der Anbieter') {
       return `Das Kontingent bei ${providerLabel} ist aufgebraucht.${waitText(retry) || ' Wähle ein anderes Modell oder warte, bis es sich erneuert.'}`;
     case 'model':
       return 'Dieses Modell ist nicht verfügbar. Wähle in den Einstellungen ein anderes.';
+    case 'endpoint':
+      return `${providerLabel} hat den API-Endpunkt nicht gefunden (HTTP 404). Prüfe die Anbieter-Adresse und den API-Pfad.${typeof error === 'object' && error?.detail ? ` Antwort: ${error.detail.slice(0, 180)}` : ''}`;
     case 'tools-unsupported':
       return 'Dieses Modell kann keine Aktionen ausführen. Es beantwortet nur Fragen.';
     case 'context':
@@ -482,7 +486,9 @@ export function describeAiError(error, providerLabel = 'Der Anbieter') {
       return `${providerLabel} ist nicht erreichbar. Prüfe die Internetverbindung und die Adresse.`;
     case 'bad-request':
       return `${providerLabel} hat die Anfrage abgelehnt.${typeof error === 'object' && error?.detail ? ` (${error.detail})` : ''}`;
+    case 'bad-response':
+      return `${providerLabel} hat eine unerwartete Antwort geliefert${typeof error === 'object' && error?.status ? ` (HTTP ${error.status})` : ''}.${typeof error === 'object' && error?.detail ? ` Antwort: ${error.detail.slice(0, 220)}` : ' Prüfe die API-Adresse und das Antwortformat.'}`;
     default:
-      return `${providerLabel} hat unerwartet geantwortet. Prüfe Adresse und Modell.`;
+      return `${providerLabel} hat unerwartet geantwortet.${typeof error === 'object' && error?.detail ? ` Details: ${error.detail.slice(0, 220)}` : ' Prüfe Adresse und Modell.'}`;
   }
 }

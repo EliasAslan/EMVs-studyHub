@@ -44,6 +44,11 @@ describe('error mapping', () => {
     expect(errorFromResponse(429, { message: 'Too many requests' }, 20)).toMatchObject({ code: 'rate-limit', retryAfter: 20 });
     expect(errorFromResponse(404, { message: 'model x not found' }).code).toBe('model');
     expect(errorFromResponse(400, { code: 'model_not_found' }).code).toBe('model');
+    expect(errorFromResponse(404, { message: 'Cannot GET /v1/models' })).toMatchObject({
+      code: 'endpoint',
+      status: 404,
+      detail: 'Cannot GET /v1/models',
+    });
     expect(errorFromResponse(404, { message: 'No endpoints found that support tool use.' }).code).toBe('tools-unsupported');
     expect(errorFromResponse(400, { message: 'Function calling is not enabled for this model' }).code).toBe('tools-unsupported');
     expect(errorFromResponse(400, { message: "This model's maximum context length is 8192 tokens" }).code).toBe('context');
@@ -54,6 +59,10 @@ describe('error mapping', () => {
     expect(describeAiError(new AiError('rate-limit', { retryAfter: 30 }), 'FreeLLMAPI')).toMatch(/FreeLLMAPI.*30 Sekunden/);
     expect(describeAiError('no-key', 'OpenAI')).toMatch(/API-Schlüssel/);
     expect(describeAiError('unreachable-local', 'FreeLLMAPI')).toMatch(/DASHBOARD_ORIGINS/);
+    expect(describeAiError(new AiError('endpoint', { status: 404, detail: 'Cannot GET /v1/models' }), 'FreeLLMAPI'))
+      .toMatch(/Endpunkt nicht gefunden.*Cannot GET \/v1\/models/);
+    expect(describeAiError(new AiError('bad-response', { detail: 'invalid JSON' }), 'FreeLLMAPI'))
+      .toMatch(/invalid JSON/);
   });
 });
 
